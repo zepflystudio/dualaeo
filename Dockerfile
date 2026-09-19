@@ -47,11 +47,10 @@ ENV PORT=3000
 RUN addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 nextjs
 
-# The start commands (`pnpm db:deploy`, `pnpm worker`) need pnpm in this stage as
-# well. COREPACK_HOME is shared and world-readable so the unprivileged user does
-# not try to download pnpm again at boot.
-ENV COREPACK_HOME=/usr/local/share/corepack
-RUN corepack enable && corepack prepare pnpm@11 --activate && chmod -R a+rX "$COREPACK_HOME"
+# No package manager in this stage, deliberately. pnpm 11 re-verifies deps
+# before running any script and shells out to `pnpm install`, which cannot write
+# into a root-owned /app and dies with EACCES. The start commands below call the
+# binaries directly, so the container needs nothing but node.
 
 # Standalone output carries only the files the server actually needs.
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
@@ -69,5 +68,6 @@ COPY --from=builder --chown=nextjs:nodejs /app/tsconfig.json ./tsconfig.json
 USER nextjs
 EXPOSE 3000
 
-# `web` serves the app; override the command with `pnpm worker` for the worker.
+# `web` serves the app; the worker overrides this with `node_modules/.bin/tsx
+# src/worker.ts`. Both come from this same image.
 CMD ["node", "server.js"]

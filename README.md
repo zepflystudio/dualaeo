@@ -138,9 +138,9 @@ monthly reports, cache purge). Every processor is idempotent.
 Three services off this one repo:
 
 1. **Postgres** — Railway's managed plugin.
-2. **web** — `Dockerfile`, start command `pnpm db:deploy && node server.js`, health check
+2. **web** — `Dockerfile`, start command `node_modules/.bin/prisma migrate deploy && node server.js`, health check
    `/api/health`.
-3. **worker** — same image, start command `pnpm worker`.
+3. **worker** — same image, start command `node_modules/.bin/tsx src/worker.ts`.
 
 Set `DATABASE_URL`, `APP_URL`, `AUTH_SECRET`, `ENCRYPTION_KEY`, `AI_MOCK=0` on both. Everything
 else goes into `/admin/integrations` after the first deploy.
