@@ -1,0 +1,55 @@
+export const metadata = {
+  title: 'Your robots.txt is probably blocking ChatGPT',
+  description:
+    'The single most common finding in our audits, why it happens by accident, and the four lines that fix it.',
+};
+
+# Your robots.txt is probably blocking ChatGPT
+
+Of the sites we audit, the most common high-severity finding is not missing schema or thin content. It is a single line in `robots.txt` that tells the AI crawlers to go away.
+
+## How it happens
+
+Almost nobody does this on purpose. It arrives one of three ways:
+
+1. **A security plugin.** Several popular WordPress security and performance plugins added "block AI scrapers" toggles in 2024 and 2025. Some shipped with the toggle on.
+2. **A well-meant developer.** There was a wave of advice in 2023 about blocking GPTBot to stop your content being used for training. That advice made sense for publishers selling subscriptions. It makes no sense for a roofing company that wants to be recommended.
+3. **A copied template.** Someone pasted a `robots.txt` from a blog post without reading the middle of it.
+
+## Why it matters more than it used to
+
+Blocking a training crawler and blocking a retrieval crawler are two different decisions that look identical in a `robots.txt` file.
+
+- **Training crawlers** read your pages to build a model. Blocking them affects what a model might know about you months from now.
+- **Retrieval crawlers** read your pages *at the moment someone asks a question*, so the assistant can cite a source. Blocking them means the assistant has nothing of yours to quote right now.
+
+`OAI-SearchBot`, `PerplexityBot` and `Google-Extended` are in the second group. If they are disallowed, you are not in the answer — not because you rank badly, but because you are invisible.
+
+## The check
+
+Open `https://yourdomain.com/robots.txt` and look for any of these names followed by `Disallow: /`:
+
+- `GPTBot`, `OAI-SearchBot`, `ChatGPT-User`
+- `ClaudeBot`, `Claude-Web`
+- `PerplexityBot`
+- `Google-Extended`
+- `CCBot`
+
+Also check for a bare `User-agent: *` with `Disallow: /`, which blocks everything.
+
+## The fix
+
+For a local service business that wants to be recommended, this is usually what you want:
+
+```
+User-agent: *
+Allow: /
+
+Sitemap: https://yourdomain.com/sitemap.xml
+```
+
+If you genuinely do not want your content used for model *training* but do want to be citable in answers, allow the retrieval agents explicitly and disallow only the training ones. Be deliberate about it — and know that the distinction is a convention the crawler operators honour, not something you can enforce.
+
+## What to expect afterwards
+
+Nothing happens the same day. Crawlers re-visit on their own schedule; in our data, changes to `robots.txt` show up in assistant answers somewhere between one and four weeks later. It is the cheapest fix on the list and usually the largest single move.

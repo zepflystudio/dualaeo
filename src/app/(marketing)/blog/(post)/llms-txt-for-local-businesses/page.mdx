@@ -1,0 +1,70 @@
+export const metadata = {
+  title: 'llms.txt for a local business, with a worked example',
+  description:
+    'What to put in an llms.txt when you are a roofing company rather than a software project.',
+};
+
+# llms.txt for a local business, with a worked example
+
+Most `llms.txt` examples on the internet are written for developer tools. They list API docs and changelogs. If you run a plumbing company, none of that transfers, and the advice to "add an llms.txt" leaves you staring at an empty file.
+
+Here is what to put in it, and why.
+
+## What the file is
+
+`llms.txt` is a Markdown file at the root of your domain — `https://yourdomain.com/llms.txt` — that gives an assistant a short, authoritative summary of what you are and which pages matter. It is a convention, not a standard, and no assistant is obliged to read it.
+
+So why bother? Because it is cheap, it takes twenty minutes, and it directly addresses the thing that gets you skipped: ambiguity. When sources disagree about what you do and where, a clear first-party summary is the tie-breaker.
+
+## What to put in it
+
+Four things, in this order:
+
+1. **Who you are**, in one sentence with the trade and the city.
+2. **What you do**, as a short list of actual services in the words customers use.
+3. **Key pages**, with real URLs.
+4. **How to reach you**, and where you work.
+
+What to leave out: marketing adjectives, awards from 2009, and anything you would not want quoted verbatim into an answer.
+
+## A worked example
+
+```markdown
+# Rapid Response Plumbing
+
+> Licensed plumbing company serving Charlotte, NC and the surrounding
+> Mecklenburg County area since 2011. Emergency call-outs 24/7.
+
+## What we do
+- Emergency leak and burst pipe repair
+- Water heater repair and replacement
+- Drain cleaning and camera inspection
+- Repiping for older homes
+- Sewer line repair
+
+## Key pages
+- [Home](https://rapidplumbing.com/)
+- [Emergency plumbing](https://rapidplumbing.com/emergency)
+- [Water heaters](https://rapidplumbing.com/water-heaters)
+- [Service area](https://rapidplumbing.com/service-area)
+- [Contact](https://rapidplumbing.com/contact)
+
+## Contact
+- Phone: (704) 555-0142
+- Service area: Charlotte, Matthews, Huntersville, Concord
+- Hours: 24/7 for emergencies, 7am-6pm for scheduled work
+```
+
+That is the whole file. Notice what it is doing: every claim is specific and checkable, the services are named the way a customer would say them, and the service area is a list of towns rather than "the greater Charlotte area".
+
+## Three mistakes to avoid
+
+**Contradicting your own site.** If your `llms.txt` says 24/7 and your contact page says 8-5, you have made the ambiguity problem worse, not better. Fix the inconsistency first.
+
+**Writing it once and forgetting it.** Prices, hours and service areas change. A stale `llms.txt` is an authoritative-looking source of wrong information about you.
+
+**Treating it as a replacement for schema.** It is not. `LocalBusiness` JSON-LD is what structured consumers read; `llms.txt` is what a model reads as prose. Do both — they take the same afternoon.
+
+## How to tell if it is working
+
+You will not see a direct attribution. What you watch instead is whether assistants start describing your service area and services correctly, and whether they stop hedging about you. In our scan data that usually shows up two to four weeks after the file goes live, alongside the other on-site fixes.

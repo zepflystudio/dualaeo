@@ -814,3 +814,16 @@ model AiCache {
   @@index([expiresAt])
   @@index([provider, model])
 }
+
+/// Generic fixed-window rate limiter backed by Postgres (no Redis).
+model RateLimit {
+  id          String   @id @default(cuid())
+  bucket      String
+  key         String
+  windowStart DateTime
+  count       Int      @default(0)
+  expiresAt   DateTime
+
+  @@unique([bucket, key, windowStart])
+  @@index([expiresAt])
+}

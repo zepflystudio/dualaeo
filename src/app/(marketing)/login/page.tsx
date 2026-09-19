@@ -21,7 +21,7 @@ export default async function LoginPage({
   const googleEnabled = Boolean(google.clientId && google.clientSecret);
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-16">
+    <div className="flex min-h-[70vh] items-center justify-center px-6 py-16">
       <div className="w-full max-w-sm">
         <Link href="/" className="text-muted-foreground mb-6 block text-sm hover:underline">
           ← AEO Platform
@@ -49,6 +49,6 @@ export default async function LoginPage({
           .
         </p>
       </div>
-    </main>
+    </div>
   );
 }

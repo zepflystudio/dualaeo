@@ -3,7 +3,7 @@
 Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 
 ## Done
-- P0 scaffold · P1 data+auth · P2 cost meter · P3 scan engine.
+- P0 scaffold · P1 data+auth · P2 cost meter · P3 scan engine · P4 marketing + free check.
 
 ## Key files & interfaces
 - DB: Prisma 7 needs a driver adapter + `prisma.config.ts`; client generated to `src/generated/prisma` (gitignored), row types are `XxxModel`. Local DB: `docker compose up postgres` → `aeo_pg` on 55432.
@@ -18,6 +18,11 @@ Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 - `lib/assets/transition.ts::transitionAsset()` — the ONLY writer of `Asset.status`. `assets/generate.ts::generateAssetsForScan()` → plan + DRAFT assets + REVIEW tasks within plan contentCredits. `assets/publish.ts::publishAsset()` (mock transport; WP/GBP in P8).
 - `jobs/` `queues.ts` (12 queues, 5 cron), `boss.ts` `getBoss/enqueue/stopBoss`, `processors.ts`, `runtime.ts::startWorker()` ← `src/worker.ts`. `lib/concurrency.ts` `pLimit/withRetry/withTimeout`.
 - `lib/email.ts::sendEmail` (Resend → Gmail SMTP → console) + EmailLog · `lib/audit.ts::writeAuditLog/redactedDiff` · `lib/reports/monday-brief.ts`, `reports/monthly.ts`, `integrations/health.ts`, `payments/dunning.ts` (working, extended in P5/P9).
+- Marketing: `content/marketing.ts` (BRAND/FAQS/OFFER_LADDER/VERTICALS/ALTERNATIVES/CATEGORIES/US_STATES/SAMPLE_REPORT), `content/legal.ts`, `content/blog.ts`. Components in `components/marketing/` (site-chrome, pieces, free-check-form, vertical-page, legal-page). MDX posts live in `app/(marketing)/blog/(post)/<slug>/page.mdx`.
+- Free check: `lib/free-check/limits.ts` (disposable email, 1/domain/30d, 3/email lifetime, 5/IP/hour, cap→waitlist), `free-check/start.ts::startFreeCheck`, `free-check/report.ts` (`getFreeCheckStatus`/`buildFreeCheckReport`/`buildLockedPlan`/`isUnlocked`). Free tier limits come from the `free` Plan row via `scan/run.ts::freeCheckPlan()`.
+- `lib/rate-limit.ts::consumeRateLimit` (Postgres fixed window) · `lib/turnstile.ts` · `lib/pdf/report.ts::renderReportPdf` (block language, reused by audit + monthly).
+- Routes: `/check/[leadId]` (noindex teaser → email gate → plan), `/api/check/[leadId]/status`, `/api/check/[leadId]/report.pdf` (403 until unlocked), `/b/[slug]` profiles (noindex unless `indexable`), `robots.ts`, `sitemap.ts`, `llms.txt`, `opengraph-image.tsx`.
+- Base UI buttons take `render={<Link/>}`, not `asChild`.
 - UI: `components/layout/app-shell.tsx` `AppShell`/`PageHeader`. Admin: /admin, /admin/prices, /admin/caps, /admin/integrations.
 - Tests: `tests/helpers/db.ts::describeDb` skips when DATABASE_URL is unset. 84 tests.
 

@@ -159,6 +159,26 @@ async function seedPlans() {
 
   const plans: Prisma.PlanCreateInput[] = [
     {
+      key: 'free',
+      name: 'Free AI Visibility Check',
+      description: 'The free teaser: 5 buyer questions across 3 engines plus an on-site audit.',
+      priceUsd: 0,
+      priceInr: 0,
+      interval: 'ONE_TIME',
+      promptLimit: 5,
+      engineIds: ids(['chatgpt', 'perplexity', 'google_ai_overviews']),
+      scanFrequency: 'ONCE',
+      contentCredits: 0,
+      locations: 1,
+      sortOrder: 0,
+      features: [
+        '5 buyer questions × 3 AI engines',
+        'Visibility score and competitor names',
+        'On-site AI-readiness audit',
+        'Fix plan preview',
+      ],
+    },
+    {
       key: 'audit',
       name: 'Full Audit',
       description: 'One-time deep audit: 50 prompts across 5 engines and a 90-day plan.',

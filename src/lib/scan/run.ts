@@ -251,6 +251,27 @@ async function upsertCompetitors(workspaceId: string, counts: Map<string, number
   }
 }
 
+/** Prompt and engine limits for the free check, read from the `free` Plan row. */
+export async function freeCheckPlan(): Promise<{
+  promptLimit: number;
+  engineKeys: string[] | undefined;
+}> {
+  const plan = await prisma.plan.findUnique({ where: { key: 'free' } });
+  if (!plan) return { promptLimit: 5, engineKeys: undefined };
+
+  const engines = plan.engineIds.length
+    ? await prisma.engine.findMany({
+        where: { id: { in: plan.engineIds } },
+        select: { key: true },
+      })
+    : [];
+
+  return {
+    promptLimit: plan.promptLimit,
+    engineKeys: engines.length > 0 ? engines.map((engine) => engine.key) : undefined,
+  };
+}
+
 async function resolveTarget(options: RunScanOptions): Promise<{
   subject: ScanSubject;
   workspaceId: string | null;
@@ -262,6 +283,9 @@ async function resolveTarget(options: RunScanOptions): Promise<{
   if (options.target.kind === 'FREE') {
     const lead = await prisma.lead.findUniqueOrThrow({ where: { id: options.target.leadId } });
     const { renderTemplates } = await import('./prompts');
+    // The free tier's limits are a Plan row like every other tier.
+    const freePlan = await freeCheckPlan();
+
     return {
       subject: {
         brandNames: [lead.businessName],
@@ -278,8 +302,8 @@ async function resolveTarget(options: RunScanOptions): Promise<{
         city: lead.city,
         state: lead.state,
       }).map((text) => ({ id: null, text })),
-      engineKeys: undefined,
-      promptLimit: 5,
+      engineKeys: freePlan.engineKeys,
+      promptLimit: freePlan.promptLimit,
     };
   }
 

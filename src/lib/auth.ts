@@ -1,4 +1,4 @@
-import { betterAuth, type BetterAuthOptions } from 'better-auth';
+import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { magicLink } from 'better-auth/plugins';
 import { prisma } from './db';
@@ -6,7 +6,7 @@ import { appUrl, env, requireEnv } from './env';
 import { getProviderConfig } from './settings';
 import { sendMagicLinkEmail } from './email';
 
-type AuthInstance = ReturnType<typeof betterAuth>;
+type AuthInstance = Awaited<ReturnType<typeof build>>;
 
 let instance: AuthInstance | undefined;
 let builtAt = 0;
@@ -18,10 +18,22 @@ export function invalidateAuth(): void {
   instance = undefined;
 }
 
-async function build(): Promise<AuthInstance> {
+/** Built as one literal so the plugin endpoints stay in the inferred type. */
+async function build() {
   const google = await getProviderConfig('google_oauth').catch(() => ({}) as Record<string, string>);
 
-  const options: BetterAuthOptions = {
+  const socialProviders =
+    google.clientId && google.clientSecret
+      ? {
+          google: {
+            clientId: google.clientId,
+            clientSecret: google.clientSecret,
+            redirectURI: `${appUrl()}/api/auth/callback/google`,
+          },
+        }
+      : undefined;
+
+  return betterAuth({
     appName: 'AEO Platform',
     baseURL: appUrl(),
     secret: requireEnv('AUTH_SECRET'),
@@ -55,19 +67,8 @@ async function build(): Promise<AuthInstance> {
         },
       }),
     ],
-  };
-
-  if (google.clientId && google.clientSecret) {
-    options.socialProviders = {
-      google: {
-        clientId: google.clientId,
-        clientSecret: google.clientSecret,
-        redirectURI: `${appUrl()}/api/auth/callback/google`,
-      },
-    };
-  }
-
-  return betterAuth(options);
+    ...(socialProviders ? { socialProviders } : {}),
+  });
 }
 
 /** Better Auth instance, cached per process and refreshed when DB config changes. */

@@ -7,10 +7,14 @@ import { describeDb, uniqueSuffix } from '../helpers/db';
 import { HOMEPAGE_HTML_BARE, ROBOTS_BLOCKING } from '../fixtures/answers';
 
 const suffix = uniqueSuffix();
+// The scan cache is shared across workspaces in the same city + category (that
+// is the point of it), so each run needs its own city to stay isolated.
+const CITY = `Austin${suffix}`;
 
 let workspaceId: string;
 let planId: string;
 let teamUserId: string;
+const cacheKeys: string[] = [];
 
 /** A deliberately unprepared site, so the run produces fixes to generate. */
 const siteFetch: FetchLike = async (url) => {
@@ -50,7 +54,7 @@ describeDb('weekly scan in mock mode', () => {
         name: `Scan Test Roofing ${suffix}`,
         domain: `scan-${suffix}.test.local`,
         brandNames: [`Scan Test Roofing ${suffix}`],
-        city: 'Austin',
+        city: CITY,
         state: 'TX',
         category: 'roofing',
         planId: plan.id,
@@ -62,6 +66,7 @@ describeDb('weekly scan in mock mode', () => {
   });
 
   afterAll(async () => {
+    await prisma.aiCache.deleteMany({ where: { cacheKey: { in: cacheKeys } } });
     await prisma.costLog.deleteMany({ where: { workspaceId } });
     await prisma.workspace.deleteMany({ where: { id: workspaceId } });
     await prisma.plan.deleteMany({ where: { id: planId } });
@@ -85,6 +90,7 @@ describeDb('weekly scan in mock mode', () => {
     expect(result.resultCount).toBe(engines * 6);
 
     const results = await prisma.scanResult.findMany({ where: { scanRunId: result.scanRunId } });
+    cacheKeys.push(...results.map((row) => row.cacheKey));
     expect(results).toHaveLength(engines * 6);
     expect(results.every((row) => row.cacheKey.length === 64)).toBe(true);
     expect(results.some((row) => row.mentioned)).toBe(true);
