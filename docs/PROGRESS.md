@@ -3,18 +3,24 @@
 Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 
 ## Done
-- P0 scaffold: Next.js 15.5 App Router + TS strict + Tailwind v4 + shadcn/ui (style `base-nova`, `@base-ui/react`), ESLint(+prettier), Prettier, Vitest, Playwright, pnpm scripts, `.env`/`.env.example`, route groups.
+- P0 scaffold: Next.js 15.5 App Router, TS strict, Tailwind v4 + shadcn/ui, ESLint/Prettier, Vitest, Playwright, pnpm scripts, route groups.
+- P1 data + auth: full Prisma schema (30 models) + `init` migration + seed; Better Auth (magic link + optional Google) with roles; route guards; `withWorkspace()`; `lib/crypto.ts`; `getProviderConfig()`; /admin/integrations with save + test.
 
 ## Key files & interfaces
-- `src/app/(marketing)|(app)/app|(team)/team|(admin)/admin` — route groups, placeholder pages.
-- `src/worker.ts` → `src/jobs/runtime.ts::startWorker()` — pg-boss worker entrypoint (filled in P3).
-- `src/components/ui/*` — shadcn: button input card table dialog badge tabs dropdown-menu sonner label textarea select separator skeleton switch avatar progress alert checkbox sheet tooltip.
-- `src/lib/utils.ts::cn()`. Toaster mounted in `src/app/layout.tsx`.
-- Configs: `vitest.config.mts` (node env, `tests/setup.ts`), `playwright.config.ts` (tests/e2e, webServer build+start), `eslint.config.mjs`, `.prettierrc.json`, `pnpm-workspace.yaml` (allowBuilds).
-- Scripts: dev build start worker lint format typecheck test test:watch e2e db:migrate db:deploy db:seed db:studio.
-- Secrets generated into `.env` + `docs/KEEP_SAFE.txt` (both gitignored). `DATABASE_URL` still empty — asked from owner at P1.
+- `src/lib/db.ts` → lazy `prisma` proxy (Prisma 7 + `@prisma/adapter-pg`). Client generated to `src/generated/prisma` (gitignored); row types are `XxxModel`.
+- `src/lib/env.ts` → `env() requireEnv() appUrl() isAiMock() isProduction() resetEnvCache()`.
+- `src/lib/crypto.ts` → `encrypt/decrypt`, `encryptJson/decryptJson`, `maskSecret`, `randomToken`, `safeEqual` (AES-256-GCM, `v1:` prefix).
+- `src/lib/settings.ts` → `getProviderConfig/setProviderConfig` (60s per-process cache, env fallback per field), `recordProviderTest`, `getSetting/setSetting`, `SETTING_KEYS`.
+- `src/lib/providers/registry.ts` → 14 providers (fields/envKey/dashboardUrl); `providers/test-connection.ts` → `testProviderConnection()` (mock-aware).
+- `src/lib/auth.ts` → `getAuth()` (rebuilds every 60s so DB-stored Google creds apply), `invalidateAuth()`. `src/lib/session.ts` → `getSessionUser/requireUser/requireRole/defaultHomeFor`.
+- `src/lib/workspace.ts` → `withWorkspace()`, `resolveWorkspaceAccess()`, `listAccessibleWorkspaces()`, `ForbiddenError/NotFoundError/UnauthorizedError`.
+- `src/lib/email.ts` → `sendEmail()` (Resend → Gmail SMTP → console) + `EmailLog`; `src/lib/audit.ts` → `writeAuditLog/redactedDiff/requestIp`.
+- `src/middleware.ts` optimistic cookie gate; real role checks in `(app|team|admin)` layouts. `src/components/layout/app-shell.tsx` → `AppShell`, `PageHeader`.
+- Local DB: `docker-compose.yml` → `aeo_pg` on port 55432; DATABASE_URL in `.env`.
+- Tests: `tests/helpers/db.ts::describeDb` (skips when no DATABASE_URL); crypto, settings, cross-tenant isolation.
 
 ## Deviations from spec
-- shadcn CLI v4 installs `@base-ui/react` (not Radix) and a `shadcn` runtime package for `@import "shadcn/tailwind.css"`; both are expected, not a substitution of the stack.
-- `next.config.ts` sets `eslint.ignoreDuringBuilds` because `pnpm lint` runs as its own gate step (no gate weakened).
-- Playwright npm package installed in P0; browser binaries downloaded in P9 when E2E runs.
+- Prisma 7 requires a driver adapter + `prisma.config.ts`; datasource URL lives there, not in `schema.prisma`.
+- shadcn CLI v4 uses `@base-ui/react` + `cn` + `shadcn` packages instead of Radix.
+- Platform-wide `SpendCap` rows (workspaceId null) are matched with findFirst — Postgres treats NULLs as distinct in the compound unique.
+- `next.config.ts` sets `eslint.ignoreDuringBuilds` because `pnpm lint` is its own gate step.

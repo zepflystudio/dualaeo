@@ -56,3 +56,6 @@ docs/KEEP_SAFE.txt
 .idea
 .vscode/*
 !.vscode/extensions.json
+
+# generated prisma client
+/src/generated/

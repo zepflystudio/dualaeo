@@ -1,0 +1,85 @@
+import { betterAuth, type BetterAuthOptions } from 'better-auth';
+import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { magicLink } from 'better-auth/plugins';
+import { prisma } from './db';
+import { appUrl, env, requireEnv } from './env';
+import { getProviderConfig } from './settings';
+import { sendMagicLinkEmail } from './email';
+
+type AuthInstance = ReturnType<typeof betterAuth>;
+
+let instance: AuthInstance | undefined;
+let builtAt = 0;
+
+/** Google credentials live in the database, so the instance is rebuilt periodically. */
+const REBUILD_AFTER_MS = 60_000;
+
+export function invalidateAuth(): void {
+  instance = undefined;
+}
+
+async function build(): Promise<AuthInstance> {
+  const google = await getProviderConfig('google_oauth').catch(() => ({}) as Record<string, string>);
+
+  const options: BetterAuthOptions = {
+    appName: 'AEO Platform',
+    baseURL: appUrl(),
+    secret: requireEnv('AUTH_SECRET'),
+    database: prismaAdapter(prisma, { provider: 'postgresql' }),
+    emailAndPassword: { enabled: false },
+    session: {
+      expiresIn: 60 * 60 * 24 * 30,
+      updateAge: 60 * 60 * 24,
+      cookieCache: { enabled: true, maxAge: 5 * 60 },
+    },
+    user: {
+      additionalFields: {
+        role: { type: 'string', required: false, defaultValue: 'CLIENT', input: false },
+        lastLoginAt: { type: 'date', required: false, input: false },
+      },
+    },
+    account: {
+      accountLinking: { enabled: true, trustedProviders: ['google'] },
+    },
+    advanced: {
+      database: { generateId: false },
+      cookiePrefix: 'aeo',
+    },
+    trustedOrigins: [appUrl()],
+    plugins: [
+      magicLink({
+        expiresIn: 60 * 15,
+        disableSignUp: false,
+        sendMagicLink: async ({ email, url }) => {
+          await sendMagicLinkEmail({ to: email, url });
+        },
+      }),
+    ],
+  };
+
+  if (google.clientId && google.clientSecret) {
+    options.socialProviders = {
+      google: {
+        clientId: google.clientId,
+        clientSecret: google.clientSecret,
+        redirectURI: `${appUrl()}/api/auth/callback/google`,
+      },
+    };
+  }
+
+  return betterAuth(options);
+}
+
+/** Better Auth instance, cached per process and refreshed when DB config changes. */
+export async function getAuth(): Promise<AuthInstance> {
+  if (!instance || Date.now() - builtAt > REBUILD_AFTER_MS) {
+    instance = await build();
+    builtAt = Date.now();
+  }
+  return instance;
+}
+
+export function isSeedAdminEmail(email: string): boolean {
+  const seed = env().SEED_ADMIN_EMAIL.trim().toLowerCase();
+  return seed.length > 0 && seed === email.trim().toLowerCase();
+}

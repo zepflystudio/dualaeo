@@ -1,0 +1,22 @@
+# Local development database only. Production runs on Railway Postgres.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: aeo_pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aeo
+      POSTGRES_PASSWORD: aeo
+      POSTGRES_DB: aeo
+    ports:
+      - '55432:5432'
+    volumes:
+      - aeo_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U aeo -d aeo']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  aeo_pg_data:

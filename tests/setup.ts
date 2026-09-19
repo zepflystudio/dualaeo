@@ -1,3 +1,5 @@
+import 'dotenv/config';
+
 process.env.AI_MOCK = '1';
 process.env.APP_URL ??= 'http://localhost:3000';
 process.env.AUTH_SECRET ??= 'dGVzdC1hdXRoLXNlY3JldC0zMi1ieXRlcy1sb25nLS0tLQ==';

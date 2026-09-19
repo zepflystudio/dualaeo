@@ -1,8 +1,11 @@
-export default function TeamHomePage() {
+import { PageHeader } from '@/components/layout/app-shell';
+import { requireRole } from '@/lib/session';
+
+export const dynamic = 'force-dynamic';
+
+export default async function TeamQueuePage() {
+  await requireRole(['TEAM', 'SUPER_ADMIN']);
   return (
-    <main className="mx-auto max-w-3xl px-6 py-24">
-      <h1 className="text-2xl font-semibold tracking-tight">Team panel</h1>
-      <p className="text-muted-foreground mt-4">Placeholder — built in phase P6.</p>
-    </main>
+    <PageHeader title="Team queue" description="Review and off-site work lands here in phase P6." />
   );
 }
