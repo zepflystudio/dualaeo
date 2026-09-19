@@ -1,6 +1,7 @@
 import type { Job } from 'pg-boss';
 import { disconnectPrisma } from '@/lib/db';
 import { getBoss, stopBoss } from './boss';
+import { isQueuePaused, PAUSED_RETRY_SECONDS } from './pause';
 import { processors } from './processors';
 import { QUEUES, SCHEDULES, type JobPayloads, type QueueName } from './queues';
 
@@ -17,6 +18,13 @@ export async function startWorker(): Promise<void> {
 
     await boss.work(queue, { batchSize: 1 }, async (jobs: Job<JobPayloads[QueueName]>[]) => {
       for (const job of jobs) {
+        // A paused queue defers its work rather than dropping it.
+        if (await isQueuePaused(queue)) {
+          await boss.send(queue, job.data as object, { startAfter: PAUSED_RETRY_SECONDS });
+          console.log(`[worker] ${queue} is paused — deferred ${job.id}`);
+          continue;
+        }
+
         const startedAt = Date.now();
         try {
           const output = await handler(job.data, job.id);

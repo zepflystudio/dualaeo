@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
+import { ImpersonationBanner } from './impersonation-banner';
 import { SignOutButton } from './sign-out-button';
 import type { SessionUser } from '@/lib/session';
 
@@ -46,11 +47,7 @@ export function AppShell({
             <SignOutButton />
           </div>
         </div>
-        {user.impersonatedBy ? (
-          <div className="bg-destructive text-destructive-foreground px-4 py-1 text-center text-xs">
-            You are impersonating {user.email}.
-          </div>
-        ) : null}
+        {user.impersonatedBy ? <ImpersonationBanner email={user.email} /> : null}
       </header>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</div>
     </div>
