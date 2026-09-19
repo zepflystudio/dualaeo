@@ -1,0 +1,153 @@
+import { purgeExpiredCache } from '@/lib/ai/cache';
+import { generateAssetsForScan } from '@/lib/assets/generate';
+import { startOfUtcDay, evaluateSpendCaps } from '@/lib/cost/spend-caps';
+import { prisma } from '@/lib/db';
+import { runScan } from '@/lib/scan/run';
+import { enqueue } from './boss';
+import { QUEUES, type JobPayloads } from './queues';
+
+export type ProcessorMap = {
+  [Q in keyof JobPayloads]: (data: JobPayloads[Q], jobId: string) => Promise<unknown>;
+};
+
+/**
+ * Every processor is idempotent: re-running it with the same payload converges
+ * on the same state rather than duplicating work.
+ */
+export const processors: ProcessorMap = {
+  [QUEUES.freeCheck]: async ({ leadId }, jobId) => {
+    const existing = await prisma.scanRun.findFirst({
+      where: { leadId, kind: 'FREE', status: { in: ['COMPLETED', 'PARTIAL'] } },
+    });
+    if (existing) return { scanRunId: existing.id, skipped: true };
+
+    const queued = await prisma.scanRun.findFirst({
+      where: { leadId, kind: 'FREE', status: { in: ['QUEUED', 'RUNNING', 'FAILED'] } },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const result = await runScan({
+      target: { kind: 'FREE', leadId },
+      jobId,
+      scanRunId: queued?.id,
+    });
+    return result;
+  },
+
+  [QUEUES.fullAudit]: async ({ workspaceId }, jobId) => {
+    const result = await runScan({ target: { kind: 'AUDIT', workspaceId }, jobId });
+    await enqueue(QUEUES.generateAssets, { scanRunId: result.scanRunId }, {
+      singletonKey: `assets:${result.scanRunId}`,
+    });
+    return result;
+  },
+
+  [QUEUES.weeklyScan]: async ({ workspaceId }, jobId) => {
+    const result = await runScan({ target: { kind: 'WEEKLY', workspaceId }, jobId });
+    await enqueue(QUEUES.generateAssets, { scanRunId: result.scanRunId }, {
+      singletonKey: `assets:${result.scanRunId}`,
+    });
+    await enqueue(
+      QUEUES.mondayBrief,
+      { workspaceId, scanRunId: result.scanRunId },
+      { singletonKey: `brief:${result.scanRunId}` },
+    );
+    return result;
+  },
+
+  /** Fans weekly scans out, staggered so we never hit a provider all at once. */
+  [QUEUES.weeklyScanDispatch]: async () => {
+    const workspaces = await prisma.workspace.findMany({
+      where: { status: { in: ['ACTIVE', 'TRIAL'] }, plan: { scanFrequency: 'WEEKLY' } },
+      select: { id: true },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    for (const [index, workspace] of workspaces.entries()) {
+      await enqueue(
+        QUEUES.weeklyScan,
+        { workspaceId: workspace.id },
+        {
+          singletonKey: `weekly:${workspace.id}:${new Date().toISOString().slice(0, 10)}`,
+          startAfter: index * 90,
+        },
+      );
+    }
+    return { dispatched: workspaces.length };
+  },
+
+  [QUEUES.generateAssets]: async ({ scanRunId }, jobId) => {
+    return generateAssetsForScan({ scanRunId, jobId });
+  },
+
+  /** Publishing lands in P8 (WordPress / GBP); the state machine is already in place. */
+  [QUEUES.publishAsset]: async ({ assetId }) => {
+    const asset = await prisma.asset.findUnique({ where: { id: assetId } });
+    if (!asset) return { skipped: 'asset gone' };
+    if (asset.status !== 'CLIENT_APPROVED') return { skipped: asset.status };
+    const { publishAsset } = await import('@/lib/assets/publish');
+    return publishAsset(assetId);
+  },
+
+  [QUEUES.mondayBrief]: async ({ workspaceId, scanRunId }) => {
+    const { sendMondayBrief } = await import('@/lib/reports/monday-brief');
+    return sendMondayBrief({ workspaceId, scanRunId });
+  },
+
+  [QUEUES.monthlyReport]: async ({ workspaceId }) => {
+    const { sendMonthlyReports } = await import('@/lib/reports/monthly');
+    return sendMonthlyReports(workspaceId ? { workspaceId } : {});
+  },
+
+  [QUEUES.integrationHealth]: async () => {
+    const { runIntegrationHealthCheck } = await import('@/lib/integrations/health');
+    return runIntegrationHealthCheck();
+  },
+
+  /** Hourly: refresh the admin cost rollups and re-check the caps. */
+  [QUEUES.costRollup]: async () => {
+    const since = startOfUtcDay();
+    const [today, byProvider] = await Promise.all([
+      prisma.costLog.aggregate({ _sum: { costUsd: true }, where: { createdAt: { gte: since } } }),
+      prisma.costLog.groupBy({
+        by: ['provider'],
+        _sum: { costUsd: true },
+        where: { createdAt: { gte: since } },
+      }),
+    ]);
+
+    const violations = await evaluateSpendCaps({ workspaceId: null, kind: 'SCAN' });
+    await prisma.appSetting.upsert({
+      where: { key: 'cost.rollup.today' },
+      create: {
+        key: 'cost.rollup.today',
+        valueJson: rollupPayload(today._sum.costUsd, byProvider, violations.length),
+      },
+      update: { valueJson: rollupPayload(today._sum.costUsd, byProvider, violations.length) },
+    });
+    return { totalUsd: Number(today._sum.costUsd ?? 0), violations: violations.length };
+  },
+
+  [QUEUES.dunning]: async ({ subscriptionId, step }) => {
+    const { runDunningStep } = await import('@/lib/payments/dunning');
+    return runDunningStep({ subscriptionId, step });
+  },
+
+  [QUEUES.cachePurge]: async () => ({ removed: await purgeExpiredCache() }),
+};
+
+function rollupPayload(
+  total: unknown,
+  byProvider: { provider: string; _sum: { costUsd: unknown } }[],
+  violations: number,
+) {
+  return {
+    generatedAt: new Date().toISOString(),
+    totalUsd: Number(total ?? 0),
+    byProvider: byProvider.map((row) => ({
+      provider: row.provider,
+      costUsd: Number(row._sum.costUsd ?? 0),
+    })),
+    capViolations: violations,
+  };
+}

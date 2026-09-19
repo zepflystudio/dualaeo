@@ -4,6 +4,7 @@ Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 
 ## Done
 - P0 scaffold: Next.js 15.5 App Router, TS strict, Tailwind v4 + shadcn/ui, ESLint/Prettier, Vitest, Playwright, pnpm scripts, route groups.
+- P3 scan engine: adapters (openrouter/perplexity/dataforseo) + deterministic mocks, prompt generator, parser, scorer, site audit, fix generator, asset state machine, pg-boss queues + cron + worker.
 - P2 cost meter: `lib/ai/call.ts` (single door: cache → caps → call/mock → price → CostLog), shared response cache, spend caps, /admin/prices + /admin/caps.
 - P1 data + auth: full Prisma schema (30 models) + `init` migration + seed; Better Auth (magic link + optional Google) with roles; route guards; `withWorkspace()`; `lib/crypto.ts`; `getProviderConfig()`; /admin/integrations with save + test.
 
@@ -19,6 +20,12 @@ Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 - `src/lib/ai/cache.ts` → `buildScanCacheKey` (sha256 engine+prompt+locale+isoWeek), `buildFreeCheckCacheKey` (per domain, 30d), `readCache/writeCache/purgeExpiredCache`, `isoWeek`, `normalizePrompt`, `WEEK_TTL_SECONDS`/`FREE_CHECK_TTL_SECONDS`. Model: `AiCache`.
 - `src/lib/cost/pricing.ts` → `computeCost`, `getModelPricing`, `roundUsd`, `formatUsd`, `ZERO_PRICING`, `clearPricingCache`. Unpriced model ⇒ $0, never a hardcoded guess.
 - `src/lib/cost/spend-caps.ts` → `assertWithinSpendCaps`, `evaluateSpendCaps`, `SpendCapExceeded`, `startOfUtcDay/Month`. BLOCK throws, ALERT notifies admins.
+- `src/engines/` → `getAdapter(provider).query(engine, {prompt,locale}, ctx)` → `{text,citations,usage,costUsd,cached}`; `mockAnswer()` is deterministic per engine+prompt+domain.
+- `src/lib/scan/run.ts::runScan({target,jobId,fetchImpl,scanRunId})` — the one entry point for FREE/AUDIT/WEEKLY. Re-running a `scanRunId` is idempotent.
+- `src/lib/scan/` → `parser.ts` (`parseAnswer`/`parseDeterministic`, LLM only when unsure), `scorer.ts` (`resultScore`/`visibilityScore`/`scoreByEngine`/`scoreBand`), `prompts.ts` (`renderTemplates`/`generateBuyerPrompts`/`ensureWorkspacePrompts`), `site-audit.ts` (`auditSite`, no AI, `fetchImpl` injectable).
+- `src/lib/assets/transition.ts::transitionAsset()` — the ONLY writer of `Asset.status`; `ALLOWED_TRANSITIONS` + per-role rules. `assets/generate.ts::generateAssetsForScan()` → plan + DRAFT assets + REVIEW tasks, capped by plan contentCredits. `assets/publish.ts::publishAsset()` (mock transport now, WP/GBP in P8).
+- `src/jobs/` → `queues.ts` (12 queues + 5 cron), `boss.ts` (`getBoss`/`enqueue`/`stopBoss`), `processors.ts`, `runtime.ts::startWorker()`. `src/lib/concurrency.ts` → `pLimit`/`withRetry`/`withTimeout`.
+- `src/lib/reports/monday-brief.ts`, `reports/monthly.ts`, `integrations/health.ts`, `payments/dunning.ts` — working versions; React Email + real gateways land in P5/P9.
 - `src/lib/email.ts` → `sendEmail()` (Resend → Gmail SMTP → console) + `EmailLog`; `src/lib/audit.ts` → `writeAuditLog/redactedDiff/requestIp`.
 - `src/middleware.ts` optimistic cookie gate; real role checks in `(app|team|admin)` layouts. `src/components/layout/app-shell.tsx` → `AppShell`, `PageHeader`.
 - Local DB: `docker-compose.yml` → `aeo_pg` on port 55432; DATABASE_URL in `.env`.

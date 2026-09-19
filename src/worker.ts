@@ -1,7 +1,6 @@
-/**
- * Background worker process (pg-boss). Queues and processors are registered in
- * phase P3; this entrypoint stays the single place the worker boots from.
- */
+import 'dotenv/config';
+
+/** Background worker process: `pnpm worker`. All queues live in src/jobs. */
 async function main(): Promise<void> {
   const { startWorker } = await import('./jobs/runtime');
   await startWorker();
