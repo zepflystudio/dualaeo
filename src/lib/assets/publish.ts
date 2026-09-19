@@ -44,7 +44,7 @@ export async function publishAsset(assetId: string): Promise<PublishResult> {
   });
 
   try {
-    const publishedUrl = await transportFor(kind)({
+    const publishedUrl = await transportFor(kind, integration?.status === 'CONNECTED')({
       asset,
       domain: asset.workspace.domain,
       connected: integration?.status === 'CONNECTED',
@@ -85,11 +85,23 @@ type Transport = (input: {
   connected: boolean;
 }) => Promise<string>;
 
-function transportFor(kind: IntegrationKind): Transport {
-  if (isAiMock()) return mockTransport;
+/**
+ * A connected integration always uses its real transport — including a mock
+ * Google connection, which the GBP client handles itself. Only an entirely
+ * unconnected workspace falls back to the local stand-in, and never in
+ * production.
+ */
+function transportFor(kind: IntegrationKind, connected: boolean): Transport {
+  if (!connected) return isAiMock() ? mockTransport : failUnconnected(kind);
   if (kind === 'WORDPRESS') return wordpressTransport;
   if (kind === 'GBP') return gbpTransport;
   return mockTransport;
+}
+
+function failUnconnected(kind: IntegrationKind): Transport {
+  return async () => {
+    throw new Error(`${kind} is not connected for this workspace.`);
+  };
 }
 
 /** Deterministic stand-in so the approve → publish flow works without a live site. */
@@ -100,13 +112,27 @@ const mockTransport: Transport = async ({ asset, domain }) => {
   return asset.targetUrl ?? `https://${domain}/${asset.type.toLowerCase()}-${asset.id.slice(0, 8)}`;
 };
 
-// Real transports are wired to the WordPress plugin and the GBP API in P8.
-const wordpressTransport: Transport = async ({ connected }) => {
+const wordpressTransport: Transport = async ({ asset, connected }) => {
   if (!connected) throw new Error('WordPress is not connected for this workspace.');
-  throw new Error('The WordPress transport is not available yet.');
+
+  const { publishToWordPress, verifyPublishedUrl } = await import('@/lib/integrations/wordpress');
+  const url = await publishToWordPress({ workspaceId: asset.workspaceId, asset });
+
+  // The plugin reports the URL; we confirm it actually serves before we tell
+  // the client it is live.
+  if (!(await verifyPublishedUrl(url))) {
+    throw new Error(`Published, but ${url} did not respond. Check the page is public.`);
+  }
+  return url;
 };
 
-const gbpTransport: Transport = async ({ connected }) => {
+const gbpTransport: Transport = async ({ asset, connected }) => {
   if (!connected) throw new Error('Google Business Profile is not connected for this workspace.');
-  throw new Error('The Google Business Profile transport is not available yet.');
+
+  const { publishGbpPost } = await import('@/lib/integrations/gbp');
+  return publishGbpPost({
+    workspaceId: asset.workspaceId,
+    summary: asset.content,
+    assetId: asset.id,
+  });
 };

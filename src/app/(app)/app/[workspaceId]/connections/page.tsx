@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { PageHeader } from '@/components/layout/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -112,7 +113,9 @@ export default async function ConnectionsPage({
                 <Button
                   size="sm"
                   variant={status === 'CONNECTED' ? 'outline' : 'default'}
-                  render={<a href={`/app/${workspaceId}/connections/${connection.kind.toLowerCase()}`} />}
+                  render={
+                    <Link href={`/app/${workspaceId}/connections/${connection.kind.toLowerCase()}`} />
+                  }
                 >
                   {status === 'CONNECTED' ? 'Manage' : 'Connect'}
                 </Button>

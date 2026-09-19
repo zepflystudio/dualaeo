@@ -3,7 +3,7 @@
 Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 
 ## Done
-- P0 scaffold · P1 data+auth · P2 cost meter · P3 scan engine · P4 marketing + free check · P5 payments · P6 client + team panels · P7 super admin.
+- P0 scaffold · P1 data+auth · P2 cost meter · P3 scan engine · P4 marketing + free check · P5 payments · P6 client + team panels · P7 super admin · P8 integrations.
 
 ## Key files & interfaces
 - DB: Prisma 7 needs a driver adapter + `prisma.config.ts`; client generated to `src/generated/prisma` (gitignored), row types are `XxxModel`. Local DB: `docker compose up postgres` → `aeo_pg` on 55432.
@@ -34,9 +34,13 @@ Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 - Admin pages: overview, usage, revenue, clients, leads, team, plans, engines, prices, caps, emails, webhooks, jobs, audit, integrations. Ops actions live in `admin/ops-actions.ts`.
 - Impersonation: HMAC-signed cookie ticket (`lib/admin/impersonation.ts`), consumed in `getSessionUser()` only for a SUPER_ADMIN, 1-hour expiry, banner + audit log. `getActingAdmin()` returns the real user.
 - Queue pause is a setting the worker honours (`jobs/pause.ts`) — pg-boss 12 has no native pause. Webhook replay via `lib/payments/replay.ts`. Email previews in `lib/email-templates.ts`.
+- WordPress plugin in `wordpress-plugin/aeo-platform/` (PHP, signed REST endpoints, JSON-LD + FAQ + llms.txt + pages + meta). `pnpm plugin:build` → `wordpress-plugin/dist/*.zip`, served by `/api/plugin/download`.
+- `lib/integrations/wordpress.ts` `signRequest` (HMAC over `timestamp.nonce.body`, 5-min window, single-use nonce) / `saveWordPressCredentials` / `publishToWordPress` / `verifyPublishedUrl`.
+- `lib/integrations/google.ts` signed OAuth state, token storage (encrypted), `getFreshAccessToken`; `gbp.ts` posts + location picker; `gsc.ts` top queries. Routes `/api/integrations/google/{start,callback}`. With no Google creds (or AI_MOCK=1) `start` connects a clearly-marked simulated account.
+- `publishAsset` now routes CONNECTED workspaces to the real transport; unconnected ones fail loudly outside mock mode. Client pages at `/app/[id]/connections/[kind]`; Shopify 404s until `features.shopifyEnabled`.
 - Monthly PDF at `/api/workspaces/[workspaceId]/report.pdf?month=YYYY-MM` (tenant-checked).
 - UI: `components/layout/app-shell.tsx` `AppShell`/`PageHeader`. Admin: /admin, /admin/prices, /admin/caps, /admin/integrations.
-- Tests: `tests/helpers/db.ts::describeDb` skips when DATABASE_URL is unset. 149 tests. `fileParallelism: false` — DB suites share one Postgres and would race on aggregates.
+- Tests: `tests/helpers/db.ts::describeDb` skips when DATABASE_URL is unset. 164 tests. `fileParallelism: false` — DB suites share one Postgres and would race on aggregates.
 - Client components must not import modules that reach `lib/db` — that is what `task-types.ts` exists for.
 
 ## Deviations from spec

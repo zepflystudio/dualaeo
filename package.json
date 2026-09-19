@@ -17,7 +17,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "plugin:build": "tsx scripts/build-plugin.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
@@ -60,6 +61,7 @@
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/react": "^16.3.3",
+    "@types/archiver": "^8.0.0",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
@@ -68,6 +70,7 @@
     "@types/sanitize-html": "^2.16.1",
     "@vitejs/plugin-react": "^6.1.1",
     "@vitest/coverage-v8": "^5.0.1",
+    "archiver": "^8.0.0",
     "dotenv": "^18.0.0",
     "eslint": "^9",
     "eslint-config-next": "15.5.25",

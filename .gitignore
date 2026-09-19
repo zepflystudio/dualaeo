@@ -59,3 +59,6 @@ docs/KEEP_SAFE.txt
 
 # generated prisma client
 /src/generated/
+
+# built wordpress plugin zips
+/wordpress-plugin/dist/
