@@ -1,16 +1,10 @@
-import { AppShell } from '@/components/layout/app-shell';
 import { requireUser } from '@/lib/session';
 
-const NAV = [
-  { href: '/app', label: 'Dashboard' },
-  { href: '/app/billing', label: 'Billing' },
-];
-
+/**
+ * The client area's chrome is workspace-aware, so the shell is rendered by
+ * `app/[workspaceId]/layout.tsx`. This layout only enforces the session.
+ */
 export default async function ClientAppLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
-  return (
-    <AppShell user={user} area="Client" nav={NAV}>
-      {children}
-    </AppShell>
-  );
+  await requireUser();
+  return <>{children}</>;
 }

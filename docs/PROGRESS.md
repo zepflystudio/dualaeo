@@ -3,7 +3,7 @@
 Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 
 ## Done
-- P0 scaffold · P1 data+auth · P2 cost meter · P3 scan engine · P4 marketing + free check · P5 payments.
+- P0 scaffold · P1 data+auth · P2 cost meter · P3 scan engine · P4 marketing + free check · P5 payments · P6 client + team panels.
 
 ## Key files & interfaces
 - DB: Prisma 7 needs a driver adapter + `prisma.config.ts`; client generated to `src/generated/prisma` (gitignored), row types are `XxxModel`. Local DB: `docker compose up postgres` → `aeo_pg` on 55432.
@@ -26,8 +26,14 @@ Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 - Payments: `lib/payments/gateways.ts` (`resolveGateway`/`defaultGatewayFor`, routing from `SETTING_KEYS.defaultGatewayByCurrency`), `checkout.ts::startCheckout` (+ `billingPortalUrl`), `provision.ts::provisionPurchase` (idempotent on provider+paymentId; creates user+workspace+membership+subscription, queues full-audit or weekly scan), `webhooks.ts` (`claimWebhookEvent` dedupe, `handleSuccessfulPayment/handleFailedPayment/updateSubscriptionStatus/handleRefund/recordInvoice`), `stripe.ts`, `razorpay.ts` (REST + HMAC).
 - Routes: `/checkout?plan=&lead=`, `/checkout/success`, `/api/webhooks/stripe`, `/api/webhooks/razorpay`, `/app/billing` (portal link + cancel at period end).
 - With no gateway connected outside production, `startCheckout` simulates the purchase end to end (`Payment.meta.simulated`); production refuses instead.
+- Client app is workspace-scoped: `/app` picks or redirects, then `/app/[workspaceId]/{,questions,competitors,fixes,approvals,reports,connections,billing,settings}`. Read models in `lib/dashboard/queries.ts` (`getDashboardOverview/getQuestionBreakdown/getCompetitorBreakdown/getFixTimeline`, `ASSET_TYPE_LABEL`, `autoApproveUnlocked`) — never expose costs, tasks or notes.
+- Team panel `/team{,/clients,/clients/[id],/review/[assetId],/offsite,/issues,/templates}`. `lib/team/task-types.ts` is the client-safe half (types, `readChecklist`, `formatDuration`, `serializeTasks`); `lib/team/tasks.ts` adds `listQueue`/`assertTeamAccess`. `lib/team/diff.ts::diffLines` powers the review diff. Templates in `content/team-templates.ts`.
+- Task timer: `Task.timerStartedAt` + start/stop actions; starting one stops the person's others. `WorkspaceNote` holds internal client notes.
+- `Workspace.autoApprove` (unlocks 90 days after signup) makes team approval publish directly. `lib/assets/regenerate.ts` redrafts an asset; `lib/assets/faq.ts` holds the FAQ writer.
+- Monthly PDF at `/api/workspaces/[workspaceId]/report.pdf?month=YYYY-MM` (tenant-checked).
 - UI: `components/layout/app-shell.tsx` `AppShell`/`PageHeader`. Admin: /admin, /admin/prices, /admin/caps, /admin/integrations.
-- Tests: `tests/helpers/db.ts::describeDb` skips when DATABASE_URL is unset. 99 tests.
+- Tests: `tests/helpers/db.ts::describeDb` skips when DATABASE_URL is unset. 134 tests.
+- Client components must not import modules that reach `lib/db` — that is what `task-types.ts` exists for.
 
 ## Deviations from spec
 - Prisma 7 datasource URL lives in `prisma.config.ts`, not `schema.prisma`.

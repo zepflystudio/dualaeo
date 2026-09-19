@@ -14,7 +14,7 @@ import {
 import { prisma } from '@/lib/db';
 import { billingPortalUrl } from '@/lib/payments/checkout';
 import { requireUser } from '@/lib/session';
-import { listAccessibleWorkspaces } from '@/lib/workspace';
+import { resolveWorkspaceAccess } from '@/lib/workspace';
 import { CancelSubscriptionButton } from './cancel-button';
 
 export const dynamic = 'force-dynamic';
@@ -28,29 +28,14 @@ const STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'destructive'> = 
   INCOMPLETE: 'secondary',
 };
 
-export default async function BillingPage() {
+export default async function BillingPage({
+  params,
+}: {
+  params: Promise<{ workspaceId: string }>;
+}) {
   const user = await requireUser();
-  const workspaces = await listAccessibleWorkspaces({ id: user.id, role: user.role });
-  const workspace = workspaces[0];
-
-  if (!workspace) {
-    return (
-      <>
-        <PageHeader title="Billing" />
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-muted-foreground text-sm">
-              No workspace is linked to this account yet.{' '}
-              <Link href="/pricing" className="text-primary underline">
-                See plans
-              </Link>
-              .
-            </p>
-          </CardContent>
-        </Card>
-      </>
-    );
-  }
+  const { workspaceId } = await params;
+  const { workspace } = await resolveWorkspaceAccess({ id: user.id, role: user.role }, workspaceId);
 
   const [subscription, payments, invoices, portalUrl] = await Promise.all([
     prisma.subscription.findFirst({

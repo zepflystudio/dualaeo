@@ -204,6 +204,7 @@ model User {
   notifications  Notification[]
   auditLogs      AuditLog[]
   costLogs       CostLog[]
+  workspaceNotes WorkspaceNote[]
 
   @@index([role])
 }
@@ -271,6 +272,8 @@ model Workspace {
   status             WorkspaceStatus @default(TRIAL)
   assignedTeamUserId String?
   timezone           String          @default("America/New_York")
+  /// Client may skip their own approval step. Unlocks 90 days after signup.
+  autoApprove        Boolean         @default(false)
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
 
@@ -292,6 +295,7 @@ model Workspace {
   payments       Payment[]
   invoices       Invoice[]
   publicProfiles PublicProfile[]
+  notes          WorkspaceNote[]
   convertedLeads Lead[]          @relation("LeadConvertedWorkspace")
 
   @@index([parentId])
@@ -522,9 +526,11 @@ model Task {
   checklist    Json         @default("[]")
   status       TaskStatus   @default(TODO)
   priority     TaskPriority @default(NORMAL)
-  assigneeId   String?
-  dueAt        DateTime?
-  timeSpentSec Int          @default(0)
+  assigneeId     String?
+  dueAt          DateTime?
+  timeSpentSec   Int          @default(0)
+  /// Set while a team member has the timer running on this task.
+  timerStartedAt DateTime?
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
@@ -757,6 +763,22 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+/// Internal team notes on a client. Never shown to the client.
+model WorkspaceNote {
+  id          String   @id @default(cuid())
+  workspaceId String
+  authorId    String?
+  body        String
+  pinned      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  author    User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+  @@index([authorId])
 }
 
 model AuditLog {

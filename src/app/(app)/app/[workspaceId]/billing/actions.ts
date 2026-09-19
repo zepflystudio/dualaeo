@@ -74,7 +74,7 @@ export async function cancelSubscriptionAction(input: unknown): Promise<BillingA
     diff: { cancelAt: subscription.periodEnd?.toISOString() ?? null },
   });
 
-  revalidatePath('/app/billing');
+  revalidatePath(`/app/${subscription.workspaceId}/billing`);
   return {
     ok: true,
     message: 'Cancellation scheduled — you keep access until the end of the period.',
