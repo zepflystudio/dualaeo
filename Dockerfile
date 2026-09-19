@@ -68,6 +68,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/tsconfig.json ./tsconfig.json
 USER nextjs
 EXPOSE 3000
 
-# `web` serves the app; the worker overrides this with `node_modules/.bin/tsx
-# src/worker.ts`. Both come from this same image.
-CMD ["node", "server.js"]
+# The image migrates and then serves, so the web service needs no start command
+# at all. The worker overrides this with `node_modules/.bin/tsx src/worker.ts`.
+# exec keeps node as the signal-receiving process so Railway can stop it cleanly.
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node server.js"]
