@@ -1,21 +1,8 @@
 import { prisma } from '@/lib/db';
-import { sendEmail } from '@/lib/email';
+import { sendTemplate } from '@/lib/email';
 import { appUrl } from '@/lib/env';
+import type { EmailTemplateName } from '@/lib/email';
 
-const COPY: Record<number, { subject: string; body: string }> = {
-  0: {
-    subject: 'Your payment did not go through',
-    body: 'Your card was declined. Nothing has changed on your account yet — updating the card takes a minute.',
-  },
-  3: {
-    subject: 'Reminder: your payment is still failing',
-    body: 'We have retried your card without success. Your account stays active for a few more days.',
-  },
-  7: {
-    subject: 'Your workspace has been paused',
-    body: 'After a week we have paused scans and publishing. Update your card and everything resumes where it left off.',
-  },
-};
 
 /**
  * Day 0 / 3 / 7 emails after a failed payment; on day 7 the workspace is paused.
@@ -34,7 +21,7 @@ export async function runDunningStep(input: {
   if (!subscription) return { sent: 0, paused: false };
   if (subscription.status === 'ACTIVE') return { sent: 0, paused: false };
 
-  const template = `payment-failed-${input.step}`;
+  const template: EmailTemplateName = `payment-failed-${input.step}`;
   const already = await prisma.emailLog.count({
     where: {
       template,
@@ -44,15 +31,13 @@ export async function runDunningStep(input: {
   });
   if (already > 0) return { sent: 0, paused: false };
 
-  const copy = COPY[input.step];
   let sent = 0;
   for (const membership of subscription.workspace.memberships) {
-    const result = await sendEmail({
+    const result = await sendTemplate({
       to: membership.user.email,
-      subject: copy.subject,
       template,
       workspaceId: subscription.workspaceId,
-      html: `<p>${copy.body}</p><p><a href="${appUrl()}/app/${subscription.workspaceId}/billing">Update your card</a></p>`,
+      payload: { billingUrl: `${appUrl()}/app/${subscription.workspaceId}/billing` },
     });
     if (result.ok) sent += 1;
   }

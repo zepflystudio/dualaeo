@@ -1,6 +1,6 @@
 import { randomToken } from '@/lib/crypto';
 import { prisma } from '@/lib/db';
-import { appUrl, isProduction } from '@/lib/env';
+import { appUrl, isAiMock } from '@/lib/env';
 import { getProviderConfig } from '@/lib/settings';
 import {
   currencyForGateway,
@@ -67,11 +67,14 @@ export async function startCheckout(input: StartCheckoutInput): Promise<StartChe
   return { redirectUrl: url, gateway, simulated: false };
 }
 
-/** Dev-only: runs the exact provisioning path a real webhook would. */
+/**
+ * Mock-mode only: runs the exact provisioning path a real webhook would, so
+ * the purchase flow is testable without gateway credentials.
+ */
 async function simulatePurchase(
   input: PurchaseDetails & { amount: number; currency: string },
 ): Promise<StartCheckoutResult> {
-  if (isProduction()) {
+  if (!isAiMock()) {
     throw new Error('No payment gateway is configured.');
   }
 

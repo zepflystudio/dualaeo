@@ -7,13 +7,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { NativeSelect } from '@/components/ui/native-select';
 import { CATEGORIES, US_STATES } from '@/content/marketing';
 import { startFreeCheckAction } from '@/app/(marketing)/actions';
 
@@ -120,35 +114,25 @@ export function FreeCheckForm({
           <Label htmlFor="state" className="mb-2">
             State
           </Label>
-          <Select name="state" defaultValue="TX">
-            <SelectTrigger id="state">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {US_STATES.map((state) => (
-                <SelectItem key={state} value={state}>
-                  {state}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <NativeSelect id="state" name="state" defaultValue="TX">
+            {US_STATES.map((state) => (
+              <option key={state} value={state}>
+                {state}
+              </option>
+            ))}
+          </NativeSelect>
         </div>
         <div>
           <Label htmlFor="category" className="mb-2">
             Trade
           </Label>
-          <Select name="category" defaultValue="roofing">
-            <SelectTrigger id="category">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {CATEGORIES.map((category) => (
-                <SelectItem key={category} value={category}>
-                  {category}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <NativeSelect id="category" name="category" defaultValue="roofing">
+            {CATEGORIES.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </NativeSelect>
         </div>
         <div>
           <Label htmlFor="email" className="mb-2">

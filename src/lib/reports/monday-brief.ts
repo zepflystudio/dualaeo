@@ -1,7 +1,6 @@
 import { prisma } from '@/lib/db';
-import { sendEmail } from '@/lib/email';
+import { sendTemplate } from '@/lib/email';
 import { appUrl } from '@/lib/env';
-import { scoreBand } from '@/lib/scan/scorer';
 
 export type BriefSummary = {
   workspaceId: string;
@@ -79,7 +78,7 @@ export async function buildBriefSummary(input: {
   };
 }
 
-/** Sends the Monday brief to every member of the workspace. P9 swaps in React Email. */
+/** Sends the Monday brief to every member of the workspace. */
 export async function sendMondayBrief(input: {
   workspaceId: string;
   scanRunId: string;
@@ -90,42 +89,23 @@ export async function sendMondayBrief(input: {
     include: { memberships: { include: { user: { select: { email: true } } } } },
   });
 
-  const band = scoreBand(summary.score);
-  const move =
-    summary.delta === null
-      ? 'This is your first week of tracking.'
-      : summary.delta > 0
-        ? `Up ${summary.delta} points from last week.`
-        : summary.delta < 0
-          ? `Down ${Math.abs(summary.delta)} points from last week.`
-          : 'Unchanged from last week.';
-
-  const subject = `${workspace.name}: AI visibility ${summary.score}/100 (${band.label})`;
-  const html = [
-    `<h2>${workspace.name} — AI visibility ${summary.score}/100</h2>`,
-    `<p>${move} You are mentioned for ${summary.mentionedPrompts} of ${summary.totalPrompts} buyer questions.</p>`,
-    summary.topCompetitors.length
-      ? `<p>Most recommended instead: ${summary.topCompetitors.join(', ')}.</p>`
-      : '',
-    summary.shipped.length
-      ? `<p>Shipped last week:</p><ul>${summary.shipped
-          .map((item) => `<li>${item.title}${item.url ? ` — <a href="${item.url}">live</a>` : ''}</li>`)
-          .join('')}</ul>`
-      : '<p>Nothing published last week.</p>',
-    summary.awaitingApproval > 0
-      ? `<p><strong>${summary.awaitingApproval} item(s) need your approval.</strong></p>`
-      : '',
-    `<p><a href="${appUrl()}/app/${input.workspaceId}">Open your dashboard</a></p>`,
-  ].join('\n');
-
   let sent = 0;
   for (const membership of workspace.memberships) {
-    const result = await sendEmail({
+    const result = await sendTemplate({
       to: membership.user.email,
-      subject,
-      html,
       template: 'monday-brief',
       workspaceId: workspace.id,
+      payload: {
+        businessName: workspace.name,
+        score: summary.score,
+        delta: summary.delta,
+        mentionedPrompts: summary.mentionedPrompts,
+        totalPrompts: summary.totalPrompts,
+        competitors: summary.topCompetitors,
+        shipped: summary.shipped,
+        awaitingApproval: summary.awaitingApproval,
+        dashboardUrl: `${appUrl()}/app/${input.workspaceId}`,
+      },
     });
     if (result.ok) sent += 1;
   }

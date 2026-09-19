@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db';
-import { sendEmail } from '@/lib/email';
+import { sendTemplate } from '@/lib/email';
 import { appUrl } from '@/lib/env';
 
 /**
@@ -55,12 +55,14 @@ export async function runIntegrationHealthCheck(): Promise<{ checked: number; is
     issues += 1;
 
     for (const membership of integration.workspace.memberships) {
-      await sendEmail({
+      await sendTemplate({
         to: membership.user.email,
-        subject: `Action needed: reconnect ${integration.kind}`,
         template: 'integration-disconnected',
         workspaceId: integration.workspaceId,
-        html: `<p>We cannot reach your ${integration.kind} connection, so approved work cannot be published.</p><p><a href="${appUrl()}/app/${integration.workspaceId}/integrations">Reconnect it here</a>.</p>`,
+        payload: {
+          kind: integration.kind,
+          connectionsUrl: `${appUrl()}/app/${integration.workspaceId}/connections/${integration.kind.toLowerCase()}`,
+        },
       });
     }
   }

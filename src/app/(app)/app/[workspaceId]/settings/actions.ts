@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { writeAuditLog } from '@/lib/audit';
 import { prisma } from '@/lib/db';
 import { appUrl } from '@/lib/env';
-import { sendEmail } from '@/lib/email';
+import { sendTemplate } from '@/lib/email';
 import { requireUser } from '@/lib/session';
 import { resolveWorkspaceAccess } from '@/lib/workspace';
 
@@ -54,12 +54,20 @@ export async function inviteMemberAction(input: unknown): Promise<SettingsResult
     data: { userId: invitee.id, workspaceId: parsed.data.workspaceId, role: 'MEMBER' },
   });
 
-  await sendEmail({
+  const workspace = await prisma.workspace.findUniqueOrThrow({
+    where: { id: parsed.data.workspaceId },
+    select: { name: true },
+  });
+
+  await sendTemplate({
     to: email,
-    subject: 'You have been added to an AEO Platform workspace',
     template: 'workspace-invite',
     workspaceId: parsed.data.workspaceId,
-    html: `<p>${user.email} added you to their AI visibility workspace.</p><p><a href="${appUrl()}/login">Sign in with this email address</a> — no password needed.</p>`,
+    payload: {
+      invitedBy: user.email,
+      workspaceName: workspace.name,
+      loginUrl: `${appUrl()}/login`,
+    },
   });
 
   await writeAuditLog({

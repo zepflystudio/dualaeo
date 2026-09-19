@@ -113,12 +113,22 @@ export function SiteFooter() {
 export function Section({
   children,
   className = '',
+  deferPaint = false,
 }: {
   children: React.ReactNode;
   className?: string;
+  /**
+   * Lets the browser skip style, layout and paint for a section while it is
+   * off-screen. Worth it on the long marketing pages; never use it above the
+   * fold, and never where it would change what a crawler reads (it does not —
+   * the HTML is still there).
+   */
+  deferPaint?: boolean;
 }) {
   return (
-    <section className={`mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 ${className}`}>
+    <section
+      className={`mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 ${deferPaint ? 'defer-paint' : ''} ${className}`}
+    >
       {children}
     </section>
   );

@@ -1,0 +1,13 @@
+.git
+.github
+node_modules
+.next
+coverage
+test-results
+playwright-report
+wordpress-plugin/dist
+docs/KEEP_SAFE.txt
+.env
+.env.*
+!.env.example
+*.log

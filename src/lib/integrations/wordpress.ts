@@ -2,6 +2,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { decryptJson, encryptJson } from '@/lib/crypto';
 import { prisma } from '@/lib/db';
 import { withTimeout } from '@/lib/concurrency';
+import { sanitizeAiHtml, sanitizeJsonLd } from '@/lib/sanitize';
 import type { AssetModel } from '@/generated/prisma/models';
 
 export type WordPressCredentials = {
@@ -157,7 +158,7 @@ export async function publishToWordPress(input: {
     {
       type: input.asset.type,
       title: input.asset.title,
-      content: input.asset.content,
+      content: safeContent(input.asset.type, input.asset.content),
       targetUrl: input.asset.targetUrl ?? '',
     },
   );
@@ -170,6 +171,37 @@ export async function publishToWordPress(input: {
   });
 
   return result.url;
+}
+
+/**
+ * AI-drafted markup is sanitised before it leaves us. Schema is re-serialised
+ * from parsed JSON; FAQ HTML is run through the allow-list, keeping its JSON-LD
+ * block intact; plain-text assets pass through untouched.
+ */
+function safeContent(type: AssetModel['type'], content: string): string {
+  if (type === 'SCHEMA') {
+    const json = sanitizeJsonLd(content);
+    if (!json) throw new Error('The JSON-LD did not parse, so it was not published.');
+    return json;
+  }
+
+  if (type === 'FAQ') {
+    const [html, jsonld] = content.split('<!-- JSON-LD -->');
+    const safeJsonLd = jsonld ? sanitizeJsonLd(jsonld.trim()) : null;
+    return safeJsonLd
+      ? `${sanitizeAiHtml(html)}
+
+<!-- JSON-LD -->
+${safeJsonLd}`
+      : sanitizeAiHtml(html);
+  }
+
+  if (type === 'PAGE' || type === 'META') {
+    // Markdown and plain text — the plugin escapes it when building HTML.
+    return content;
+  }
+
+  return content;
 }
 
 /** Confirms the published URL actually serves. */

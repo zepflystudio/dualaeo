@@ -3,7 +3,7 @@
 Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 
 ## Done
-- P0 scaffold · P1 data+auth · P2 cost meter · P3 scan engine · P4 marketing + free check · P5 payments · P6 client + team panels · P7 super admin · P8 integrations.
+- P0 scaffold · P1 data+auth · P2 cost meter · P3 scan engine · P4 marketing + free check · P5 payments · P6 client + team panels · P7 super admin · P8 integrations · P9 launch hardening. **All phases complete.**
 
 ## Key files & interfaces
 - DB: Prisma 7 needs a driver adapter + `prisma.config.ts`; client generated to `src/generated/prisma` (gitignored), row types are `XxxModel`. Local DB: `docker compose up postgres` → `aeo_pg` on 55432.
@@ -38,6 +38,11 @@ Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 - `lib/integrations/wordpress.ts` `signRequest` (HMAC over `timestamp.nonce.body`, 5-min window, single-use nonce) / `saveWordPressCredentials` / `publishToWordPress` / `verifyPublishedUrl`.
 - `lib/integrations/google.ts` signed OAuth state, token storage (encrypted), `getFreshAccessToken`; `gbp.ts` posts + location picker; `gsc.ts` top queries. Routes `/api/integrations/google/{start,callback}`. With no Google creds (or AI_MOCK=1) `start` connects a clearly-marked simulated account.
 - `publishAsset` now routes CONNECTED workspaces to the real transport; unconnected ones fail loudly outside mock mode. Client pages at `/app/[id]/connections/[kind]`; Shopify 404s until `features.shopifyEnabled`.
+- Email: `emails/templates.tsx` (React Email, 16 templates) → `lib/email/render.tsx::renderEmail` → `lib/email/send.ts::sendTemplate`. Non-transactional mail (monday-brief, monthly-report) carries a signed unsubscribe link and is suppressed for opted-out users; `/unsubscribe` verifies the HMAC. Previews at /admin/emails render the real template via `lib/email/preview.ts`.
+- Security: nonce CSP + `strict-dynamic` in `middleware.ts` (Node runtime — the edge runtime cannot bundle Prisma); static headers in `next.config.ts`. `lib/sanitize.ts` cleans AI HTML before preview and before publishing. `lib/guard.ts` throttles free check, unlock, contact, checkout and sign-in.
+- Observability: `lib/observability.ts` reads Sentry/PostHog from the DB; `instrumentation.ts` (server), `instrumentation-client.ts` + `/api/observability` (browser).
+- Deploy: `Dockerfile` (standalone, gated on `NEXT_OUTPUT`), `railway.json`, `Procfile`, `/api/health`. `README.md` and `docs/LAUNCH_CHECKLIST.md` written.
+- E2E: 5 Playwright flows. `tests/e2e/db.ts` uses raw `pg` — Playwright transpiles to CJS and the Prisma 7 client is ESM.
 - Monthly PDF at `/api/workspaces/[workspaceId]/report.pdf?month=YYYY-MM` (tenant-checked).
 - UI: `components/layout/app-shell.tsx` `AppShell`/`PageHeader`. Admin: /admin, /admin/prices, /admin/caps, /admin/integrations.
 - Tests: `tests/helpers/db.ts::describeDb` skips when DATABASE_URL is unset. 164 tests. `fileParallelism: false` — DB suites share one Postgres and would race on aggregates.
@@ -48,4 +53,6 @@ Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 - shadcn CLI v4 uses `@base-ui/react` + `cn` + `shadcn` packages instead of Radix.
 - Platform-wide `SpendCap` rows (workspaceId null) are matched with findFirst — Postgres treats NULLs as distinct in the compound unique.
 - `next.config.ts` sets `eslint.ignoreDuringBuilds` because `pnpm lint` is its own gate step.
+- Simulated checkout is gated on `AI_MOCK`, not `NODE_ENV`, so a production build can never take a fake payment once `AI_MOCK=0`.
+- Server-side Sentry reads its DSN from the DB at boot; middleware runs on the Node runtime so that import graph is legal.
 - `p-limit` is a 20-line local helper in `lib/concurrency.ts` rather than a dependency.

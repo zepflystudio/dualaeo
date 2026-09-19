@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Section } from '@/components/marketing/site-chrome';
 import { prisma } from '@/lib/db';
 
@@ -28,9 +28,10 @@ export default async function CheckoutSuccessPage({
   return (
     <Section>
       <div className="mx-auto max-w-xl">
+        <h1 className="mb-6 text-3xl font-semibold tracking-tight">You are all set</h1>
+
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">You are all set</CardTitle>
             <CardDescription>
               {payment
                 ? `We received ${payment.currency.toUpperCase()} ${Number(payment.amount).toFixed(2)} for ${payment.workspace?.name ?? 'your workspace'}.`

@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { CATEGORIES, US_STATES } from '@/content/marketing';
 import { normalizeDomain } from '@/lib/free-check/limits';
+import { guardByIp } from '@/lib/guard';
 import { startCheckout } from '@/lib/payments/checkout';
 
 export type CheckoutActionResult =
@@ -29,6 +30,9 @@ const checkoutSchema = z.object({
 });
 
 export async function startCheckoutAction(input: unknown): Promise<CheckoutActionResult> {
+  const throttle = await guardByIp({ bucket: 'action:checkout', limit: 15, windowSeconds: 3600 });
+  if (!throttle.ok) return { ok: false, message: throttle.message };
+
   const parsed = checkoutSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check the form.' };

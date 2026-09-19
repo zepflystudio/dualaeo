@@ -193,6 +193,8 @@ model User {
   image         String?
   role          UserRole  @default(CLIENT)
   lastLoginAt   DateTime?
+  /// Set when someone unsubscribes from non-transactional email.
+  unsubscribedAt DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

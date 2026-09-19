@@ -27,13 +27,21 @@ export async function resendEmailAction(input: unknown): Promise<OpsResult> {
   const log = await prisma.emailLog.findUnique({ where: { id: parsed.data.emailLogId } });
   if (!log) return { ok: false, message: 'Email not found.' };
 
-  const { renderTemplatePreview } = await import('@/lib/email-templates');
-  const preview = renderTemplatePreview(log.template, { workspaceId: log.workspaceId });
+  const { isKnownTemplate, renderPreview } = await import('@/lib/email');
+  if (!isKnownTemplate(log.template)) {
+    return { ok: false, message: `"${log.template}" is not a template we can re-render.` };
+  }
+
+  const rendered = await renderPreview(log.template, {
+    workspaceId: log.workspaceId,
+    recipient: log.to,
+  });
 
   const result = await sendEmail({
     to: log.to,
-    subject: log.subject || preview.subject,
-    html: preview.html,
+    subject: log.subject || rendered.subject,
+    html: rendered.html,
+    text: rendered.text,
     template: log.template,
     workspaceId: log.workspaceId,
   });

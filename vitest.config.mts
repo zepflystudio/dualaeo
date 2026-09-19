@@ -1,6 +1,9 @@
+import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // The email templates are .tsx, and they are imported by server code.
+  plugins: [react()],
   resolve: { tsconfigPaths: true },
   test: {
     fsModuleCache: true,

@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { sanitizeAiHtml } from '@/lib/sanitize';
 import { diffLines, diffStats } from '@/lib/team/diff';
 import {
   regenerateAssetAction,
@@ -127,11 +128,13 @@ export function ReviewEditor({ asset }: { asset: ReviewAsset }) {
 
               <TabsContent value="preview" className="pt-4">
                 {asset.type === 'FAQ' ? (
-                  <div
-                    className="prose-sm max-h-[28rem] overflow-auto text-sm [&_h3]:mt-4 [&_h3]:font-medium [&_p]:text-muted-foreground [&_p]:mt-1"
-                    // Team-only preview of content this team wrote; client-facing
-                    // HTML is sanitised before publishing in P9.
-                    dangerouslySetInnerHTML={{ __html: content.split('<!-- JSON-LD -->')[0] }}
+                  <iframe
+                    title="Rendered preview"
+                    // Sandboxed and sanitised: AI-drafted HTML never executes,
+                    // here or on the client's site.
+                    sandbox=""
+                    srcDoc={sanitizeAiHtml(content.split('<!-- JSON-LD -->')[0])}
+                    className="h-[28rem] w-full rounded-lg border bg-white"
                   />
                 ) : (
                   <pre className="bg-muted/50 max-h-[28rem] overflow-auto rounded-lg border p-4 text-xs leading-relaxed whitespace-pre-wrap">

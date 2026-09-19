@@ -85,7 +85,7 @@ export default async function HomePage() {
         <SampleReport />
       </Section>
 
-      <Section>
+      <Section deferPaint>
         <SectionHeading
           eyebrow="How it works"
           title="Four steps, and you approve everything"
@@ -94,7 +94,7 @@ export default async function HomePage() {
         <Steps steps={HOW_IT_WORKS} />
       </Section>
 
-      <Section>
+      <Section deferPaint>
         <SectionHeading
           eyebrow="Pricing"
           title="Start free. Upgrade when it is worth it."
@@ -103,7 +103,7 @@ export default async function HomePage() {
         <PricingCards />
       </Section>
 
-      <Section>
+      <Section deferPaint>
         <SectionHeading
           eyebrow="Proof"
           title="What we will and will not claim"
@@ -140,12 +140,12 @@ export default async function HomePage() {
         </p>
       </Section>
 
-      <Section>
+      <Section deferPaint>
         <SectionHeading eyebrow="FAQ" title="Questions people actually ask us" />
         <FaqList />
       </Section>
 
-      <Section>
+      <Section deferPaint>
         <CtaBanner />
       </Section>
     </>

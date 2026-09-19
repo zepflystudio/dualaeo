@@ -133,3 +133,12 @@
     text-wrap: balance;
   }
 }
+
+@layer utilities {
+  /* Skips layout and paint for long marketing sections until they scroll into
+     view. The markup is unchanged, so crawlers and screen readers see it all. */
+  .defer-paint {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 600px;
+  }
+}

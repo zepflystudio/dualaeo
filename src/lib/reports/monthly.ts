@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db';
-import { sendEmail } from '@/lib/email';
+import { sendTemplate } from '@/lib/email';
 import { appUrl } from '@/lib/env';
 
 /**
@@ -36,20 +36,22 @@ export async function sendMonthlyReports(
 
     const first = runs[0].score ?? 0;
     const last = runs[runs.length - 1].score ?? 0;
-    const html = [
-      `<h2>${workspace.name} — monthly AI visibility report</h2>`,
-      `<p>Visibility moved from ${first}/100 to ${last}/100 across ${runs.length} scans.</p>`,
-      `<p>${published} asset(s) published in the period.</p>`,
-      `<p><a href="${appUrl()}/app/${workspace.id}">Open the dashboard</a></p>`,
-    ].join('\n');
+    const month = since.toISOString().slice(0, 7);
 
     for (const membership of workspace.memberships) {
-      const result = await sendEmail({
+      const result = await sendTemplate({
         to: membership.user.email,
-        subject: `${workspace.name}: monthly AI visibility report`,
-        html,
         template: 'monthly-report',
         workspaceId: workspace.id,
+        payload: {
+          businessName: workspace.name,
+          month,
+          startScore: first,
+          endScore: last,
+          published,
+          reportUrl: `${appUrl()}/api/workspaces/${workspace.id}/report.pdf?month=${month}`,
+          dashboardUrl: `${appUrl()}/app/${workspace.id}`,
+        },
       });
       if (result.ok) emails += 1;
     }

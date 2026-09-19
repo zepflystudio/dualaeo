@@ -3,7 +3,7 @@ import { QUEUES } from '@/jobs/queues';
 import { writeAuditLog } from '@/lib/audit';
 import { prisma } from '@/lib/db';
 import { appUrl } from '@/lib/env';
-import { sendEmail } from '@/lib/email';
+import { sendTemplate } from '@/lib/email';
 import { normalizeDomain } from '@/lib/free-check/limits';
 import type { PaymentProvider, SubscriptionStatus } from '@/generated/prisma/enums';
 
@@ -172,22 +172,37 @@ export async function provisionPurchase(input: ProvisionInput): Promise<Provisio
     );
   }
 
-  await sendEmail({
-    to: email,
-    subject: isSubscription ? `Welcome to ${plan.name}` : 'Your full audit is running',
-    template: isSubscription ? 'welcome' : 'audit-ready',
-    workspaceId: workspace.id,
-    html: isSubscription
-      ? `<p>You are on ${plan.name}. Your first scan is running now, and your Monday brief starts next week.</p><p><a href="${appUrl()}/app">Open your dashboard</a></p>`
-      : `<p>Your full audit is running: ${plan.promptLimit} buyer questions across every engine, plus the site audit.</p><p>We email you when it is ready, usually within the hour.</p><p><a href="${appUrl()}/app">Open your dashboard</a></p>`,
-  });
+  if (isSubscription) {
+    await sendTemplate({
+      to: email,
+      template: 'welcome',
+      workspaceId: workspace.id,
+      payload: { planName: plan.name, dashboardUrl: `${appUrl()}/app/${workspace.id}` },
+    });
+  } else {
+    await sendTemplate({
+      to: email,
+      template: 'audit-ready',
+      workspaceId: workspace.id,
+      payload: {
+        businessName: workspace.name,
+        score: 0,
+        promptCount: plan.promptLimit,
+        dashboardUrl: `${appUrl()}/app/${workspace.id}`,
+      },
+    });
+  }
 
-  await sendEmail({
+  await sendTemplate({
     to: email,
-    subject: `Receipt — ${plan.name}`,
     template: 'payment-receipt',
     workspaceId: workspace.id,
-    html: `<p>Thanks — we received ${input.currency.toUpperCase()} ${input.amount.toFixed(2)} for ${plan.name}.</p><p>Reference: ${input.providerPaymentId}</p>`,
+    payload: {
+      planName: plan.name,
+      amount: `${input.currency.toUpperCase()} ${input.amount.toFixed(2)}`,
+      reference: input.providerPaymentId,
+      billingUrl: `${appUrl()}/app/${workspace.id}/billing`,
+    },
   });
 
   await writeAuditLog({

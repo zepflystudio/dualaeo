@@ -8,7 +8,7 @@ import { transitionAsset } from '@/lib/assets/transition';
 import { writeAuditLog } from '@/lib/audit';
 import { prisma } from '@/lib/db';
 import { appUrl } from '@/lib/env';
-import { sendEmail } from '@/lib/email';
+import { sendTemplate } from '@/lib/email';
 import { requireRole } from '@/lib/session';
 import { assertTeamAccess, readChecklist } from '@/lib/team/tasks';
 
@@ -340,13 +340,21 @@ async function notifyClient(workspaceId: string, title: string): Promise<void> {
   });
   if (!workspace) return;
 
+  const waiting = await prisma.asset.count({
+    where: { workspaceId, status: 'TEAM_APPROVED' },
+  });
+
   for (const membership of workspace.memberships) {
-    await sendEmail({
+    await sendTemplate({
       to: membership.user.email,
-      subject: `Ready for your approval: ${title}`,
       template: 'approval-needed',
       workspaceId,
-      html: `<p>We drafted and checked <strong>${title}</strong> for ${workspace.name}.</p><p><a href="${appUrl()}/app/${workspaceId}/approvals">Review and approve it</a> — it publishes as soon as you do.</p>`,
+      payload: {
+        businessName: workspace.name,
+        title,
+        count: waiting,
+        approvalsUrl: `${appUrl()}/app/${workspaceId}/approvals`,
+      },
     });
   }
 }

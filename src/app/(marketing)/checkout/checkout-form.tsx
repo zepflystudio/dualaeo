@@ -5,13 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { NativeSelect } from '@/components/ui/native-select';
 import { CATEGORIES, US_STATES } from '@/content/marketing';
 import type { GatewayKey, GatewayStatus } from '@/lib/payments/gateways';
 import { startCheckoutAction } from './actions';
@@ -111,36 +105,26 @@ export function CheckoutForm({
           <Label htmlFor="state" className="mb-2">
             State
           </Label>
-          <Select name="state" defaultValue={lead?.state || 'TX'}>
-            <SelectTrigger id="state">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {US_STATES.map((state) => (
-                <SelectItem key={state} value={state}>
-                  {state}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <NativeSelect id="state" name="state" defaultValue={lead?.state || 'TX'}>
+            {US_STATES.map((state) => (
+              <option key={state} value={state}>
+                {state}
+              </option>
+            ))}
+          </NativeSelect>
         </div>
       </div>
       <div>
         <Label htmlFor="category" className="mb-2">
           Trade
         </Label>
-        <Select name="category" defaultValue={lead?.category || 'roofing'}>
-          <SelectTrigger id="category">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {CATEGORIES.map((category) => (
-              <SelectItem key={category} value={category}>
-                {category}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <NativeSelect id="category" name="category" defaultValue={lead?.category || 'roofing'}>
+          {CATEGORIES.map((category) => (
+            <option key={category} value={category}>
+              {category}
+            </option>
+          ))}
+        </NativeSelect>
       </div>
 
       {available.length > 1 ? (

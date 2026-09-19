@@ -80,7 +80,7 @@ export const processors: ProcessorMap = {
     return generateAssetsForScan({ scanRunId, jobId });
   },
 
-  /** Publishing lands in P8 (WordPress / GBP); the state machine is already in place. */
+  /** Publishes via the workspace's connected integration (WordPress or GBP). */
   [QUEUES.publishAsset]: async ({ assetId }) => {
     const asset = await prisma.asset.findUnique({ where: { id: assetId } });
     if (!asset) return { skipped: 'asset gone' };
@@ -133,7 +133,13 @@ export const processors: ProcessorMap = {
     return runDunningStep({ subscriptionId, step });
   },
 
-  [QUEUES.cachePurge]: async () => ({ removed: await purgeExpiredCache() }),
+  [QUEUES.cachePurge]: async () => {
+    const { purgeExpiredRateLimits } = await import('@/lib/rate-limit');
+    return {
+      cacheRows: await purgeExpiredCache(),
+      rateLimitRows: await purgeExpiredRateLimits(),
+    };
+  },
 };
 
 function rollupPayload(

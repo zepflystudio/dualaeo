@@ -1,0 +1,52 @@
+import { expect, test } from '@playwright/test';
+import { query } from './db';
+import { uniqueSuffix } from './helpers';
+
+/** Flow 1: a visitor runs the free check and unlocks the report. */
+test('a visitor runs the free AI visibility check end to end', async ({ page }) => {
+  const suffix = uniqueSuffix();
+  const domain = `e2e-${suffix}.example.com`;
+  const email = `e2e-${suffix}@realbusiness.com`;
+
+  await page.goto('/ai-visibility-checker');
+  await expect(page.getByRole('heading', { name: 'Free AI visibility check' })).toBeVisible();
+
+  const form = page.getByTestId('free-check-form');
+  await form.getByLabel('Business name').fill(`E2E Roofing ${suffix}`);
+  await form.getByLabel('Website').fill(domain);
+  await form.getByLabel('City').fill('Austin');
+  await form.getByLabel('Work email').fill(email);
+  await form.getByRole('button', { name: /Run my free/i }).click();
+
+  // The progress screen polls until the worker finishes the scan.
+  await expect(page).toHaveURL(/\/check\//, { timeout: 30_000 });
+  await expect(
+    page.getByRole('heading', { name: new RegExp(`E2E Roofing ${suffix}`) }),
+  ).toBeVisible({ timeout: 90_000 });
+
+  // Teaser is visible, plan is locked behind the email gate.
+  await expect(page.getByText('Questions you win')).toBeVisible();
+  await expect(page.getByText('Questions you lose')).toBeVisible();
+  await expect(page.getByText('On-site AI readiness')).toBeVisible();
+  await expect(page.getByText('Your fix plan is ready')).toBeVisible();
+
+  // The report must never be indexable.
+  const robots = await page.locator('meta[name="robots"]').getAttribute('content');
+  expect(robots).toContain('noindex');
+
+  const leadId = new URL(page.url()).pathname.split('/').pop()!;
+
+  // The PDF stays locked until the email is confirmed.
+  const locked = await page.request.get(`/api/check/${leadId}/report.pdf`);
+  expect(locked.status()).toBe(403);
+
+  await query('update "Lead" set "emailVerifiedAt" = now() where id = $1', [leadId]);
+
+  await page.reload();
+  await expect(page.getByText('Your fix plan', { exact: false })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Get the full audit/i })).toBeVisible();
+
+  const unlocked = await page.request.get(`/api/check/${leadId}/report.pdf`);
+  expect(unlocked.status()).toBe(200);
+  expect(unlocked.headers()['content-type']).toContain('application/pdf');
+});

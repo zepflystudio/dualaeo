@@ -6,8 +6,9 @@ import { requestIp } from '@/lib/audit';
 import { prisma } from '@/lib/db';
 import { startFreeCheck } from '@/lib/free-check/start';
 import { normalizeDomain } from '@/lib/free-check/limits';
+import { guardByIp, guardByKey } from '@/lib/guard';
 import { verifyTurnstile } from '@/lib/turnstile';
-import { sendEmail } from '@/lib/email';
+import { sendTemplate } from '@/lib/email';
 import { appUrl } from '@/lib/env';
 import { CATEGORIES, US_STATES } from '@/content/marketing';
 
@@ -42,6 +43,9 @@ export async function startFreeCheckAction(input: unknown): Promise<FreeCheckAct
     const issue = parsed.error.issues[0];
     return { ok: false, message: issue?.message ?? 'Check the form.', field: String(issue?.path[0] ?? '') };
   }
+
+  const throttle = await guardByIp({ bucket: 'action:free-check', limit: 10, windowSeconds: 3600 });
+  if (!throttle.ok) return { ok: false, message: throttle.message };
 
   const ip = await requestIp();
 
@@ -81,6 +85,15 @@ export async function requestUnlockAction(input: unknown): Promise<FreeCheckActi
   const parsed = unlockSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: 'Invalid request.' };
 
+  const throttle = await guardByKey({
+    bucket: 'action:unlock',
+    key: parsed.data.leadId,
+    limit: 5,
+    windowSeconds: 3600,
+    message: 'We have sent several links already. Check your inbox and spam folder.',
+  });
+  if (!throttle.ok) return { ok: false, message: throttle.message };
+
   const lead = await prisma.lead.findUnique({ where: { id: parsed.data.leadId } });
   if (!lead) return { ok: false, message: 'We could not find that report.' };
 
@@ -93,12 +106,20 @@ export async function requestUnlockAction(input: unknown): Promise<FreeCheckActi
       body: { email: lead.email, callbackURL: `/check/${lead.id}?unlocked=1` },
     });
   } catch {
-    // Fall back to a plain email so the visitor is never stuck.
-    await sendEmail({
+    // Fall back to the report email so the visitor is never stuck.
+    const score = await prisma.scanRun
+      .findFirst({ where: { leadId: lead.id, kind: 'FREE' }, orderBy: { createdAt: 'desc' } })
+      .then((run) => run?.score ?? 0);
+
+    await sendTemplate({
       to: lead.email,
-      subject: 'Your AI visibility report',
       template: 'free-check-report',
-      html: `<p>Your report for ${lead.domain} is ready.</p><p><a href="${appUrl()}/check/${lead.id}">Open it here</a>.</p>`,
+      payload: {
+        businessName: lead.businessName,
+        domain: lead.domain,
+        score,
+        reportUrl: `${appUrl()}/check/${lead.id}`,
+      },
     });
   }
 
@@ -113,6 +134,9 @@ const contactSchema = z.object({
 });
 
 export async function submitContactAction(input: unknown): Promise<FreeCheckActionResult> {
+  const throttle = await guardByIp({ bucket: 'action:contact', limit: 5, windowSeconds: 3600 });
+  if (!throttle.ok) return { ok: false, message: throttle.message };
+
   const parsed = contactSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check the form.' };
@@ -124,11 +148,16 @@ export async function submitContactAction(input: unknown): Promise<FreeCheckActi
   });
 
   if (admin) {
-    await sendEmail({
+    await sendTemplate({
       to: admin.email,
-      subject: `Contact form: ${parsed.data.name}`,
-      template: 'contact-form',
-      html: `<p><strong>${parsed.data.name}</strong> (${parsed.data.email})${parsed.data.company ? ` — ${parsed.data.company}` : ''}</p><p>${parsed.data.message.replace(/\n/g, '<br>')}</p>`,
+      template: 'admin-alert',
+      payload: {
+        title: `Contact form: ${parsed.data.name}`,
+        detail: `${parsed.data.email}${parsed.data.company ? ` · ${parsed.data.company}` : ''}
+
+${parsed.data.message}`,
+        adminUrl: `${appUrl()}/admin/leads`,
+      },
     });
   }
 

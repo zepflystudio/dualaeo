@@ -18,7 +18,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
-    "plugin:build": "tsx scripts/build-plugin.ts"
+    "plugin:build": "tsx scripts/build-plugin.ts",
+    "dev:all": "concurrently -n web,worker -c blue,magenta \"pnpm dev\" \"pnpm worker\""
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
@@ -71,6 +72,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "@vitest/coverage-v8": "^5.0.1",
     "archiver": "^8.0.0",
+    "concurrently": "^10.0.5",
     "dotenv": "^18.0.0",
     "eslint": "^9",
     "eslint-config-next": "15.5.25",

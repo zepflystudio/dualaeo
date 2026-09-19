@@ -13,7 +13,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { prisma } from '@/lib/db';
-import { EMAIL_TEMPLATES, renderTemplatePreview } from '@/lib/email-templates';
+import { EMAIL_TEMPLATES, TEMPLATE_DESCRIPTIONS, isKnownTemplate, renderPreview } from '@/lib/email';
 import { requireRole } from '@/lib/session';
 import { ResendButton } from './resend-button';
 
@@ -34,9 +34,7 @@ export default async function EmailsPage({
 }) {
   await requireRole(['SUPER_ADMIN']);
   const { template } = await searchParams;
-  const selected = EMAIL_TEMPLATES.includes(template as (typeof EMAIL_TEMPLATES)[number])
-    ? template!
-    : EMAIL_TEMPLATES[0];
+  const selected = template && isKnownTemplate(template) ? template : EMAIL_TEMPLATES[0];
 
   const [logs, sent, failed, byTemplate] = await Promise.all([
     prisma.emailLog.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
@@ -46,7 +44,7 @@ export default async function EmailsPage({
   ]);
 
   const counts = new Map(byTemplate.map((row) => [row.template, row._count._all]));
-  const preview = renderTemplatePreview(selected);
+  const preview = await renderPreview(selected);
 
   return (
     <>
@@ -62,7 +60,7 @@ export default async function EmailsPage({
       <Card className="mt-6">
         <CardHeader>
           <CardTitle className="text-lg">Template preview</CardTitle>
-          <CardDescription>{preview.description}</CardDescription>
+          <CardDescription>{TEMPLATE_DESCRIPTIONS[selected]}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">
@@ -85,9 +83,11 @@ export default async function EmailsPage({
             <p className="bg-muted/50 border-b px-4 py-2 text-sm font-medium">
               Subject: {preview.subject}
             </p>
-            <div
-              className="prose-sm p-4 text-sm [&_a]:text-primary [&_a]:underline [&_h2]:mb-2 [&_h2]:font-medium"
-              dangerouslySetInnerHTML={{ __html: preview.html }}
+            <iframe
+              title={`Preview of ${selected}`}
+              srcDoc={preview.html}
+              sandbox=""
+              className="h-[32rem] w-full border-0"
             />
           </div>
         </CardContent>

@@ -1,4 +1,4 @@
-import { isProduction } from '@/lib/env';
+import { isAiMock } from '@/lib/env';
 import { getProviderConfig, getSetting, SETTING_KEYS } from '@/lib/settings';
 import type { PaymentProvider } from '@/generated/prisma/enums';
 
@@ -63,10 +63,11 @@ export async function resolveGateway(input: {
   const usable = statuses.filter((status) => status.available);
 
   if (usable.length === 0) {
-    // Nothing is connected. Outside production we fall back to a simulated
-    // gateway so the whole purchase flow stays testable; in production we
-    // would rather fail loudly than take a fake payment.
-    if (isProduction()) {
+    // Nothing is connected. With AI_MOCK=1 we fall back to a simulated gateway
+    // so the whole purchase flow stays testable. With AI_MOCK=0 — which the
+    // launch checklist requires in production — we fail loudly instead of
+    // taking a payment that never happened.
+    if (!isAiMock()) {
       throw new Error('No payment gateway is configured. Add keys in /admin/integrations.');
     }
     return { gateway: 'MOCK', available: statuses };
