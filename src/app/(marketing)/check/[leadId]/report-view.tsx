@@ -219,7 +219,9 @@ export function CheckReport({
               ))}
             </ol>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button render={<Link href="/pricing#audit" />}>Get the full audit — $297</Button>
+              <Button render={<Link href={`/checkout?plan=audit&lead=${report.leadId}`} />}>
+                Get the full audit — $297
+              </Button>
               <Button render={<Link href={`/api/check/${report.leadId}/report.pdf`} />} variant="outline">
                 Download the PDF
               </Button>

@@ -3,7 +3,7 @@
 Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 
 ## Done
-- P0 scaffold · P1 data+auth · P2 cost meter · P3 scan engine · P4 marketing + free check.
+- P0 scaffold · P1 data+auth · P2 cost meter · P3 scan engine · P4 marketing + free check · P5 payments.
 
 ## Key files & interfaces
 - DB: Prisma 7 needs a driver adapter + `prisma.config.ts`; client generated to `src/generated/prisma` (gitignored), row types are `XxxModel`. Local DB: `docker compose up postgres` → `aeo_pg` on 55432.
@@ -23,8 +23,11 @@ Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 - `lib/rate-limit.ts::consumeRateLimit` (Postgres fixed window) · `lib/turnstile.ts` · `lib/pdf/report.ts::renderReportPdf` (block language, reused by audit + monthly).
 - Routes: `/check/[leadId]` (noindex teaser → email gate → plan), `/api/check/[leadId]/status`, `/api/check/[leadId]/report.pdf` (403 until unlocked), `/b/[slug]` profiles (noindex unless `indexable`), `robots.ts`, `sitemap.ts`, `llms.txt`, `opengraph-image.tsx`.
 - Base UI buttons take `render={<Link/>}`, not `asChild`.
+- Payments: `lib/payments/gateways.ts` (`resolveGateway`/`defaultGatewayFor`, routing from `SETTING_KEYS.defaultGatewayByCurrency`), `checkout.ts::startCheckout` (+ `billingPortalUrl`), `provision.ts::provisionPurchase` (idempotent on provider+paymentId; creates user+workspace+membership+subscription, queues full-audit or weekly scan), `webhooks.ts` (`claimWebhookEvent` dedupe, `handleSuccessfulPayment/handleFailedPayment/updateSubscriptionStatus/handleRefund/recordInvoice`), `stripe.ts`, `razorpay.ts` (REST + HMAC).
+- Routes: `/checkout?plan=&lead=`, `/checkout/success`, `/api/webhooks/stripe`, `/api/webhooks/razorpay`, `/app/billing` (portal link + cancel at period end).
+- With no gateway connected outside production, `startCheckout` simulates the purchase end to end (`Payment.meta.simulated`); production refuses instead.
 - UI: `components/layout/app-shell.tsx` `AppShell`/`PageHeader`. Admin: /admin, /admin/prices, /admin/caps, /admin/integrations.
-- Tests: `tests/helpers/db.ts::describeDb` skips when DATABASE_URL is unset. 84 tests.
+- Tests: `tests/helpers/db.ts::describeDb` skips when DATABASE_URL is unset. 99 tests.
 
 ## Deviations from spec
 - Prisma 7 datasource URL lives in `prisma.config.ts`, not `schema.prisma`.

@@ -64,7 +64,7 @@ export const OFFER_LADDER = [
       'Full on-site audit',
       '90-day plan (PDF + dashboard)',
     ],
-    cta: { label: 'Buy the audit', href: '/pricing#audit' },
+    cta: { label: 'Buy the audit', href: '/checkout?plan=audit' },
     highlight: false,
   },
   {
@@ -81,7 +81,7 @@ export const OFFER_LADDER = [
       'Google Business Profile posts',
       'Monthly report · 1 location',
     ],
-    cta: { label: 'Start Growth', href: '/pricing#growth' },
+    cta: { label: 'Start Growth', href: '/checkout?plan=growth' },
     highlight: true,
   },
   {
