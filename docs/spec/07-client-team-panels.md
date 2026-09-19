@@ -1,0 +1,5 @@
+### 7c. Client dashboard `/app` (simple, mobile-friendly)
+Home (score + weekly change, what we did this week, top competitors), Questions (won/lost per engine), Competitors (share of voice + why they win), What we fixed (timeline), Approvals (approve / request changes; auto-approve toggle unlocks after 90 days), Reports (monthly PDF + brief archive), Connections (WordPress / Shopify / GSC / GBP one-click with status), Billing (plan, invoices, upgrade, gateway), Settings (team members). Clients never see costs, raw responses, internal tasks or team notes.
+
+### 7d. Team panel `/team` (dense, keyboard-friendly)
+My Queue (tasks sorted by priority/due), Review (draft left, live preview right, Approve / Edit / Regenerate, diff view), Client 360 (all data for one workspace, notes), Off-site tasks (checklists), Issues (auto-created from failed publishes/disconnects/scan errors), Templates (canned replies, SOPs). Start/stop **timer** on every task (writes `timeSpentSec`). Team sees only assigned workspaces and no costs.

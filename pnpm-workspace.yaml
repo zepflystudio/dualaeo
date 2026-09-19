@@ -1,0 +1,12 @@
+allowBuilds:
+  esbuild: true
+  msgpackr-extract: true
+  unrs-resolver: true
+  workerd: true
+  '@tailwindcss/oxide': true
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true
+  sharp: true
+  '@sentry/cli': true
+  core-js: false

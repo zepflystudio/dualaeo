@@ -1,0 +1,31 @@
+## 4. Data model (Prisma — implement fully, add indexes on every foreign key and on `workspaceId, createdAt`)
+
+- `User` (id, email, name, role: SUPER_ADMIN | TEAM | CLIENT, createdAt, lastLoginAt)
+- `Workspace` (id, parentId?, name, domain, brandNames[], city, state, category, planId, status, assignedTeamUserId?, createdAt)
+- `Membership` (userId, workspaceId, role: OWNER | MEMBER)
+- `Plan` (id, name, priceUsd, priceInr, interval, promptLimit, engineIds[], scanFrequency, contentCredits, locations, features json, stripePriceId, razorpayPlanId, active)
+- `Lead` (id, email, businessName, domain, city, category, score, reportId, source, utm json, convertedWorkspaceId?, createdAt)
+- `Engine` (id, key, displayName, provider, model, weight, enabled, supportsCitations)
+- `Prompt` (id, workspaceId, text, intent, active, source: AUTO | MANUAL)
+- `ScanRun` (id, workspaceId?, leadId?, kind: FREE | AUDIT | WEEKLY, status, startedAt, finishedAt, costUsd, score)
+- `ScanResult` (id, scanRunId, engineId, promptId?, promptText, mentioned bool, position int?, sentiment, competitors json, citations json, excerpt text, rawRef, cacheKey)
+- `SiteAudit` (id, scanRunId, robotsBlocks json, schemaFound json, llmsTxt bool, headings json, findings json)
+- `Competitor` (id, workspaceId, name, domain, mentionCount)
+- `Asset` (id, workspaceId, type: SCHEMA | FAQ | LLMS_TXT | PAGE | GBP_POST | META, title, content, targetUrl, status: DRAFT | TEAM_APPROVED | CHANGES_REQUESTED | CLIENT_APPROVED | PUBLISHED | FAILED, publishedUrl, createdBy, reviewedBy, publishedAt)
+- `Task` (id, workspaceId, assetId?, type: REVIEW | OFFSITE | CONNECT | SUPPORT | ISSUE, title, checklist json, status, priority, assigneeId, dueAt, timeSpentSec)
+- `Integration` (id, workspaceId, kind: WORDPRESS | SHOPIFY | GSC | GBP, status, encryptedCredentials, meta json, lastCheckedAt)
+- `ProviderCredential` (provider, encryptedJson, status, lastTestedAt, lastTestResult)
+- `AppSetting` (key, valueJson)
+- `ModelPrice` (provider, model, inputPer1M, outputPer1M, perRequest, per1kRequests, effectiveFrom, effectiveTo)
+- `CostLog` (id, workspaceId?, leadId?, userId?, jobId, provider, model, inputTokens, outputTokens, requests, costUsd, kind: SCAN | PARSE | CONTENT | PLAN | FREE_CHECK, createdAt)
+- `SpendCap` (scope: GLOBAL_DAILY | FREE_CHECK_DAILY | WORKSPACE_MONTHLY, workspaceId?, limitUsd, action: BLOCK | ALERT)
+- `Subscription`, `Payment`, `Invoice` (provider: STRIPE | RAZORPAY, providerIds, amount, currency, status, periodStart/End)
+- `WebhookEvent` (provider, eventId unique, processedAt)
+- `EmailLog` (to, template, provider, status, providerMessageId)
+- `Notification` (userId, type, payload, readAt)
+- `AuditLog` (actorId, action, entity, entityId, diff json, ip, createdAt)
+- `PublicProfile` (slug unique, workspaceId?, leadId?, score, summary json, indexable bool)
+
+Seed script: 1 super admin (from `SEED_ADMIN_EMAIL`), 2 team users, 3 plans, 5 engines, current `ModelPrice` rows, default spend caps (global $30/day, free check $10/day, workspace 25% of plan price), 3 demo workspaces with 6 weeks of mock scan history.
+
+---
