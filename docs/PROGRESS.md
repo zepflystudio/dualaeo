@@ -4,6 +4,7 @@ Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 
 ## Done
 - P0 scaffold: Next.js 15.5 App Router, TS strict, Tailwind v4 + shadcn/ui, ESLint/Prettier, Vitest, Playwright, pnpm scripts, route groups.
+- P2 cost meter: `lib/ai/call.ts` (single door: cache → caps → call/mock → price → CostLog), shared response cache, spend caps, /admin/prices + /admin/caps.
 - P1 data + auth: full Prisma schema (30 models) + `init` migration + seed; Better Auth (magic link + optional Google) with roles; route guards; `withWorkspace()`; `lib/crypto.ts`; `getProviderConfig()`; /admin/integrations with save + test.
 
 ## Key files & interfaces
@@ -14,6 +15,10 @@ Brand: AEO Platform (placeholder) · Domain: example.com (placeholder)
 - `src/lib/providers/registry.ts` → 14 providers (fields/envKey/dashboardUrl); `providers/test-connection.ts` → `testProviderConnection()` (mock-aware).
 - `src/lib/auth.ts` → `getAuth()` (rebuilds every 60s so DB-stored Google creds apply), `invalidateAuth()`. `src/lib/session.ts` → `getSessionUser/requireUser/requireRole/defaultHomeFor`.
 - `src/lib/workspace.ts` → `withWorkspace()`, `resolveWorkspaceAccess()`, `listAccessibleWorkspaces()`, `ForbiddenError/NotFoundError/UnauthorizedError`.
+- `src/lib/ai/call.ts` → `callAi({provider,model,kind,attribution,cacheKey,cacheTtlSeconds,execute,mock,requiredFields})` → `{payload,usage,costUsd,cached,mocked,violations}`; `ProviderNotConfigured`.
+- `src/lib/ai/cache.ts` → `buildScanCacheKey` (sha256 engine+prompt+locale+isoWeek), `buildFreeCheckCacheKey` (per domain, 30d), `readCache/writeCache/purgeExpiredCache`, `isoWeek`, `normalizePrompt`, `WEEK_TTL_SECONDS`/`FREE_CHECK_TTL_SECONDS`. Model: `AiCache`.
+- `src/lib/cost/pricing.ts` → `computeCost`, `getModelPricing`, `roundUsd`, `formatUsd`, `ZERO_PRICING`, `clearPricingCache`. Unpriced model ⇒ $0, never a hardcoded guess.
+- `src/lib/cost/spend-caps.ts` → `assertWithinSpendCaps`, `evaluateSpendCaps`, `SpendCapExceeded`, `startOfUtcDay/Month`. BLOCK throws, ALERT notifies admins.
 - `src/lib/email.ts` → `sendEmail()` (Resend → Gmail SMTP → console) + `EmailLog`; `src/lib/audit.ts` → `writeAuditLog/redactedDiff/requestIp`.
 - `src/middleware.ts` optimistic cookie gate; real role checks in `(app|team|admin)` layouts. `src/components/layout/app-shell.tsx` → `AppShell`, `PageHeader`.
 - Local DB: `docker-compose.yml` → `aeo_pg` on port 55432; DATABASE_URL in `.env`.

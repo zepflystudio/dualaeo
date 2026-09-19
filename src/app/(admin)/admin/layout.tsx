@@ -3,6 +3,8 @@ import { requireRole } from '@/lib/session';
 
 const NAV = [
   { href: '/admin', label: 'Overview' },
+  { href: '/admin/prices', label: 'Prices' },
+  { href: '/admin/caps', label: 'Spend caps' },
   { href: '/admin/integrations', label: 'Integrations' },
 ];
 
