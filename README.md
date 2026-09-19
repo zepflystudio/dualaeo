@@ -14,6 +14,8 @@ go on a client's website.
 
 **You need:** Node 22+, pnpm 11+, and Docker (for Postgres).
 
+Run each command on its own line. Windows PowerShell 5.1 does not support `&&`.
+
 ```bash
 # 1. Database
 docker compose up -d postgres
@@ -22,8 +24,8 @@ docker compose up -d postgres
 cp .env.example .env
 #   DATABASE_URL=postgresql://aeo:aeo@localhost:55432/aeo
 #   APP_URL=http://localhost:3000
-#   AUTH_SECRET=$(openssl rand -base64 32)
-#   ENCRYPTION_KEY=$(openssl rand -base64 32)
+#   AUTH_SECRET=<32 random bytes, base64>
+#   ENCRYPTION_KEY=<32 random bytes, base64>
 #   AI_MOCK=1
 #   SEED_ADMIN_EMAIL=you@example.com
 
@@ -41,6 +43,33 @@ pnpm worker     # in a second terminal
 
 Sign in at `/login` with the `SEED_ADMIN_EMAIL` address. With no email provider configured the
 magic link is printed to the terminal.
+
+### If something does not start
+
+**`Conflict. The container name "/aeo_pg" is already in use`** — you already have the database
+container. Start the existing one instead, and keep its data:
+
+```bash
+docker start aeo_pg
+```
+
+Only use `docker compose up -d postgres` on a machine that has no `aeo_pg` container. Compose
+uses its own named volume, so a container created any other way holds a different database —
+if you switch, re-run `pnpm db:migrate` and `pnpm db:seed`.
+
+**`Port 3000 is in use ... using available port 3001`** — Next moves on, but `APP_URL` no longer
+matches, and magic-link sign-in will bounce you to the wrong origin. Either free port 3000, or
+set both:
+
+```bash
+# PowerShell
+$env:APP_URL = "http://localhost:3001"
+$env:PORT = "3001"
+pnpm dev
+```
+
+**`The token '&&' is not a valid statement separator`** — Windows PowerShell 5.1. Run the
+commands one per line, or use `;` to chain them.
 
 ### With `AI_MOCK=1` (the default)
 

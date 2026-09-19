@@ -20,7 +20,18 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   pageExtensions: ['ts', 'tsx', 'mdx'],
-  serverExternalPackages: ['pg-boss'],
+  // Keep the Postgres driver out of the bundler: it loads `fs` and `pg-native`
+  // conditionally, which webpack cannot statically resolve.
+  serverExternalPackages: [
+    'pg-boss',
+    'pg',
+    'pg-native',
+    '@prisma/adapter-pg',
+    // Sentry's OpenTelemetry hooks use dynamic require, which webpack cannot trace.
+    '@sentry/nextjs',
+    'require-in-the-middle',
+    'import-in-the-middle',
+  ],
   // `pnpm lint` is its own gate step, so the build does not re-run ESLint.
   eslint: { ignoreDuringBuilds: true },
   poweredByHeader: false,

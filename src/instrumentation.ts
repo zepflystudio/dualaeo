@@ -1,28 +1,9 @@
 /**
- * Server-side Sentry. The DSN comes from the database (/admin/integrations),
- * so turning error tracking on does not need a redeploy.
+ * Next compiles this file for every runtime, including edge — so it must not
+ * reach the database, or the Postgres driver gets pulled into a bundle that
+ * has no `fs`. The Sentry DSN still comes from `/admin/integrations`; it is
+ * applied by `ensureServerSentry()` on the first server render instead.
  */
-export async function register(): Promise<void> {
-  if (process.env.NEXT_RUNTIME !== 'nodejs') return;
-
-  try {
-    const { sentryDsn } = await import('./lib/observability');
-    const dsn = await sentryDsn();
-    if (!dsn) return;
-
-    const Sentry = await import('@sentry/nextjs');
-    Sentry.init({
-      dsn,
-      tracesSampleRate: 0.1,
-      environment: process.env.NODE_ENV,
-      // Never ship request bodies — they contain client business data.
-      sendDefaultPii: false,
-    });
-  } catch {
-    // A broken DSN must not stop the server booting.
-  }
-}
-
 export async function onRequestError(
   error: unknown,
   request: { path: string; method: string },
