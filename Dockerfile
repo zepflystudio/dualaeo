@@ -11,6 +11,10 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 # The postinstall runs `prisma generate`, so the schema must already be here.
+# That config reads DATABASE_URL through Prisma's env(), which throws when it is
+# unset - and .dockerignore keeps .env out of the image, correctly. Codegen never
+# connects to anything, so a placeholder is enough; the real URL arrives at run time.
+ENV DATABASE_URL="postgresql://build:build@localhost:5432/build"
 RUN pnpm install --frozen-lockfile
 
 # ── build ─────────────────────────────────────────────────────────────────
@@ -42,6 +46,12 @@ ENV PORT=3000
 
 RUN addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 nextjs
+
+# The start commands (`pnpm db:deploy`, `pnpm worker`) need pnpm in this stage as
+# well. COREPACK_HOME is shared and world-readable so the unprivileged user does
+# not try to download pnpm again at boot.
+ENV COREPACK_HOME=/usr/local/share/corepack
+RUN corepack enable && corepack prepare pnpm@11 --activate && chmod -R a+rX "$COREPACK_HOME"
 
 # Standalone output carries only the files the server actually needs.
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
