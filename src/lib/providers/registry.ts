@@ -23,7 +23,7 @@ export type ProviderDefinition = {
   key: string;
   label: string;
   purpose: string;
-  group: 'ai' | 'payments' | 'email' | 'platform';
+  group: 'ai' | 'payments' | 'email' | 'platform' | 'seo';
   dashboardUrl: string;
   /** What the "Test connection" button actually calls. */
   testDescription: string;
@@ -263,6 +263,79 @@ export const PROVIDERS: ProviderDefinition[] = [
       text('host', 'Host', 'POSTHOG_HOST', { placeholder: 'https://us.i.posthog.com' }),
     ],
   },
+  {
+    key: 'ga4',
+    label: 'Google Analytics 4',
+    purpose: 'Site analytics (loaded only after consent) and server-side purchase events',
+    group: 'seo',
+    dashboardUrl: 'https://analytics.google.com/',
+    testDescription: 'Sends a debug event through the Measurement Protocol',
+    testable: true,
+    fields: [
+      { name: 'measurementId', label: 'Measurement ID', type: 'text', required: true, secret: false, placeholder: 'G-XXXXXXXXXX', envKey: 'GA4_MEASUREMENT_ID' },
+      secret('apiSecret', 'Measurement Protocol API secret', 'GA4_API_SECRET', { required: false }),
+    ],
+  },
+  {
+    key: 'gsc',
+    label: 'Google Search Console',
+    purpose: 'SEO tab: queries, pages, index status (uses the Google OAuth connection)',
+    group: 'seo',
+    dashboardUrl: 'https://search.google.com/search-console',
+    testDescription: 'Lists the sites the connected Google account can see',
+    testable: false,
+    fields: [text('propertyUrl', 'Property URL', 'GSC_PROPERTY_URL', { placeholder: 'sc-domain:rankinaiseo.com' })],
+  },
+  {
+    key: 'bing',
+    label: 'Bing Webmaster Tools',
+    purpose: 'Site verification and URL submission',
+    group: 'seo',
+    dashboardUrl: 'https://www.bing.com/webmasters',
+    testDescription: 'Reads the URL submission quota',
+    testable: true,
+    fields: [
+      text('verification', 'Site verification code', 'BING_VERIFICATION'),
+      secret('apiKey', 'API key', 'BING_API_KEY'),
+    ],
+  },
+  {
+    key: 'indexnow',
+    label: 'IndexNow',
+    purpose: 'Instant indexing pings (Bing, Yandex and others)',
+    group: 'seo',
+    dashboardUrl: 'https://www.indexnow.org/',
+    testDescription: 'Pings the homepage',
+    testable: true,
+    fields: [
+      text('key', 'Key (served at /{key}.txt)', 'INDEXNOW_KEY', { required: true, help: 'Leave empty to have one generated.' }),
+    ],
+  },
+  {
+    key: 'verification',
+    label: 'Search engine verification',
+    purpose: 'Verification meta tags for Google, Bing, Yandex and Pinterest',
+    group: 'seo',
+    dashboardUrl: 'https://search.google.com/search-console',
+    testDescription: 'Not testable from here',
+    testable: false,
+    fields: [
+      text('google', 'Google', 'VERIFY_GOOGLE'),
+      text('bing', 'Bing', 'VERIFY_BING'),
+      text('yandex', 'Yandex', 'VERIFY_YANDEX'),
+      text('pinterest', 'Pinterest', 'VERIFY_PINTEREST'),
+    ],
+  },
+  {
+    key: 'pagespeed',
+    label: 'PageSpeed Insights API',
+    purpose: 'Speed checks in the SEO tab and the AI readiness tool',
+    group: 'seo',
+    dashboardUrl: 'https://developers.google.com/speed/docs/insights/v5/get-started',
+    testDescription: 'Runs PageSpeed on the homepage',
+    testable: true,
+    fields: [secret('apiKey', 'API key', 'PAGESPEED_API_KEY')],
+  },
 ];
 
 export const PROVIDER_KEYS = PROVIDERS.map((p) => p.key);
@@ -278,4 +351,5 @@ export const PROVIDER_GROUP_LABELS: Record<ProviderDefinition['group'], string> 
   payments: 'Payments',
   email: 'Email',
   platform: 'Platform',
+  seo: 'SEO & analytics',
 };

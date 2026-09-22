@@ -16,7 +16,12 @@ export type ProcessorMap = {
  * on the same state rather than duplicating work.
  */
 export const processors: ProcessorMap = {
-  [QUEUES.freeCheck]: async ({ leadId }, jobId) => {
+  [QUEUES.freeCheckWaitlist]: async () => {
+    const { releaseWaitlist } = await import('@/lib/free-check/start');
+    return releaseWaitlist();
+  },
+
+  [QUEUES.freeCheck]: async ({ leadId, notify }, jobId) => {
     const existing = await prisma.scanRun.findFirst({
       where: { leadId, kind: 'FREE', status: { in: ['COMPLETED', 'PARTIAL'] } },
     });
@@ -32,6 +37,11 @@ export const processors: ProcessorMap = {
       jobId,
       scanRunId: queued?.id,
     });
+    // Waitlisted visitors left the site long ago: their report goes out by email.
+    if (notify) {
+      const { sendFreeCheckReportEmail } = await import('@/lib/free-check/report');
+      await sendFreeCheckReportEmail(leadId);
+    }
     return result;
   },
 

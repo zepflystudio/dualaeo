@@ -152,6 +152,6 @@ export async function setSetting(key: string, value: unknown): Promise<void> {
 export const SETTING_KEYS = {
   defaultGatewayByCurrency: 'payments.defaultGatewayByCurrency',
   shopifyEnabled: 'features.shopifyEnabled',
-  /** Engine keys the free check runs on, in order (spec 12). */
-  freeCheckEngines: 'freeCheck.engines',
+  /** Free-check recipe: prompt count, engines in order, cache TTL, on/off (spec 12.1). */
+  freeCheck: 'freeCheck',
 } as const;

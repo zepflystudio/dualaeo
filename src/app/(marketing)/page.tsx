@@ -60,7 +60,7 @@ export default async function HomePage() {
               <p className="text-muted-foreground mb-6 text-sm">
                 About a minute. We email the full report.
               </p>
-              <FreeCheckForm turnstileSiteKey={siteKey} compact />
+              <FreeCheckForm turnstileSiteKey={siteKey} compact returnTo="/" />
             </CardContent>
           </Card>
         </div>

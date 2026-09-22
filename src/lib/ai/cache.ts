@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { prisma } from '../db';
 
 export const WEEK_TTL_SECONDS = 7 * 24 * 60 * 60;
-export const FREE_CHECK_TTL_SECONDS = 30 * 24 * 60 * 60;
+
 
 /** ISO-8601 week, e.g. `2026-W38`. Weekly scans share a cache bucket per week. */
 export function isoWeek(date: Date = new Date()): string {
@@ -46,20 +46,27 @@ export function buildScanCacheKey(input: {
   );
 }
 
-/** Free checks are cached per domain, so a repeat visitor costs nothing. */
+/**
+ * Free-check answers are shared (spec 12.1): the questions carry no brand, so
+ * "best dentist in Miami" is the same answer for every Miami dentist.
+ * Key: sha256(engine + normalizedPrompt + country + city + language); the TTL
+ * (default 7 days) is an admin setting.
+ */
 export function buildFreeCheckCacheKey(input: {
   engine: string;
   prompt: string;
-  locale: string;
-  domain: string;
+  country: string;
+  city: string | null;
+  language: string;
 }): string {
   return sha256(
     [
       'free',
       input.engine,
       normalizePrompt(input.prompt),
-      input.locale.toLowerCase(),
-      input.domain.toLowerCase().replace(/^www\./, ''),
+      input.country.toUpperCase(),
+      (input.city ?? '').trim().toLowerCase(),
+      input.language.toLowerCase(),
     ].join('|'),
   );
 }

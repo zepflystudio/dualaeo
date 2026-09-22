@@ -313,6 +313,22 @@ export function PaymentLinkEmail({ planName, amount, dueDate, payUrl, ...base }:
   );
 }
 
+export type ToolResultProps = BaseProps & { toolName: string; target: string; resultUrl: string };
+
+/** "Email me this result" from a free tool. */
+export function ToolResultEmail({ toolName, target, resultUrl, ...base }: ToolResultProps) {
+  return (
+    <EmailShell preview={`Your ${toolName} result for ${target}`} {...base}>
+      <Text style={styles.heading}>Your {toolName} result</Text>
+      <Text style={styles.paragraph}>
+        Here is the result for <strong>{target}</strong>. The link runs the check again, so it always shows
+        the site as it is today.
+      </Text>
+      <Cta href={resultUrl} label="Open the result" />
+    </EmailShell>
+  );
+}
+
 export type CheckoutReminderProps = BaseProps & { planName: string; resumeUrl: string };
 
 /** Sent once or twice when a checkout is started and not finished. */

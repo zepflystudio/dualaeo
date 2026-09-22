@@ -15,6 +15,8 @@ export type ParsedResult = {
   competitors: string[];
   /** True when the deterministic pass was not confident and an LLM decided. */
   usedLlm: boolean;
+  /** Not confident and no LLM allowed (free check): shown as "mentioned (unclear)". */
+  unclear?: boolean;
 };
 
 const NEGATIVE_MARKERS = [
@@ -272,11 +274,17 @@ export async function parseAnswer(input: {
   citations: Citation[];
   subject: ScanSubject;
   attribution: CallAttribution;
+  /** The free check never pays for parsing (spec 12.1). */
+  allowLlm?: boolean;
 }): Promise<ParsedResult> {
   const deterministic = parseDeterministic(input);
   if (deterministic.confident) {
     const { confident: _confident, ...rest } = deterministic;
     return rest;
+  }
+  if (input.allowLlm === false) {
+    const { confident: _confident, ...rest } = deterministic;
+    return { ...rest, unclear: true };
   }
 
   const llm = await extractWithLlm({

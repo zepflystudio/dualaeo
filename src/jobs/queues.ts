@@ -16,12 +16,13 @@ export const QUEUES = {
   subscriptionExpiry: 'subscription-expiry',
   paymentLinks: 'payment-links',
   abandonedCheckout: 'abandoned-checkout',
+  freeCheckWaitlist: 'free-check-waitlist',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 
 export type JobPayloads = {
-  'free-check': { leadId: string };
+  'free-check': { leadId: string; notify?: boolean };
   'full-audit': { workspaceId: string; paymentId?: string };
   'weekly-scan': { workspaceId: string };
   'weekly-scan-dispatch': Record<string, never>;
@@ -37,6 +38,7 @@ export type JobPayloads = {
   'subscription-expiry': Record<string, never>;
   'payment-links': Record<string, never>;
   'abandoned-checkout': Record<string, never>;
+  'free-check-waitlist': Record<string, never>;
 };
 
 /** Cron schedules, all UTC. Weekly scans fan out from a single dispatcher. */
@@ -50,6 +52,7 @@ export const SCHEDULES: { queue: QueueName; cron: string }[] = [
   { queue: QUEUES.subscriptionExpiry, cron: '20 * * * *' },
   { queue: QUEUES.paymentLinks, cron: '0 9 * * *' },
   { queue: QUEUES.abandonedCheckout, cron: '40 * * * *' },
+  { queue: QUEUES.freeCheckWaitlist, cron: '10 0 * * *' },
 ];
 
 export const QUEUE_OPTIONS: Partial<

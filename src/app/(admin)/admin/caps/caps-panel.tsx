@@ -27,7 +27,7 @@ import { deleteSpendCapAction, saveSpendCapAction } from './actions';
 
 export type CapRow = {
   id: string;
-  scope: 'GLOBAL_DAILY' | 'FREE_CHECK_DAILY' | 'WORKSPACE_MONTHLY';
+  scope: 'GLOBAL_DAILY' | 'FREE_CHECK_DAILY' | 'TOOLS_DAILY' | 'WORKSPACE_MONTHLY';
   workspaceId: string | null;
   workspaceName: string | null;
   limitUsd: number;
@@ -40,6 +40,7 @@ export type WorkspaceOption = { id: string; name: string };
 const SCOPE_LABEL: Record<CapRow['scope'], string> = {
   GLOBAL_DAILY: 'Platform · daily',
   FREE_CHECK_DAILY: 'Free checks · daily',
+  TOOLS_DAILY: 'Free tools · daily',
   WORKSPACE_MONTHLY: 'Workspace · monthly',
 };
 
@@ -164,6 +165,7 @@ export function CapsPanel({
                 <SelectContent>
                   <SelectItem value="GLOBAL_DAILY">Platform · daily</SelectItem>
                   <SelectItem value="FREE_CHECK_DAILY">Free checks · daily</SelectItem>
+                  <SelectItem value="TOOLS_DAILY">Free tools · daily</SelectItem>
                   <SelectItem value="WORKSPACE_MONTHLY">Workspace · monthly</SelectItem>
                 </SelectContent>
               </Select>

@@ -3,7 +3,6 @@ import type { EngineRow, ScanSubject } from '@/engines/types';
 import {
   buildFreeCheckCacheKey,
   buildScanCacheKey,
-  FREE_CHECK_TTL_SECONDS,
   WEEK_TTL_SECONDS,
 } from '@/lib/ai/cache';
 import { pLimit, withRetry } from '@/lib/concurrency';
@@ -11,8 +10,8 @@ import { SpendCapExceeded } from '@/lib/cost/spend-caps';
 import { roundUsd } from '@/lib/cost/pricing';
 import { prisma } from '@/lib/db';
 import { localeOf, subjectFromLead, subjectFromWorkspace } from '@/lib/business';
-import { getEntitlements, limitOf, planGrants } from '@/lib/entitlements';
-import { getSetting, SETTING_KEYS } from '@/lib/settings';
+import { getEntitlements, limitOf } from '@/lib/entitlements';
+import { getFreeCheckSettings } from '@/lib/free-check/settings';
 import { parseAnswer } from './parser';
 import { visibilityScore, type ScorableResult } from './scorer';
 import { auditSite, type FetchLike } from './site-audit';
@@ -62,9 +61,10 @@ async function loadEngines(keys?: string[]): Promise<EngineRow[]> {
  * metered and cached by `lib/ai/call.ts`.
  */
 export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
-  const { subject, workspaceId, leadId, promptRows, engineKeys, promptLimit } =
+  const { subject, workspaceId, leadId, promptRows, engineKeys, promptLimit, cacheTtlSeconds } =
     await resolveTarget(options);
   const locale = options.locale ?? localeOf(subject);
+  const freeCacheTtl = cacheTtlSeconds ?? 7 * 24 * 60 * 60;
 
   const engines = await loadEngines(options.engineKeys ?? engineKeys);
   const prompts = promptRows.slice(0, options.promptLimit ?? promptLimit);
@@ -112,13 +112,15 @@ export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
         limiterFor(engine.provider)(async () => {
           if (capped) return;
           try {
+            // Free-check answers are shared by every business in the same place (no brand in the prompt).
             const cacheKey =
               options.target.kind === 'FREE'
                 ? buildFreeCheckCacheKey({
                     engine: engine.key,
                     prompt: prompt.text,
-                    locale,
-                    domain: subject.domain,
+                    country: subject.country,
+                    city: subject.isLocal ? subject.city : null,
+                    language: subject.language,
                   })
                 : buildScanCacheKey({ engine: engine.key, prompt: prompt.text, locale });
 
@@ -132,8 +134,7 @@ export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
                     attribution,
                     costKind: options.target.kind === 'FREE' ? 'FREE_CHECK' : 'SCAN',
                     cacheKey,
-                    cacheTtlSeconds:
-                      options.target.kind === 'FREE' ? FREE_CHECK_TTL_SECONDS : WEEK_TTL_SECONDS,
+                    cacheTtlSeconds: options.target.kind === 'FREE' ? freeCacheTtl : WEEK_TTL_SECONDS,
                     mode: options.target.kind === 'FREE' ? 'live' : 'standard',
                   },
                 ),
@@ -145,6 +146,8 @@ export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
               citations: answer.citations,
               subject,
               attribution,
+              // No LLM parsing in the free check: ambiguous stays "mentioned (unclear)".
+              allowLlm: options.target.kind !== 'FREE',
             });
 
             costUsd += answer.costUsd;
@@ -168,6 +171,8 @@ export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
                 promptId: prompt.id,
                 promptText: prompt.text,
                 mentioned: parsed.mentioned,
+                unclear: parsed.unclear ?? false,
+                cached: answer.cached,
                 position: parsed.position,
                 sentiment: parsed.sentiment,
                 competitors: parsed.competitors,
@@ -276,27 +281,21 @@ export async function engineKeysForLimit(count: number | null): Promise<string[]
 }
 
 /**
- * Prompt and engine limits for the free check: the `free` Plan's features,
- * run on the engines listed in the free-check setting (in that order).
+ * The free-check recipe (spec 12.1), all admin settings in `AppSetting.freeCheck`:
+ * N template prompts on the configured engines, in that order.
  */
 export async function freeCheckPlan(): Promise<{
   promptLimit: number;
   engineKeys: string[] | undefined;
+  cacheTtlSeconds: number;
 }> {
-  const free = await planGrants({ key: 'free' });
-  const prompts = free?.grants.tracked_prompts;
-  const engines = free?.grants.engines;
-  const promptLimit = prompts?.enabled ? (prompts.limit ?? UNLIMITED_PROMPT_CEILING) : 0;
-  const engineLimit = engines?.enabled ? engines.limit : 0;
-
-  const configured = await getSetting<string[]>(SETTING_KEYS.freeCheckEngines, []).catch(() => []);
+  const settings = await getFreeCheckSettings();
   const available = new Set((await loadEngines()).map((engine) => engine.key));
-  const ordered = (Array.isArray(configured) ? configured : []).filter((key) => available.has(key));
-  const pool = ordered.length > 0 ? ordered : [...available];
-
+  const ordered = settings.engines.filter((key) => available.has(key));
   return {
-    promptLimit,
-    engineKeys: engineLimit === null ? pool : pool.slice(0, engineLimit),
+    promptLimit: settings.promptCount,
+    engineKeys: ordered.length > 0 ? ordered : [...available].slice(0, 3),
+    cacheTtlSeconds: settings.cacheTtlDays * 24 * 60 * 60,
   };
 }
 
@@ -307,6 +306,7 @@ async function resolveTarget(options: RunScanOptions): Promise<{
   promptRows: PromptRow[];
   engineKeys: string[] | undefined;
   promptLimit: number;
+  cacheTtlSeconds?: number;
 }> {
   if (options.target.kind === 'FREE') {
     const lead = await prisma.lead.findUniqueOrThrow({
@@ -325,6 +325,7 @@ async function resolveTarget(options: RunScanOptions): Promise<{
       promptRows: renderTemplates(templatesFor(lead.industry), business).map((text) => ({ id: null, text })),
       engineKeys: freePlan.engineKeys,
       promptLimit: freePlan.promptLimit,
+      cacheTtlSeconds: freePlan.cacheTtlSeconds,
     };
   }
 

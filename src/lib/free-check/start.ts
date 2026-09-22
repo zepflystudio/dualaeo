@@ -37,6 +37,12 @@ export function profileSlug(domain: string, city: string): string {
  * screen polls `getFreeCheckStatus`.
  */
 export async function startFreeCheck(input: StartFreeCheckInput): Promise<StartFreeCheckResult> {
+  // Global kill switch (admin): off means off, before any spend or row is created.
+  const { getFreeCheckSettings } = await import('./settings');
+  if (!(await getFreeCheckSettings()).enabled) {
+    return { status: 'rejected', code: 'DISABLED', message: 'The free check is paused for a short while. Please try again later.' };
+  }
+
   const domain = normalizeDomain(input.website);
   const industry = await prisma.industry.findFirst({
     where: { slug: input.industrySlug, active: true },
@@ -86,24 +92,53 @@ export async function startFreeCheck(input: StartFreeCheckInput): Promise<StartF
     },
   });
 
-  const scanRun = await prisma.scanRun.create({
-    data: { leadId: lead.id, kind: 'FREE', status: 'QUEUED' },
+  const scanRunId = await queueFreeCheck(lead.id);
+  return { status: 'started', leadId: lead.id, scanRunId };
+}
+
+/**
+ * Profile (noindex) + QUEUED ScanRun + job. Shared by a fresh check and by the
+ * next-day release of waitlisted leads, which also get the report by email.
+ */
+export async function queueFreeCheck(leadId: string, options: { notifyByEmail?: boolean } = {}): Promise<string> {
+  const lead = await prisma.lead.findUniqueOrThrow({ where: { id: leadId }, include: { industry: true } });
+  const scanRun = await prisma.scanRun.create({ data: { leadId: lead.id, kind: 'FREE', status: 'QUEUED' } });
+
+  const hasProfile = await prisma.publicProfile.findFirst({ where: { leadId: lead.id }, select: { id: true } });
+  if (!hasProfile) {
+    await prisma.publicProfile.create({
+      data: {
+        slug: await uniqueSlug(profileSlug(lead.domain, lead.city ?? lead.country)),
+        leadId: lead.id,
+        score: 0,
+        // Never indexable until the owner opts in.
+        indexable: false,
+        summary: { businessName: lead.businessName, industry: lead.industry?.slug ?? null, country: lead.country, city: lead.city },
+      },
+    });
+  }
+
+  await enqueue(
+    QUEUES.freeCheck,
+    { leadId: lead.id, ...(options.notifyByEmail ? { notify: true } : {}) },
+    { singletonKey: `free-check:${lead.id}:${scanRun.id}` },
+  );
+  return scanRun.id;
+}
+
+/** Daily: waitlisted leads (spend cap was hit) run first thing the next UTC day. */
+export async function releaseWaitlist(now: Date = new Date()): Promise<{ released: number }> {
+  const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const waiting = await prisma.lead.findMany({
+    where: { source: 'waitlist', createdAt: { lt: dayStart }, scanRuns: { none: {} } },
+    orderBy: { createdAt: 'asc' },
+    take: 500,
   });
-
-  await prisma.publicProfile.create({
-    data: {
-      slug: await uniqueSlug(profileSlug(domain, location.city ?? location.country)),
-      leadId: lead.id,
-      score: 0,
-      // Never indexable until the owner opts in.
-      indexable: false,
-      summary: { businessName: input.businessName, industry: input.industrySlug, country: location.country, city: location.city },
-    },
-  });
-
-  await enqueue(QUEUES.freeCheck, { leadId: lead.id }, { singletonKey: `free-check:${lead.id}` });
-
-  return { status: 'started', leadId: lead.id, scanRunId: scanRun.id };
+  for (const lead of waiting) {
+    await prisma.lead.update({ where: { id: lead.id }, data: { source: 'free-check' } });
+    await queueFreeCheck(lead.id, { notifyByEmail: true });
+  }
+  return { released: waiting.length };
 }
 
 async function uniqueSlug(base: string): Promise<string> {

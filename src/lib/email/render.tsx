@@ -17,6 +17,7 @@ import {
   PaymentReceiptEmail,
   PaymentLinkEmail,
   CheckoutReminderEmail,
+  ToolResultEmail,
   WelcomeEmail,
   WorkspaceInviteEmail,
   type BaseProps,
@@ -78,6 +79,7 @@ export type EmailPayloads = {
   'payment-failed-7': { billingUrl: string };
   'payment-link': { planName: string; amount: string; dueDate: string; payUrl: string };
   'checkout-reminder': { planName: string; resumeUrl: string };
+  'tool-result': { toolName: string; target: string; resultUrl: string };
   'monday-brief': {
     businessName: string;
     score: number;
@@ -123,6 +125,7 @@ export const EMAIL_SUBJECTS: Record<EmailTemplateName, (payload: never) => strin
   'payment-failed-7': () => 'Your workspace has been paused',
   'payment-link': (p: EmailPayloads['payment-link']) => `${p.planName}: renewal due ${p.dueDate}`,
   'checkout-reminder': (p: EmailPayloads['checkout-reminder']) => `Finish starting ${p.planName}`,
+  'tool-result': (p: EmailPayloads['tool-result']) => `Your ${p.toolName} result for ${p.target}`,
   'monday-brief': (p: EmailPayloads['monday-brief']) =>
     `${p.businessName}: AI visibility ${p.score}/100`,
   'monthly-report': (p: EmailPayloads['monthly-report']) =>
@@ -175,6 +178,8 @@ function element<T extends EmailTemplateName>(
       return <PaymentLinkEmail {...base} {...(payload as EmailPayloads['payment-link'])} />;
     case 'checkout-reminder':
       return <CheckoutReminderEmail {...base} {...(payload as EmailPayloads['checkout-reminder'])} />;
+    case 'tool-result':
+      return <ToolResultEmail {...base} {...(payload as EmailPayloads['tool-result'])} />;
     case 'monday-brief':
       return <MondayBriefEmail {...base} {...(payload as EmailPayloads['monday-brief'])} />;
     case 'monthly-report':

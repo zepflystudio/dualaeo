@@ -92,14 +92,12 @@ describe('cache keys', () => {
     expect(buildScanCacheKey(base)).not.toBe(buildScanCacheKey({ ...base, week: '2026-W39' }));
   });
 
-  it('scopes free-check keys per domain, ignoring www', () => {
-    const base = { engine: 'chatgpt', prompt: 'best roofer', locale: 'en-US' };
-    expect(buildFreeCheckCacheKey({ ...base, domain: 'www.Acme.com' })).toBe(
-      buildFreeCheckCacheKey({ ...base, domain: 'acme.com' }),
-    );
-    expect(buildFreeCheckCacheKey({ ...base, domain: 'acme.com' })).not.toBe(
-      buildFreeCheckCacheKey({ ...base, domain: 'other.com' }),
-    );
+  it('shares free-check keys across businesses in the same place', () => {
+    const base = { engine: 'chatgpt', prompt: 'Best dentist in Miami?', country: 'US', city: 'Miami', language: 'en' };
+    expect(buildFreeCheckCacheKey(base)).toBe(buildFreeCheckCacheKey({ ...base, prompt: 'best  dentist in miami', city: ' miami ' }));
+    expect(buildFreeCheckCacheKey(base)).not.toBe(buildFreeCheckCacheKey({ ...base, city: 'Tampa' }));
+    expect(buildFreeCheckCacheKey(base)).not.toBe(buildFreeCheckCacheKey({ ...base, country: 'GB' }));
+    expect(buildFreeCheckCacheKey(base)).not.toBe(buildFreeCheckCacheKey({ ...base, engine: 'perplexity' }));
   });
 
   it('computes ISO weeks, including the year boundary', () => {

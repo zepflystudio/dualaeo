@@ -42,7 +42,8 @@ export type LimitCode =
   | 'DOMAIN_RECENT'
   | 'EMAIL_LIFETIME'
   | 'IP_HOURLY'
-  | 'WAITLIST';
+  | 'WAITLIST'
+  | 'DISABLED';
 
 export function isDisposableEmail(email: string): boolean {
   const domain = email.split('@')[1]?.toLowerCase().trim();
@@ -126,7 +127,7 @@ export async function checkFreeCheckLimits(input: {
     return {
       allowed: false,
       code: 'WAITLIST',
-      reason: "We have hit today's free-check budget. Leave your email and you are first in line tomorrow.",
+      reason: 'Your report will arrive by email. Checks are busy today, so yours runs first thing tomorrow.',
     };
   }
 

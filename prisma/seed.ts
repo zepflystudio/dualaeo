@@ -9,6 +9,7 @@ import {
   industryTemplates,
   priceSeeds,
 } from './catalog';
+import { FREE_CHECK_DEFAULTS } from '../src/lib/free-check/settings';
 
 const SEED_ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'owner@example.com';
 
@@ -312,9 +313,10 @@ async function seedModelPrices() {
 async function seedSpendCaps() {
   // Postgres treats NULLs as distinct, so platform-wide caps (workspaceId null)
   // cannot be reached through the compound unique — look them up explicitly.
-  const globals: Array<{ scope: 'GLOBAL_DAILY' | 'FREE_CHECK_DAILY'; limitUsd: number }> = [
+  const globals: Array<{ scope: 'GLOBAL_DAILY' | 'FREE_CHECK_DAILY' | 'TOOLS_DAILY'; limitUsd: number }> = [
     { scope: 'GLOBAL_DAILY', limitUsd: 30 },
     { scope: 'FREE_CHECK_DAILY', limitUsd: 10 },
+    { scope: 'TOOLS_DAILY', limitUsd: 2 },
   ];
   for (const cap of globals) {
     const existing = await prisma.spendCap.findFirst({
@@ -331,7 +333,7 @@ async function seedSettings() {
   const defaults: Array<[string, unknown]> = [
     [SETTING_KEYS.defaultGatewayByCurrency, { default: 'RAZORPAY' }],
     [SETTING_KEYS.shopifyEnabled, false],
-    [SETTING_KEYS.freeCheckEngines, ['chatgpt', 'perplexity', 'google_ai_overviews']],
+    [SETTING_KEYS.freeCheck, FREE_CHECK_DEFAULTS],
   ];
   // V2 moved every currency to Razorpay; replace the V1 default only if nobody changed it.
   const routing = await prisma.appSetting.findUnique({ where: { key: SETTING_KEYS.defaultGatewayByCurrency } });

@@ -38,7 +38,7 @@ export default async function IntegrationsPage() {
     }),
   );
 
-  const groups = (['ai', 'payments', 'email', 'platform'] as const).map((group) => ({
+  const groups = (['ai', 'payments', 'email', 'platform', 'seo'] as const).map((group) => ({
     group,
     label: PROVIDER_GROUP_LABELS[group],
     items: states.filter((state) => state.definition.group === group),

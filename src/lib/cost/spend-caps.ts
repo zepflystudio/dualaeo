@@ -65,6 +65,7 @@ export async function evaluateSpendCaps(
       OR: [
         { scope: 'GLOBAL_DAILY' },
         { scope: 'FREE_CHECK_DAILY' },
+        { scope: 'TOOLS_DAILY' },
         ...(target.workspaceId
           ? [{ scope: 'WORKSPACE_MONTHLY' as const, workspaceId: target.workspaceId }]
           : []),
@@ -83,6 +84,10 @@ export async function evaluateSpendCaps(
     } else if (cap.scope === 'FREE_CHECK_DAILY' && cap.workspaceId === null) {
       if (target.kind !== 'FREE_CHECK') continue;
       spentUsd = await spentSince(startOfUtcDay(now), { kind: 'FREE_CHECK' });
+    } else if (cap.scope === 'TOOLS_DAILY' && cap.workspaceId === null) {
+      // The paid free tool (AI Overview checker) has its own daily ceiling.
+      if (target.kind !== 'TOOL') continue;
+      spentUsd = await spentSince(startOfUtcDay(now), { kind: 'TOOL' });
     } else if (cap.scope === 'WORKSPACE_MONTHLY' && cap.workspaceId) {
       spentUsd = await spentSince(startOfUtcMonth(now), { workspaceId: cap.workspaceId });
     }

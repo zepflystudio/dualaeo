@@ -160,12 +160,14 @@ enum CostKind {
   CONTENT
   PLAN
   FREE_CHECK
+  TOOL
 }
 
 enum SpendCapScope {
   GLOBAL_DAILY
   FREE_CHECK_DAILY
   WORKSPACE_MONTHLY
+  TOOLS_DAILY
 }
 
 enum SpendCapAction {
@@ -682,6 +684,10 @@ model ScanResult {
   promptId    String?
   promptText  String
   mentioned   Boolean   @default(false)
+  /// Free check: the name matched loosely and no LLM was used to decide ("mentioned (unclear)").
+  unclear     Boolean   @default(false)
+  /// Answer came from the shared cache (no provider call, $0).
+  cached      Boolean   @default(false)
   position    Int?
   sentiment   Sentiment @default(ABSENT)
   competitors Json      @default("[]")

@@ -21,6 +21,7 @@ export const EMAIL_TEMPLATES: EmailTemplateName[] = [
   'payment-failed-7',
   'payment-link',
   'checkout-reminder',
+  'tool-result',
   'monthly-report',
   'workspace-invite',
   'admin-alert',
@@ -42,6 +43,7 @@ export const TEMPLATE_DESCRIPTIONS: Record<EmailTemplateName, string> = {
   'payment-failed-7': 'Dunning day 7 — workspace paused.',
   'payment-link': 'Payment-link billing: next period due in 3 days.',
   'checkout-reminder': 'Abandoned checkout, 1 hour and 24 hours after it started.',
+  'tool-result': 'A free tool result the visitor asked to receive.',
   'monthly-report': 'Monthly recap with the PDF. Carries an unsubscribe link.',
   'workspace-invite': 'Someone was added to a workspace.',
   'admin-alert': 'Internal: spend cap, webhook failure or a contact form message.',
@@ -106,6 +108,8 @@ export function samplePayload(
       return { planName: 'Growth', amount: 'GBP 799.00', dueDate: '2026-10-01', payUrl: `${base}/pay/sample` };
     case 'checkout-reminder':
       return { planName: 'Pro', resumeUrl: `${base}/checkout/pro?currency=USD` };
+    case 'tool-result':
+      return { toolName: 'AI crawler checker', target: 'example.com', resultUrl: `${base}/tools/ai-crawler-checker?url=example.com` };
     case 'monday-brief':
       return {
         businessName: 'Summit Roofing',

@@ -10,6 +10,7 @@ import { guardByIp, guardByKey } from '@/lib/guard';
 import { verifyTurnstile } from '@/lib/turnstile';
 import { sendTemplate } from '@/lib/email';
 import { appUrl } from '@/lib/env';
+import { FREE_CHECK_FLASH } from '@/lib/free-check/flash';
 
 export type FreeCheckActionResult =
   | { ok: true; leadId: string; status: 'started' | 'existing' | 'waitlisted'; message?: string }
@@ -161,4 +162,59 @@ ${parsed.data.message}`,
   }
 
   return { ok: true, leadId: '', status: 'started', message: 'Thanks — we reply within one business day.' };
+}
+
+
+
+/** UTM parameters from the page the form was submitted on (no client JS needed). */
+async function utmFromReferer(): Promise<Record<string, string>> {
+  const referer = (await headers()).get('referer');
+  if (!referer) return {};
+  try {
+    const url = new URL(referer);
+    const utm: Record<string, string> = {};
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']) {
+      const value = url.searchParams.get(key);
+      if (value) utm[key] = value.slice(0, 120);
+    }
+    utm.landing = url.pathname.slice(0, 200);
+    return utm;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Form action for the inline checker, so it works without JavaScript: on
+ * success it redirects to the report; on a problem it flashes the message and
+ * the typed values back to the page the visitor came from.
+ */
+export async function submitFreeCheckForm(formData: FormData): Promise<void> {
+  const { cookies } = await import('next/headers');
+  const { redirect } = await import('next/navigation');
+  const returnTo = String(formData.get('returnTo') ?? '/ai-visibility-checker');
+  const safeReturn = /^\/(?!\/)[^\s]*$/.test(returnTo) ? returnTo : '/ai-visibility-checker';
+
+  const values = {
+    businessName: String(formData.get('businessName') ?? ''),
+    website: String(formData.get('website') ?? ''),
+    industry: String(formData.get('industry') ?? ''),
+    country: String(formData.get('country') ?? ''),
+    city: String(formData.get('city') ?? '') || undefined,
+    email: String(formData.get('email') ?? ''),
+    turnstileToken: String(formData.get('cf-turnstile-response') ?? '') || undefined,
+    utm: await utmFromReferer(),
+  };
+
+  const result = await startFreeCheckAction(values);
+  if (result.ok) redirect(`/check/${result.leadId}`);
+
+  const store = await cookies();
+  store.set(FREE_CHECK_FLASH, JSON.stringify({ message: result.message, values: { ...values, turnstileToken: undefined, utm: undefined } }), {
+    path: '/',
+    maxAge: 60,
+    httpOnly: true,
+    sameSite: 'lax',
+  });
+  redirect(`${safeReturn}#free-check`);
 }

@@ -1,3 +1,5 @@
+import { jsonLdTypes, parseHtml } from '@/lib/html';
+import { parseRobots, robotsAllows, safeFetch } from '@/lib/fetch/safeFetch';
 export type AuditFinding = {
   severity: 'high' | 'medium' | 'low';
   title: string;
@@ -36,7 +38,6 @@ export const AI_CRAWLERS = [
 ];
 
 const SCHEMA_TYPES_WE_WANT = ['Organization', 'LocalBusiness', 'FAQPage', 'Service'];
-const TIMEOUT_MS = 12_000;
 
 function normalizeDomain(domain: string): string {
   return domain
@@ -50,20 +51,14 @@ async function safeGet(
   fetchImpl: FetchLike,
   url: string,
 ): Promise<{ ok: boolean; status: number; body: string }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await fetchImpl(url, {
-      signal: controller.signal,
-      redirect: 'follow',
-      headers: { 'user-agent': 'AEO-Platform-Audit/1.0 (+https://example.com/bot)' },
-    });
+    // safeFetch owns the timeout, size cap and user agent.
+    const response = await fetchImpl(url, { redirect: 'follow' });
     const body = response.ok ? await response.text() : '';
     return { ok: response.ok, status: response.status, body };
   } catch {
+    // SafeFetchError (private address, too large, timeout) or network: unreachable.
     return { ok: false, status: 0, body: '' };
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -71,91 +66,22 @@ async function safeGet(
  * Parses robots.txt into the AI crawlers it blocks. A `Disallow: /` under a
  * matching User-agent (or under `*`) counts as a block.
  */
+/** The AI crawlers robots.txt keeps out of the whole site (Allow rules respected). */
 export function parseRobotsBlocks(robots: string): string[] {
-  const blocked = new Set<string>();
-  let agents: string[] = [];
-
-  for (const raw of robots.split(/\r?\n/)) {
-    const line = raw.split('#')[0].trim();
-    if (!line) {
-      agents = [];
-      continue;
-    }
-    const [field, ...rest] = line.split(':');
-    const value = rest.join(':').trim();
-    const key = field.trim().toLowerCase();
-
-    if (key === 'user-agent') {
-      agents.push(value);
-      continue;
-    }
-    if (key === 'disallow' && value === '/') {
-      for (const agent of agents) {
-        if (agent === '*') {
-          for (const crawler of AI_CRAWLERS) blocked.add(crawler);
-        } else {
-          const match = AI_CRAWLERS.find((c) => c.toLowerCase() === agent.toLowerCase());
-          if (match) blocked.add(match);
-        }
-      }
-    }
-    if (key !== 'user-agent' && key !== 'disallow' && key !== 'allow') agents = [];
-  }
-
-  return [...blocked];
+  const groups = parseRobots(robots);
+  return AI_CRAWLERS.filter((crawler) => !robotsAllows(groups, crawler, '/'));
 }
 
 /** JSON-LD `@type` values present on the page, including inside `@graph`. */
 export function parseJsonLdTypes(html: string): string[] {
-  const types = new Set<string>();
-  const blocks = html.matchAll(
-    /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-  );
-
-  for (const block of blocks) {
-    try {
-      const parsed: unknown = JSON.parse(block[1].trim());
-      collectTypes(parsed, types);
-    } catch {
-      // Malformed JSON-LD is itself a finding, handled by the caller.
-    }
-  }
-  return [...types];
-}
-
-function collectTypes(node: unknown, out: Set<string>): void {
-  if (Array.isArray(node)) {
-    for (const item of node) collectTypes(item, out);
-    return;
-  }
-  if (!node || typeof node !== 'object') return;
-  const record = node as Record<string, unknown>;
-  const type = record['@type'];
-  if (typeof type === 'string') out.add(type);
-  if (Array.isArray(type)) for (const t of type) if (typeof t === 'string') out.add(t);
-  if (record['@graph']) collectTypes(record['@graph'], out);
+  return jsonLdTypes(parseHtml(html).jsonLd);
 }
 
 export function parseHeadings(html: string): string[] {
-  const out: string[] = [];
-  for (const match of html.matchAll(/<h([12])[^>]*>([\s\S]*?)<\/h\1>/gi)) {
-    const text = match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    if (text) out.push(`H${match[1]}: ${text}`.slice(0, 160));
-  }
-  return out.slice(0, 25);
-}
-
-function textOf(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ');
-}
-
-function firstMatch(html: string, pattern: RegExp): string | null {
-  const match = html.match(pattern);
-  return match?.[1]?.trim() ?? null;
+  return parseHtml(html)
+    .headings.filter((heading) => heading.level <= 2)
+    .map((heading) => `H${heading.level}: ${heading.text}`.slice(0, 160))
+    .slice(0, 25);
 }
 
 /**
@@ -166,7 +92,8 @@ export async function auditSite(
   domain: string,
   options: { fetchImpl?: FetchLike; city?: string } = {},
 ): Promise<SiteAuditResult> {
-  const fetchImpl = options.fetchImpl ?? ((url, init) => fetch(url, init));
+  // Every URL here comes from a user, so the default is the SSRF-safe fetcher.
+  const fetchImpl = options.fetchImpl ?? safeFetch;
   const host = normalizeDomain(domain);
   const origin = `https://${host}`;
 
@@ -202,7 +129,8 @@ export async function auditSite(
   }
 
   const html = home.body;
-  const plain = textOf(html);
+  const page = parseHtml(html);
+  const plain = page.text;
 
   const robotsBlocks = robots.ok ? parseRobotsBlocks(robots.body) : [];
   const schemaFound = parseJsonLdTypes(html);
@@ -296,11 +224,8 @@ export async function auditSite(
     });
   }
 
-  const title = firstMatch(html, /<title[^>]*>([\s\S]*?)<\/title>/i);
-  const metaDescription = firstMatch(
-    html,
-    /<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i,
-  );
+  const title = page.title;
+  const metaDescription = page.metaDescription;
   if (!metaDescription) {
     findings.push({
       severity: 'low',

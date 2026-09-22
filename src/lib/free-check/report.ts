@@ -229,3 +229,16 @@ export async function buildLockedPlan(leadId: string): Promise<LockedPlanItem[]>
     competitors: report.competitors.map((competitor) => competitor.name),
   }).map((item) => ({ rank: item.rank, title: item.title, why: item.why, impact: item.impact }));
 }
+
+/** Emails the report link (used for waitlisted checks that ran the next day). */
+export async function sendFreeCheckReportEmail(leadId: string): Promise<void> {
+  const [{ sendTemplate }, { appUrl }] = await Promise.all([import('@/lib/email'), import('@/lib/env')]);
+  const lead = await prisma.lead.findUnique({ where: { id: leadId } });
+  if (!lead) return;
+  const run = await prisma.scanRun.findFirst({ where: { leadId, kind: 'FREE' }, orderBy: { createdAt: 'desc' } });
+  await sendTemplate({
+    to: lead.email,
+    template: 'free-check-report',
+    payload: { businessName: lead.businessName, domain: lead.domain, score: run?.score ?? 0, reportUrl: `${appUrl()}/check/${lead.id}` },
+  });
+}

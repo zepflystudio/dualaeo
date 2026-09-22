@@ -154,6 +154,42 @@ const testers: Record<string, Tester> = {
     }
     return { ok: true, message: 'Secret key accepted by siteverify' };
   },
+
+  ga4: async (config) => {
+    if (!config.apiSecret) return { ok: true, message: 'Measurement ID saved (add the API secret for server events)' };
+    const res = await request(
+      `https://www.google-analytics.com/debug/mp/collect?measurement_id=${encodeURIComponent(config.measurementId)}&api_secret=${encodeURIComponent(config.apiSecret)}`,
+      { method: 'POST', body: JSON.stringify({ client_id: 'test.1', events: [{ name: 'connection_test' }] }) },
+    );
+    if (!res.ok) return { ok: false, message: `GA4 returned ${res.status}` };
+    const body = (await res.json()) as { validationMessages?: { description?: string }[] };
+    const problem = body.validationMessages?.[0]?.description;
+    return problem ? { ok: false, message: problem } : { ok: true, message: 'Debug event accepted' };
+  },
+
+  bing: async (config) => {
+    const site = encodeURIComponent(process.env.APP_URL ?? '');
+    const res = await request(`https://ssl.bing.com/webmaster/api.svc/json/GetUrlSubmissionQuota?siteUrl=${site}&apikey=${encodeURIComponent(config.apiKey)}`);
+    if (!res.ok) return { ok: false, message: `Bing returned ${res.status}` };
+    return { ok: true, message: 'URL submission quota readable' };
+  },
+
+  indexnow: async (config) => {
+    const base = (process.env.APP_URL ?? '').replace(/\/$/, '');
+    const res = await request(`https://api.indexnow.org/indexnow?url=${encodeURIComponent(`${base}/`)}&key=${encodeURIComponent(config.key)}`);
+    // 200/202 accepted; 403 means the key file is not reachable yet.
+    if (res.status === 200 || res.status === 202) return { ok: true, message: 'Ping accepted' };
+    return { ok: false, message: `IndexNow returned ${res.status}` };
+  },
+
+  pagespeed: async (config) => {
+    const base = (process.env.APP_URL ?? 'https://example.com').replace(/\/$/, '');
+    const res = await request(
+      `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(`${base}/`)}&strategy=mobile&category=performance&key=${encodeURIComponent(config.apiKey)}`,
+    );
+    if (!res.ok) return { ok: false, message: `PageSpeed returned ${res.status}` };
+    return { ok: true, message: 'PageSpeed ran on the homepage' };
+  },
 };
 
 /**

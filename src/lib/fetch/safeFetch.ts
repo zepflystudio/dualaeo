@@ -279,10 +279,10 @@ export async function safeFetchText(input: string, options: SafeFetchOptions = {
 }
 
 /** `fetch`-compatible wrapper for code that takes an injectable fetch (the site audit). */
-export async function safeFetch(input: string | URL, init?: { method?: string; headers?: Record<string, string> }): Promise<Response> {
+export async function safeFetch(input: string | URL, init?: RequestInit): Promise<Response> {
   const result = await safeFetchText(String(input), {
     method: init?.method === 'HEAD' ? 'HEAD' : 'GET',
-    headers: init?.headers,
+    headers: init?.headers ? Object.fromEntries(new Headers(init.headers).entries()) : undefined,
   });
   return new Response(result.body, { status: result.status, headers: result.headers });
 }

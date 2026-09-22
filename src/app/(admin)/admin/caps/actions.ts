@@ -9,7 +9,7 @@ import { requireRole } from '@/lib/session';
 export type ActionResult = { ok: boolean; message: string };
 
 const capSchema = z.object({
-  scope: z.enum(['GLOBAL_DAILY', 'FREE_CHECK_DAILY', 'WORKSPACE_MONTHLY']),
+  scope: z.enum(['GLOBAL_DAILY', 'FREE_CHECK_DAILY', 'TOOLS_DAILY', 'WORKSPACE_MONTHLY']),
   workspaceId: z.string().trim().optional().default(''),
   limitUsd: z.coerce.number().min(0).max(1_000_000),
   action: z.enum(['BLOCK', 'ALERT']),
