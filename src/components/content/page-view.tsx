@@ -241,9 +241,9 @@ export async function PageView({
           {!used.has('related') ? <Related related={related} /> : null}
         </div>
 
-        {/* Exactly one closing CTA. Pages that already end on a checker form do
-            not get a second block saying the same thing. */}
-        {page.type !== 'LEGAL' && !used.has('cta') ? (
+        {/* Exactly one closing CTA. A page whose whole job is the checker does
+            not get a block below it pointing back at itself. */}
+        {page.type !== 'LEGAL' && !used.has('cta') && page.path !== '/ai-visibility-checker' ? (
           <div className="mt-12">
             <CtaBanner title="See what AI assistants say about you" body="Three real buyer questions, three AI engines, one honest score. Free, no sales call." />
           </div>
