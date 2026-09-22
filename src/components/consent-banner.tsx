@@ -20,16 +20,16 @@ export async function ConsentBanner() {
         <div className="flex flex-wrap gap-2">
           <form action="/api/consent" method="post">
             <input type="hidden" name="back" value={back} />
-            <button name="choice" value="reject" className="rounded-md border px-3 py-2">
+            <button name="choice" value="reject" className="inline-flex min-h-11 items-center rounded-md border px-4">
               Reject
             </button>
           </form>
-          <Link href={`/cookie-settings?back=${encodeURIComponent(back)}`} className="rounded-md border px-3 py-2">
+          <Link href={`/cookie-settings?back=${encodeURIComponent(back)}`} className="inline-flex min-h-11 items-center rounded-md border px-4">
             Settings
           </Link>
           <form action="/api/consent" method="post">
             <input type="hidden" name="back" value={back} />
-            <button name="choice" value="accept" className="bg-primary text-primary-foreground rounded-md px-3 py-2">
+            <button name="choice" value="accept" className="bg-primary text-primary-foreground inline-flex min-h-11 items-center rounded-md px-4">
               Accept
             </button>
           </form>

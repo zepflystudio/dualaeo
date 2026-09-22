@@ -28,9 +28,10 @@ export default async function LoginPage({
         <Link href="/" className="text-muted-foreground mb-6 block text-sm hover:underline">
           ← {site.brandName}
         </Link>
+        <h1 className="mb-4 text-2xl font-semibold tracking-tight">Sign in</h1>
         <Card>
           <CardHeader>
-            <CardTitle>Sign in</CardTitle>
+            <CardTitle>Sign in to {site.brandName}</CardTitle>
             <CardDescription>
               We email you a link — no password to remember or lose.
             </CardDescription>

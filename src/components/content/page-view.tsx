@@ -182,7 +182,7 @@ export async function PageView({
                   {index === crumbs.length - 1 ? (
                     <span aria-current="page">{crumb.name}</span>
                   ) : (
-                    <Link href={crumb.path} className="hover:underline">
+                    <Link href={crumb.path} className="inline-flex min-h-11 items-center hover:underline">
                       {crumb.name}
                     </Link>
                   )}

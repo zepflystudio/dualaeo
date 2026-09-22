@@ -65,3 +65,6 @@ docs/KEEP_SAFE.txt
 
 # compiled worker
 /dist
+
+# UI review screenshots (regenerate with: node scripts/uiux-shots.mjs)
+.uiux/*.png

@@ -45,8 +45,9 @@ const LEARN = [
   { href: '/reports/ai-visibility-index', label: 'AI visibility index' },
 ];
 
+/** min-h-11 keeps every nav target at the 44px a thumb needs. */
 const linkClass =
-  'text-muted-foreground hover:bg-accent hover:text-foreground block rounded-md px-3 py-2 text-sm transition-colors';
+  'text-muted-foreground hover:bg-accent hover:text-foreground flex min-h-11 items-center rounded-md px-3 text-sm transition-colors';
 
 /**
  * A menu built from <details>, so the header needs no client JS at all
@@ -92,7 +93,7 @@ export async function SiteHeader() {
   return (
     <header className="bg-background/90 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-40 border-b backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
-        <Link href="/" className="text-lg font-semibold tracking-tight">
+        <Link href="/" className="flex min-h-11 items-center text-lg font-semibold tracking-tight">
           {site.brandName}
         </Link>
 
@@ -219,7 +220,7 @@ export async function SiteFooter() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-muted-foreground hover:text-foreground text-sm"
+                      className="text-muted-foreground hover:text-foreground flex min-h-11 items-center text-sm"
                     >
                       {link.label}
                     </Link>
@@ -237,7 +238,7 @@ export async function SiteFooter() {
           {site.legalEntity ? <span className="block">{site.legalEntity}</span> : null}
           {site.address ? <span className="block">{site.address}</span> : null}
           {site.supportEmail ? (
-            <a href={`mailto:${site.supportEmail}`} className="hover:text-foreground block">
+            <a href={`mailto:${site.supportEmail}`} className="hover:text-foreground inline-flex min-h-11 items-center">
               {site.supportEmail}
             </a>
           ) : null}

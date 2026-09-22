@@ -49,7 +49,7 @@ export async function PricingSection({
                   key={value}
                   href={intervalHref(value)}
                   aria-current={interval === value ? 'true' : undefined}
-                  className={`rounded px-3 py-1 ${interval === value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
+                  className={`inline-flex min-h-11 items-center rounded px-3 ${interval === value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
                 >
                   {value === 'MONTH' ? 'Monthly' : 'Yearly (2 months free)'}
                 </Link>
@@ -65,7 +65,7 @@ export async function PricingSection({
                 key={code}
                 href={`/api/currency?c=${code}&next=${encodeURIComponent(`${path}?interval=${interval}`)}`}
                 aria-current={code === currency ? 'true' : undefined}
-                className={code === currency ? 'text-foreground font-medium underline' : 'hover:text-foreground'}
+                className={`inline-flex min-h-11 items-center px-2 ${code === currency ? 'text-foreground font-medium underline' : 'hover:text-foreground'}`}
               >
                 {code}
               </a>
