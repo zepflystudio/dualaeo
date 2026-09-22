@@ -1,5 +1,5 @@
 import { prisma } from './db';
-import { decryptJson, encryptJson } from './crypto';
+import { decryptJson, encryptJson, scrubSecrets } from './crypto';
 import { getProviderDefinition, PROVIDER_KEYS } from './providers/registry';
 import type { CredentialStatus } from '@/generated/prisma/enums';
 
@@ -38,12 +38,19 @@ export async function getProviderConfig(provider: string): Promise<ProviderConfi
   let stored: ProviderConfig = {};
 
   const row = await prisma.providerCredential.findUnique({ where: { provider } });
-  if (row?.encryptedJson) {
-    try {
-      stored = decryptJson<ProviderConfig>(row.encryptedJson);
-    } catch {
-      stored = {};
+  if (row) {
+    // Key rotation: a copy staged under the new key wins once ENCRYPTION_KEY matches it.
+    const { currentKeyFingerprint, promotePendingKey } = await import('@/lib/security/rotate');
+    const staged = row.pendingJson && row.pendingKeyFp === currentKeyFingerprint();
+    const payload = staged ? (row.pendingJson as string) : row.encryptedJson;
+    if (payload) {
+      try {
+        stored = decryptJson<ProviderConfig>(payload);
+      } catch {
+        stored = {};
+      }
     }
+    if (staged) await promotePendingKey().catch(() => 0);
   }
 
   const merged: ProviderConfig = { ...fallback };
@@ -101,12 +108,12 @@ export async function recordProviderTest(
       provider,
       status: ok ? 'CONNECTED' : 'ERROR',
       lastTestedAt: new Date(),
-      lastTestResult: message.slice(0, 500),
+      lastTestResult: scrubSecrets(message).slice(0, 500),
     },
     update: {
       status: ok ? 'CONNECTED' : 'ERROR',
       lastTestedAt: new Date(),
-      lastTestResult: message.slice(0, 500),
+      lastTestResult: scrubSecrets(message).slice(0, 500),
     },
   });
   clearProviderConfigCache(provider);

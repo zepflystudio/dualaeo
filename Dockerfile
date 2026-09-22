@@ -72,6 +72,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/wordpress-plugin/dist ./wordpress
 COPY --from=builder --chown=nextjs:nodejs /app/content ./content
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/content-lint.mjs ./scripts/content-lint.mjs
 COPY --from=builder --chown=nextjs:nodejs /app/docs/content/banned-phrases.txt ./docs/content/banned-phrases.txt
+# Writing rules and playbooks: the seed loads them into editable settings.
+COPY --from=builder --chown=nextjs:nodejs /app/docs/content/WRITING_RULES.md ./docs/content/WRITING_RULES.md
+COPY --from=builder --chown=nextjs:nodejs /app/docs/playbooks ./docs/playbooks
 
 USER nextjs
 EXPOSE 3000

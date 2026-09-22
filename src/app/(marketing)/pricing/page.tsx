@@ -6,6 +6,7 @@ import { getComparison } from '@/lib/pricing';
 import { PageView } from '@/components/content/page-view';
 import { cmsMetadata, getVisiblePage } from '@/lib/content/core';
 import { trackEvent } from '@/lib/analytics/events';
+import { recordLeadEvent } from '@/lib/leads/events';
 
 function ComparisonTable({ comparison }: { comparison: Awaited<ReturnType<typeof getComparison>> }) {
   return (
@@ -55,6 +56,7 @@ export default async function PricingPage({
   const { currency, interval, lead } = await searchParams;
   const comparison = await getComparison();
   await trackEvent('pricing_view', { currency: currency ?? 'auto', interval: interval ?? 'MONTH' });
+  await recordLeadEvent(lead, 'pricing_view', 'Opened pricing');
   const page = await getVisiblePage('/pricing');
   if (page) {
     return (

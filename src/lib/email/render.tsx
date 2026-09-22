@@ -8,10 +8,12 @@ import {
   AssetPublishedEmail,
   AuditReadyEmail,
   ChangesRequestedEmail,
+  DailyDigestEmail,
   FreeCheckReportEmail,
   IntegrationDisconnectedEmail,
   MagicLinkEmail,
   MondayBriefEmail,
+  NurtureEmail,
   MonthlyReportEmail,
   PaymentFailedEmail,
   PaymentReceiptEmail,
@@ -29,7 +31,7 @@ export const BRAND_NAME = 'AEO Platform';
  * Transactional mail is about the recipient's own account and carries no
  * unsubscribe link; everything else does, and is suppressed once they opt out.
  */
-export const NON_TRANSACTIONAL = new Set(['monday-brief', 'monthly-report', 'checkout-reminder']);
+export const NON_TRANSACTIONAL = new Set(['monday-brief', 'monthly-report', 'checkout-reminder', 'nurture']);
 
 export function isTransactional(template: string): boolean {
   return !NON_TRANSACTIONAL.has(template);
@@ -56,6 +58,8 @@ export function verifyUnsubscribeToken(email: string, token: string): boolean {
 
 export type EmailPayloads = {
   'magic-link': { url: string };
+  'nurture': { businessName: string; headline: string; lines: string[]; ctaLabel: string; ctaUrl: string };
+  'daily-digest': { dateLabel: string; sections: { title: string; items: string[] }[]; kpis: { label: string; value: string }[]; todayUrl: string };
   'free-check-report': { businessName: string; domain: string; score: number; reportUrl: string };
   'audit-ready': { businessName: string; score: number; dashboardUrl: string; promptCount: number };
   welcome: { planName: string; dashboardUrl: string };
@@ -108,6 +112,8 @@ export type EmailTemplateName = keyof EmailPayloads;
 
 export const EMAIL_SUBJECTS: Record<EmailTemplateName, (payload: never) => string> = {
   'magic-link': () => 'Your sign-in link',
+  nurture: (p: EmailPayloads['nurture']) => p.headline,
+  'daily-digest': (p: EmailPayloads['daily-digest']) => `Today · ${p.dateLabel}`,
   'free-check-report': (p: EmailPayloads['free-check-report']) =>
     `${p.businessName}: AI visibility ${p.score}/100`,
   'audit-ready': (p: EmailPayloads['audit-ready']) => `${p.businessName}: your full audit is ready`,
@@ -176,6 +182,10 @@ function element<T extends EmailTemplateName>(
       return <PaymentFailedEmail {...base} step={7} {...(payload as EmailPayloads['payment-failed-7'])} />;
     case 'payment-link':
       return <PaymentLinkEmail {...base} {...(payload as EmailPayloads['payment-link'])} />;
+    case 'nurture':
+      return <NurtureEmail {...base} {...(payload as EmailPayloads['nurture'])} />;
+    case 'daily-digest':
+      return <DailyDigestEmail {...base} {...(payload as EmailPayloads['daily-digest'])} />;
     case 'checkout-reminder':
       return <CheckoutReminderEmail {...base} {...(payload as EmailPayloads['checkout-reminder'])} />;
     case 'tool-result':

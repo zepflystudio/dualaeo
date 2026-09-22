@@ -1,0 +1,1 @@
+ALTER TABLE "SiteSetting" ADD COLUMN "governingLaw" TEXT NOT NULL DEFAULT '';

@@ -290,6 +290,9 @@ model User {
   linkedinUrl    String?
   /// First-touch attribution (utm_*, referrer, landing, country).
   attribution    Json?
+  /// TOTP secret, encrypted with a key derived from AUTH_SECRET.
+  totpSecret     String?
+  totpEnabledAt  DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -633,6 +636,8 @@ model SiteSetting {
   invoiceNote     String    @default("")
   supportEmail    String    @default("support@rankinaiseo.com")
   bookingUrl      String    @default("")
+  /// Shown in the terms, e.g. "the laws of England and Wales".
+  governingLaw    String    @default("")
   timezone        String    @default("Asia/Kolkata")
   launchDate      DateTime?
   defaultAuthorId String?
@@ -668,6 +673,7 @@ model Lead {
   scanRuns           ScanRun[]
   costLogs           CostLog[]
   publicProfiles     PublicProfile[]
+  events             LeadEvent[]
 
   @@index([email])
   @@index([domain])
@@ -878,6 +884,9 @@ model ProviderCredential {
   status         CredentialStatus @default(NOT_SET)
   lastTestedAt   DateTime?
   lastTestResult String?
+  /// Key rotation: a copy under the new key, promoted once ENCRYPTION_KEY matches pendingKeyFp.
+  pendingJson    String?
+  pendingKeyFp   String?
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 }
@@ -1392,4 +1401,318 @@ model ContentCalendarItem {
 
   @@index([status, dueDate])
   @@index([pageId])
+}
+
+// ------------------------------- growth (P15) -------------------------------
+
+enum GrowthTab {
+  SEO
+  MARKETING
+}
+
+enum ChecklistFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  LAUNCH
+}
+
+/// A recurring (or one-time) growth checklist item, seeded from docs/playbooks/checklists.csv.
+model ChecklistTemplate {
+  id           String             @id @default(cuid())
+  tab          GrowthTab
+  frequency    ChecklistFrequency
+  title        String
+  detail       String             @default("")
+  /// Implemented in lib/checklists/auto.ts; unknown keys stay manual.
+  autoCheckKey String?
+  order        Int                @default(0)
+  active       Boolean            @default(true)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  runs ChecklistRun[]
+
+  @@unique([tab, title])
+}
+
+/// One completion per template per period (day, ISO week, month or "launch").
+model ChecklistRun {
+  id         String   @id @default(cuid())
+  templateId String
+  periodKey  String
+  done       Boolean  @default(true)
+  auto       Boolean  @default(false)
+  doneById   String?
+  note       String   @default("")
+  createdAt  DateTime @default(now())
+
+  template ChecklistTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, periodKey])
+  @@index([periodKey])
+}
+
+enum IssueSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+/// Found by the daily seo-audit crawl of our own sitemap.
+model SeoIssue {
+  id         String        @id @default(cuid())
+  severity   IssueSeverity
+  type       String
+  url        String
+  hint       String        @default("")
+  firstSeen  DateTime      @default(now())
+  lastSeen   DateTime      @default(now())
+  resolvedAt DateTime?
+
+  @@unique([type, url])
+  @@index([resolvedAt, severity])
+}
+
+/// Search Console rows synced daily (kind = page | query | total).
+model GscStat {
+  id          String   @id @default(cuid())
+  date        DateTime @db.Date
+  kind        String
+  key         String
+  clicks      Int      @default(0)
+  impressions Int      @default(0)
+  ctr         Float    @default(0)
+  position    Float    @default(0)
+
+  @@unique([date, kind, key])
+  @@index([kind, date])
+}
+
+/// PageSpeed Insights results for key templates (weekly).
+model PsiResult {
+  id          String   @id @default(cuid())
+  url         String
+  strategy    String
+  performance Int
+  lcpMs       Int?
+  cls         Float?
+  createdAt   DateTime @default(now())
+
+  @@index([url, createdAt])
+}
+
+enum MarketingTaskStatus {
+  TODO
+  DOING
+  DONE
+  SKIPPED
+}
+
+model MarketingTask {
+  id        String              @id @default(cuid())
+  title     String              @unique
+  channel   String              @default("")
+  tags      String[]            @default([])
+  status    MarketingTaskStatus @default(TODO)
+  dueDate   DateTime?
+  ownerId   String?
+  link      String              @default("")
+  notes     String              @default("")
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  @@index([status, dueDate])
+}
+
+enum DirectoryStatus {
+  NOT_STARTED
+  SUBMITTED
+  LIVE
+  REJECTED
+}
+
+model Directory {
+  id                String          @id @default(cuid())
+  name              String          @unique
+  url               String
+  category          String          @default("")
+  pricing           String          @default("")
+  status            DirectoryStatus @default(NOT_STARTED)
+  listingUrl        String          @default("")
+  dofollow          Boolean?
+  uniqueDescription String          @default("")
+  submittedAt       DateTime?
+  notes             String          @default("")
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+}
+
+enum BacklinkStatus {
+  LIVE
+  LOST
+  PENDING
+}
+
+model Backlink {
+  id            String         @id @default(cuid())
+  sourceUrl     String
+  targetPath    String
+  anchor        String         @default("")
+  type          String         @default("")
+  status        BacklinkStatus @default(PENDING)
+  lastCheckedAt DateTime?
+  createdAt     DateTime       @default(now())
+
+  @@unique([sourceUrl, targetPath])
+}
+
+model UtmLink {
+  id          String   @id @default(cuid())
+  name        String
+  url         String
+  source      String
+  medium      String
+  campaign    String
+  content     String   @default("")
+  term        String   @default("")
+  createdById String?
+  createdAt   DateTime @default(now())
+}
+
+enum ProspectStatus {
+  NEW
+  SCANNED
+  EXPORTED
+  SUPPRESSED
+}
+
+/// Outbound prospects: imported, optionally light-scanned, exported for the owner's own email tool.
+model Prospect {
+  id        String         @id @default(cuid())
+  business  String
+  website   String
+  industry  String         @default("")
+  city      String         @default("")
+  country   String         @default("US")
+  email     String         @unique
+  source    String         @default("")
+  status    ProspectStatus @default(NEW)
+  leadId    String?
+  firstLine String         @default("")
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([status])
+}
+
+/// Addresses that must never be contacted again (opt-outs, bounces, complaints).
+model Suppression {
+  email     String   @id
+  reason    String   @default("")
+  createdAt DateTime @default(now())
+}
+
+enum DealStage {
+  NEW
+  CONTACTED
+  CALL_BOOKED
+  PROPOSAL
+  WON
+  LOST
+}
+
+model Deal {
+  id          String    @id @default(cuid())
+  title       String
+  leadId      String?
+  workspaceId String?
+  stage       DealStage @default(NEW)
+  planSlug    String    @default("")
+  value       Decimal?  @db.Decimal(12, 2)
+  currency    String    @default("USD")
+  nextStepAt  DateTime?
+  nextStep    String    @default("")
+  ownerId     String?
+  lostReason  String    @default("")
+  notes       String    @default("")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([stage, nextStepAt])
+}
+
+enum GoalMetric {
+  MRR
+  ACTIVE_SUBS
+  FREE_CHECKS_WEEK
+  PAGES_PUBLISHED
+  DIRECTORIES_LIVE
+  BACKLINKS_LIVE
+  GSC_CLICKS
+}
+
+model Goal {
+  id          String     @id @default(cuid())
+  metric      GoalMetric
+  target      Float
+  periodStart DateTime
+  periodEnd   DateTime
+  createdAt   DateTime   @default(now())
+
+  @@unique([metric, periodStart])
+}
+
+/// One row per lead in the nurture sequence (spec 14.7).
+model LeadNurture {
+  leadId     String    @id
+  step       Int       @default(0)
+  nextAt     DateTime?
+  stoppedAt  DateTime?
+  stopReason String    @default("")
+  updatedAt  DateTime  @updatedAt
+
+  @@index([stoppedAt, nextAt])
+}
+
+/// Sign-in history for the Security tab.
+model LoginEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  email     String   @default("")
+  ip        String   @default("")
+  userAgent String   @default("")
+  success   Boolean  @default(true)
+  method    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// IndexNow ping log, shown in SEO > Redirects and IndexNow.
+model IndexNowPing {
+  id        String   @id @default(cuid())
+  urls      Int      @default(0)
+  sample    String   @default("")
+  status    Int?
+  ok        Boolean  @default(false)
+  error     String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Lead timeline (spec 14.7): checks, tool uses, report opens, page views, emails.
+model LeadEvent {
+  id        String   @id @default(cuid())
+  leadId    String
+  type      String
+  detail    String   @default("")
+  meta      Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
 }

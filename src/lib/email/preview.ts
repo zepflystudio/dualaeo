@@ -25,6 +25,8 @@ export const EMAIL_TEMPLATES: EmailTemplateName[] = [
   'monthly-report',
   'workspace-invite',
   'admin-alert',
+  'nurture',
+  'daily-digest',
 ];
 
 export const TEMPLATE_DESCRIPTIONS: Record<EmailTemplateName, string> = {
@@ -47,6 +49,8 @@ export const TEMPLATE_DESCRIPTIONS: Record<EmailTemplateName, string> = {
   'monthly-report': 'Monthly recap with the PDF. Carries an unsubscribe link.',
   'workspace-invite': 'Someone was added to a workspace.',
   'admin-alert': 'Internal: spend cap, webhook failure or a contact form message.',
+  nurture: 'Lead nurture step (days 2, 5, 9 and 16). Carries an unsubscribe link.',
+  'daily-digest': 'Internal: the Today page at 08:00 in the site timezone.',
 };
 
 /** Sample data for previews and for re-sending a logged email. */
@@ -140,6 +144,30 @@ export function samplePayload(
         invitedBy: 'owner@summitroofing.com',
         workspaceName: 'Summit Roofing',
         loginUrl: `${base}/login`,
+      };
+    case 'nurture':
+      return {
+        businessName: 'Summit Roofing',
+        headline: 'The biggest gap we found',
+        lines: [
+          'ChatGPT named three other roofers for "storm damage repair in Denver" and cited Angi for each of them.',
+          'Your Angi profile has no services listed, so there is nothing for it to quote.',
+        ],
+        ctaLabel: 'Open your report',
+        ctaUrl: `${base}/check/sample`,
+      };
+    case 'daily-digest':
+      return {
+        dateLabel: '22 September 2026',
+        sections: [
+          { title: 'Checklists', items: ['SEO: 3 daily items left'] },
+          { title: 'Problems', items: [] },
+        ],
+        kpis: [
+          { label: 'Free checks', value: '12' },
+          { label: 'New MRR', value: '149 USD' },
+        ],
+        todayUrl: `${base}/admin/today`,
       };
     default:
       return {

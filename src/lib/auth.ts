@@ -58,6 +58,30 @@ async function build() {
       cookiePrefix: 'aeo',
     },
     trustedOrigins: [appUrl()],
+    databaseHooks: {
+      session: {
+        create: {
+          after: async (session) => {
+            // Sign-in history for the Security tab (spec 14.10).
+            try {
+              const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { email: true } });
+              await prisma.loginEvent.create({
+                data: {
+                  userId: session.userId,
+                  email: user?.email ?? '',
+                  ip: session.ipAddress ?? '',
+                  userAgent: (session.userAgent ?? '').slice(0, 300),
+                  method: 'session',
+                },
+              });
+              await prisma.user.update({ where: { id: session.userId }, data: { lastLoginAt: new Date() } });
+            } catch {
+              // Never block a sign-in because history could not be written.
+            }
+          },
+        },
+      },
+    },
     plugins: [
       magicLink({
         expiresIn: 60 * 15,

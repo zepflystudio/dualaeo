@@ -99,13 +99,31 @@ marked.use({
 });
 
 /** Values content may reference as `{{name}}`, all from SiteSetting. */
-export type ContentVariables = { brand: string; legalName?: string; address?: string; supportEmail?: string; domain?: string; booking?: string };
+export type ContentVariables = {
+  brand: string;
+  legalName?: string;
+  address?: string;
+  supportEmail?: string;
+  domain?: string;
+  booking?: string;
+  governingLaw?: string;
+};
 
-export function variablesOf(site: { brandName: string; legalEntity: string; address: string; supportEmail: string; origin: string; bookingUrl?: string }): ContentVariables {
+export function variablesOf(site: {
+  brandName: string;
+  legalEntity: string;
+  address: string;
+  supportEmail: string;
+  origin: string;
+  bookingUrl?: string;
+  governingLaw?: string;
+}): ContentVariables {
+  const legalName = site.legalEntity || site.brandName;
   return {
     brand: site.brandName,
     // Until the admin fills these in, pages fall back to wording that stays true.
-    legalName: site.legalEntity || site.brandName,
+    legalName,
+    governingLaw: site.governingLaw || `the laws of the place where ${legalName} is registered`,
     address: site.address || 'the registered address shown on our invoices',
     supportEmail: site.supportEmail,
     domain: site.origin.replace(/^https?:\/\//, ''),
@@ -115,7 +133,10 @@ export function variablesOf(site: { brandName: string; legalEntity: string; addr
 
 /** `{{brand}}`, `{{legalName}}`, `{{address}}`, `{{supportEmail}}`, `{{domain}}`; unknown names stay as written. */
 export function applyVariables(markdown: string, variables: ContentVariables): string {
-  return markdown.replace(/\{\{\s*(brand|legalName|address|supportEmail|domain|booking)\s*\}\}/g, (match, name: keyof ContentVariables) => variables[name] ?? match);
+  return markdown.replace(
+    /\{\{\s*(brand|legalName|address|supportEmail|domain|booking|governingLaw)\s*\}\}/g,
+    (match, name: keyof ContentVariables) => variables[name] ?? match,
+  );
 }
 
 export function renderMarkdown(markdown: string): string {

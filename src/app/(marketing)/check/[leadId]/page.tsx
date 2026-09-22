@@ -1,3 +1,4 @@
+import { recordLeadEvent } from '@/lib/leads/events';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Section } from '@/components/marketing/site-chrome';
@@ -37,6 +38,7 @@ export default async function CheckPage({ params }: { params: Promise<{ leadId: 
     );
   }
 
+  await recordLeadEvent(leadId, 'report_view', 'Opened the report');
   const status = await getFreeCheckStatus(leadId);
   if (!status) notFound();
 

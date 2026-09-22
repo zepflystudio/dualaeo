@@ -4,15 +4,44 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { CtaBanner } from '@/components/marketing/pieces';
 import { Section } from '@/components/marketing/site-chrome';
 import { BLOG_POSTS } from '@/content/blog';
+import { PageView } from '@/components/content/page-view';
+import { cmsMetadata, getVisiblePage } from '@/lib/content/core';
 
-export const metadata = {
-  title: 'Blog',
-  description:
-    'Practical writing about AI visibility for local home-service businesses — what we find in audits and what actually fixes it.',
-};
+export async function generateMetadata() {
+  return cmsMetadata('/blog', {
+    title: 'Blog',
+    description:
+      'Practical writing about AI visibility for local home-service businesses — what we find in audits and what actually fixes it.',
+  });
+}
 
-export default function BlogIndexPage() {
+export default async function BlogIndexPage() {
   const posts = [...BLOG_POSTS].sort((a, b) => b.date.localeCompare(a.date));
+  const page = await getVisiblePage('/blog');
+  const grid = (
+    <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {posts.map((post) => (
+        <Card key={post.slug} className="flex flex-col">
+          <CardHeader>
+            <Badge variant="secondary" className="mb-2 w-fit">
+              {post.tag}
+            </Badge>
+            <CardTitle className="text-lg leading-snug">
+              <Link href={`/blog/${post.slug}`} className="hover:underline">
+                {post.title}
+              </Link>
+            </CardTitle>
+            <CardDescription>{post.description}</CardDescription>
+          </CardHeader>
+          <CardContent className="text-muted-foreground mt-auto text-xs">
+            <time dateTime={post.date}>{post.date}</time> · {post.readingMinutes} min read
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+  // The CMS hub supplies the intro; the MDX posts still list below it.
+  if (page) return <PageView page={page} afterLead={grid} />;
 
   return (
     <>
@@ -24,26 +53,7 @@ export default function BlogIndexPage() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {posts.map((post) => (
-            <Card key={post.slug} className="flex flex-col">
-              <CardHeader>
-                <Badge variant="secondary" className="mb-2 w-fit">
-                  {post.tag}
-                </Badge>
-                <CardTitle className="text-lg leading-snug">
-                  <Link href={`/blog/${post.slug}`} className="hover:underline">
-                    {post.title}
-                  </Link>
-                </CardTitle>
-                <CardDescription>{post.description}</CardDescription>
-              </CardHeader>
-              <CardContent className="text-muted-foreground mt-auto text-xs">
-                <time dateTime={post.date}>{post.date}</time> · {post.readingMinutes} min read
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        {grid}
       </Section>
 
       <Section className="!pt-0">

@@ -502,3 +502,64 @@ export function WorkspaceInviteEmail({
     </EmailShell>
   );
 }
+
+// ───────────────────────── nurture and internal ─────────────────────────
+
+export type NurtureProps = BaseProps & {
+  businessName: string;
+  headline: string;
+  lines: string[];
+  ctaLabel: string;
+  ctaUrl: string;
+};
+
+/** Days 2, 5, 9 and 16 of the lead nurture sequence (spec 14.7). */
+export function NurtureEmail({ businessName, headline, lines, ctaLabel, ctaUrl, ...base }: NurtureProps) {
+  return (
+    <EmailShell preview={headline} {...base}>
+      <Text style={styles.heading}>{headline}</Text>
+      <Text style={styles.paragraph}>Hi {businessName},</Text>
+      {lines.map((line) => (
+        <Text key={line} style={styles.paragraph}>
+          {line}
+        </Text>
+      ))}
+      <Cta href={ctaUrl} label={ctaLabel} />
+    </EmailShell>
+  );
+}
+
+export type DailyDigestProps = BaseProps & {
+  dateLabel: string;
+  sections: { title: string; items: string[] }[];
+  kpis: { label: string; value: string }[];
+  todayUrl: string;
+};
+
+/** The Today page as an email, 08:00 in the site timezone (spec 14.2). */
+export function DailyDigestEmail({ dateLabel, sections, kpis, todayUrl, ...base }: DailyDigestProps) {
+  return (
+    <EmailShell preview={`Today: ${dateLabel}`} {...base}>
+      <Text style={styles.heading}>Today · {dateLabel}</Text>
+      <Text style={styles.paragraph}>{kpis.map((kpi) => `${kpi.label}: ${kpi.value}`).join(' · ')}</Text>
+      {sections.map((section) => (
+        <Section key={section.title}>
+          <Hr />
+          <Text style={styles.paragraph}>
+            <strong>{section.title}</strong>
+          </Text>
+          {section.items.length === 0 ? (
+            <Text style={styles.muted}>Nothing waiting.</Text>
+          ) : (
+            section.items.map((item) => (
+              <Text key={item} style={styles.muted}>
+                • {item}
+              </Text>
+            ))
+          )}
+        </Section>
+      ))}
+      <Cta href={todayUrl} label="Open Today" />
+    </EmailShell>
+  );
+}

@@ -537,6 +537,15 @@ async function seedScanHistory(
   }
 }
 
+async function seedGrowthTabs() {
+  // Playbook seeds for the growth tabs (spec 14, docs/playbooks/README.md).
+  const { seedGrowth } = await import('../src/lib/growth/seed');
+  const { ensureManualLaunchItems } = await import('../src/lib/growth/launch');
+  const counts = await seedGrowth();
+  await ensureManualLaunchItems();
+  return counts;
+}
+
 async function main() {
   console.log('Seeding…');
   const production = process.env.NODE_ENV === 'production';
@@ -553,6 +562,7 @@ async function main() {
   await seedModelPrices();
   await seedSpendCaps();
   await seedSettings();
+  await seedGrowthTabs();
   if (demo) await seedDemoWorkspaces(team.map((t) => t.id));
 
   const counts = {

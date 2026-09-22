@@ -14,6 +14,7 @@ export type SiteInfo = {
   legalEntity: string;
   address: string;
   bookingUrl?: string;
+  governingLaw?: string;
 };
 
 const CONTEXT = 'https://schema.org';

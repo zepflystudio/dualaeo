@@ -63,3 +63,16 @@ export function safeEqual(a: string, b: string): boolean {
   if (left.length !== right.length) return false;
   return timingSafeEqual(left, right);
 }
+
+/**
+ * Removes anything that looks like a credential from a provider's error text
+ * before we store or show it (spec 15.1). Cheap and deliberately aggressive.
+ */
+export function scrubSecrets(message: string): string {
+  return message
+    .replace(/\b(?:sk|pk|rk|key|rzp|whsec)[-_][A-Za-z0-9_-]{8,}/gi, '[redacted]')
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/-]{12,}={0,2}/gi, 'Bearer [redacted]')
+    .replace(/([?&](?:api[_-]?key|token|secret|password)=)[^&\s]+/gi, '$1[redacted]')
+    .replace(/\b[A-Fa-f0-9]{32,}\b/g, '[redacted]')
+    .replace(/\b[A-Za-z0-9_-]{40,}\b/g, '[redacted]');
+}

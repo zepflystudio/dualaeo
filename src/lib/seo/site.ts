@@ -14,6 +14,7 @@ export async function siteInfo(): Promise<SiteInfo> {
     legalEntity: settings.legalEntity,
     address: settings.address,
     bookingUrl: settings.bookingUrl,
+    governingLaw: settings.governingLaw,
   };
 }
 

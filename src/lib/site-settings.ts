@@ -24,6 +24,7 @@ export const SITE_DEFAULTS: SiteSettings = {
   invoiceNote: '',
   supportEmail: 'support@rankinaiseo.com',
   bookingUrl: '',
+  governingLaw: '',
   timezone: 'Asia/Kolkata',
   launchDate: null,
   defaultAuthorId: null,

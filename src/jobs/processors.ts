@@ -202,6 +202,57 @@ export const processors: ProcessorMap = {
       rateLimitRows: await purgeExpiredRateLimits(),
     };
   },
+
+  // ─────────────────────────── growth (P15) ───────────────────────────
+
+  [QUEUES.seoAudit]: async () => {
+    const { runSeoAudit } = await import('@/lib/seo/audit');
+    return runSeoAudit();
+  },
+
+  [QUEUES.pageSpeed]: async () => {
+    const { runPageSpeed } = await import('@/lib/seo/audit');
+    return runPageSpeed();
+  },
+
+  [QUEUES.gscSync]: async () => {
+    const { syncGsc } = await import('@/lib/seo/gsc');
+    return syncGsc();
+  },
+
+  [QUEUES.seoOpportunities]: async () => {
+    const { queueOpportunities } = await import('@/lib/seo/opportunities');
+    return queueOpportunities();
+  },
+
+  [QUEUES.seoBrief]: async ({ itemId, userId, draft }) => {
+    const { generateBrief, draftWithAi } = await import('@/lib/seo/brief');
+    const brief = await generateBrief(itemId, userId ?? null);
+    if (!draft) return { briefed: true, costUsd: brief.costUsd };
+    const result = await draftWithAi(itemId, userId ?? null);
+    return {
+      briefed: true,
+      drafted: true,
+      pageId: result.pageId,
+      lintScore: result.lint.score,
+      costUsd: brief.costUsd + result.costUsd,
+    };
+  },
+
+  [QUEUES.backlinkVerify]: async () => {
+    const { verifyBacklinks } = await import('@/lib/marketing/backlinks');
+    return verifyBacklinks();
+  },
+
+  [QUEUES.leadNurture]: async () => {
+    const { runNurture } = await import('@/lib/leads/nurture');
+    return runNurture();
+  },
+
+  [QUEUES.dailyDigest]: async () => {
+    const { sendDailyDigest } = await import('@/lib/growth/digest');
+    return sendDailyDigest();
+  },
 };
 
 function rollupPayload(

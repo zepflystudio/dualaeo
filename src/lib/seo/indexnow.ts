@@ -34,16 +34,29 @@ export async function pingIndexNow(urls: string[]): Promise<{ sent: number; stat
   if (isAiMock()) return { sent: 0, status: null };
   const site = await siteInfo();
   const key = await indexNowKey();
-  const response = await fetch('https://api.indexnow.org/indexnow', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json; charset=utf-8' },
-    body: JSON.stringify({
-      host: new URL(site.origin).host,
-      key,
-      keyLocation: `${site.origin}/${key}.txt`,
-      urlList: urls.slice(0, 10_000),
-    }),
-    signal: AbortSignal.timeout(15_000),
+  const sample = urls.slice(0, 3).join(' ').slice(0, 300);
+  const { prisma } = await import('@/lib/db');
+  let response: Response;
+  try {
+    response = await fetch('https://api.indexnow.org/indexnow', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        host: new URL(site.origin).host,
+        key,
+        keyLocation: `${site.origin}/${key}.txt`,
+        urlList: urls.slice(0, 10_000),
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (error) {
+    await prisma.indexNowPing.create({
+      data: { urls: urls.length, sample, ok: false, error: error instanceof Error ? error.message.slice(0, 200) : 'failed' },
+    });
+    throw error;
+  }
+  await prisma.indexNowPing.create({
+    data: { urls: urls.length, sample, ok: response.ok, status: response.status },
   });
   return { sent: urls.length, status: response.status };
 }

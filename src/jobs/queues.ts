@@ -21,12 +21,20 @@ export const QUEUES = {
   seedScan: 'seed-scan',
   seoDataGate: 'seo-data-gate',
   contentPublish: 'content-publish',
+  seoAudit: 'seo-audit',
+  seoOpportunities: 'seo-opportunities',
+  seoBrief: 'seo-brief',
+  gscSync: 'gsc-sync',
+  pageSpeed: 'pagespeed',
+  backlinkVerify: 'backlink-verify',
+  leadNurture: 'lead-nurture',
+  dailyDigest: 'daily-digest',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 
 export type JobPayloads = {
-  'free-check': { leadId: string; notify?: boolean };
+  'free-check': { leadId: string; notify?: boolean; promptLimit?: number };
   'full-audit': { workspaceId: string; paymentId?: string };
   'weekly-scan': { workspaceId: string };
   'weekly-scan-dispatch': Record<string, never>;
@@ -47,6 +55,14 @@ export type JobPayloads = {
   'seed-scan': { industryId: string; marketCode: string; city: string | null };
   'seo-data-gate': Record<string, never>;
   'content-publish': Record<string, never>;
+  'seo-audit': Record<string, never>;
+  'seo-opportunities': Record<string, never>;
+  'seo-brief': { itemId: string; userId?: string | null; draft?: boolean };
+  'gsc-sync': Record<string, never>;
+  pagespeed: Record<string, never>;
+  'backlink-verify': Record<string, never>;
+  'lead-nurture': Record<string, never>;
+  'daily-digest': Record<string, never>;
 };
 
 /** Cron schedules, all UTC. Weekly scans fan out from a single dispatcher. */
@@ -64,6 +80,15 @@ export const SCHEDULES: { queue: QueueName; cron: string }[] = [
   { queue: QUEUES.seoDataGate, cron: '30 4 * * *' },
   // Scheduled CMS pages go live on the hour they are due.
   { queue: QUEUES.contentPublish, cron: '2 * * * *' },
+  { queue: QUEUES.seoAudit, cron: '45 2 * * *' },
+  { queue: QUEUES.gscSync, cron: '10 6 * * *' },
+  { queue: QUEUES.seoOpportunities, cron: '0 7 * * 1' },
+  { queue: QUEUES.pageSpeed, cron: '30 3 * * 1' },
+  { queue: QUEUES.backlinkVerify, cron: '0 4 * * 2' },
+  { queue: QUEUES.leadNurture, cron: '0 10 * * *' },
+  // Hourly; the processor sends only at 08:00 in the site timezone.
+  { queue: QUEUES.dailyDigest, cron: '0 * * * *' },
+
 ];
 
 export const QUEUE_OPTIONS: Partial<
