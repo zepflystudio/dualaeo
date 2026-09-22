@@ -72,6 +72,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/wordpress-plugin/dist ./wordpress
 # Launch copy + the linter content:sync uses to store each page's lint result.
 COPY --from=builder --chown=nextjs:nodejs /app/content ./content
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/content-lint.mjs ./scripts/content-lint.mjs
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/predeploy.sh ./scripts/predeploy.sh
 COPY --from=builder --chown=nextjs:nodejs /app/docs/content/banned-phrases.txt ./docs/content/banned-phrases.txt
 # Writing rules and playbooks: the seed loads them into editable settings.
 COPY --from=builder --chown=nextjs:nodejs /app/docs/content/WRITING_RULES.md ./docs/content/WRITING_RULES.md
@@ -87,7 +88,7 @@ EXPOSE 8080
 # prices, markets, industries, never demo data) and the launch-page sync belong
 # in the web service's pre-deploy command, so a migration failure stops the
 # deploy instead of crash-looping the server:
-#   node_modules/.bin/prisma migrate deploy && node dist/seed.mjs && node dist/content-sync.mjs
+#   sh /app/scripts/predeploy.sh
 #
 # The default CMD only serves. `exec` keeps node as PID 1's child so it is the
 # process that receives SIGTERM.
