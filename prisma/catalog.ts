@@ -508,6 +508,8 @@ export const INDUSTRIES: IndustrySeed[] = [
   { slug: 'dentist', name: 'Dentist', term: 'dentist', templates: 'health', isLocal: true, schemaTypes: ['Dentist', 'MedicalBusiness'] },
   { slug: 'orthodontist', name: 'Orthodontist', term: 'orthodontist', templates: 'health', isLocal: true, schemaTypes: ['Dentist', 'MedicalBusiness'] },
   { slug: 'dermatologist', name: 'Dermatologist', term: 'dermatologist', templates: 'health', isLocal: true, schemaTypes: ['Physician', 'MedicalBusiness'] },
+  { slug: 'med-spa', name: 'Med spa', term: 'med spa', templates: 'health', isLocal: true, schemaTypes: ['MedicalBusiness', 'HealthAndBeautyBusiness'] },
+  { slug: 'plastic-surgeon', name: 'Plastic surgeon', term: 'plastic surgeon', templates: 'health', isLocal: true, schemaTypes: ['Physician', 'MedicalBusiness'] },
   { slug: 'physiotherapy', name: 'Physiotherapy', term: 'physiotherapist', templates: 'health', isLocal: true, schemaTypes: ['MedicalBusiness'] },
   { slug: 'chiropractor', name: 'Chiropractor', term: 'chiropractor', templates: 'health', isLocal: true, schemaTypes: ['MedicalBusiness'] },
   { slug: 'therapist', name: 'Therapist', term: 'therapist', templates: 'health', isLocal: true, schemaTypes: ['MedicalBusiness'] },
