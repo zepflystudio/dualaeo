@@ -83,6 +83,8 @@ export async function sendMondayBrief(input: {
   workspaceId: string;
   scanRunId: string;
 }): Promise<{ sent: number; score: number }> {
+  const { can } = await import('@/lib/entitlements');
+  if (!(await can(input.workspaceId, 'weekly_brief_email'))) return { sent: 0, score: 0 };
   const summary = await buildBriefSummary(input);
   const workspace = await prisma.workspace.findUniqueOrThrow({
     where: { id: input.workspaceId },

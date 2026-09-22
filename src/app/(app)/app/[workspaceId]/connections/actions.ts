@@ -37,6 +37,10 @@ export async function connectWordPressAction(input: unknown): Promise<Connection
   }
 
   const { user } = await guard(parsed.data.workspaceId);
+  const { can } = await import('@/lib/entitlements');
+  if (!(await can(parsed.data.workspaceId, 'wordpress_publish')) && !(await can(parsed.data.workspaceId, 'done_for_you'))) {
+    return { ok: false, message: 'WordPress publishing is included from the Pro plan up.' };
+  }
 
   let result;
   try {
@@ -109,6 +113,10 @@ export async function setGbpLocationAction(input: unknown): Promise<ConnectionRe
   if (!parsed.success) return { ok: false, message: 'Pick a location.' };
 
   const { user } = await guard(parsed.data.workspaceId);
+  const { can } = await import('@/lib/entitlements');
+  if (!(await can(parsed.data.workspaceId, 'gbp_posts'))) {
+    return { ok: false, message: 'Google Business Profile posts are part of the done-for-you plans.' };
+  }
   await setGbpLocation(parsed.data.workspaceId, parsed.data.locationName);
 
   await writeAuditLog({

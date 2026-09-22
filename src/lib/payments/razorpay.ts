@@ -69,24 +69,24 @@ export type RazorpayPayment = {
   amount?: number;
   currency?: string;
   email?: string;
-  notes?: Record<string, string> | [];
-  order_id?: string;
+  notes?: Record<string, string> | unknown[];
+  order_id?: string | null;
 };
 
 export type RazorpaySubscription = {
   id?: string;
   status?: string;
   plan_id?: string;
-  notes?: Record<string, string> | [];
+  notes?: Record<string, string> | unknown[];
   customer_id?: string;
   current_start?: number;
   current_end?: number;
-  ended_at?: number;
+  ended_at?: number | null;
   paid_count?: number;
 };
 
 /** Razorpay sends `[]` for empty notes. */
-function notesOf(value: Record<string, string> | [] | undefined): Record<string, string> {
+function notesOf(value: Record<string, string> | unknown[] | undefined): Record<string, string> {
   return value && !Array.isArray(value) ? value : {};
 }
 

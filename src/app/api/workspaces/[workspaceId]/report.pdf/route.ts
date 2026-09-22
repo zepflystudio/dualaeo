@@ -41,6 +41,12 @@ export async function GET(
     throw error;
   }
 
+  // Paid feature: the monthly PDF (or the audit PDF for one-time audits).
+  const { can } = await import('@/lib/entitlements');
+  if (!(await can(workspace.id, 'monthly_report_pdf')) && !(await can(workspace.id, 'audit_report_pdf'))) {
+    return new Response('Your plan does not include PDF reports.', { status: 403 });
+  }
+
   const month = query.data.month ?? new Date().toISOString().slice(0, 7);
   const start = new Date(`${month}-01T00:00:00.000Z`);
   const end = new Date(start);

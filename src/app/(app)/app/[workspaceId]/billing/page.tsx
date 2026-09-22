@@ -14,8 +14,11 @@ import {
 import { prisma } from '@/lib/db';
 import { getEntitlements, limitOf } from '@/lib/entitlements';
 import { billingPortalUrl } from '@/lib/payments/checkout';
+import { formatMoney, intervalSuffix } from '@/lib/plans';
+import { loadPricing } from '@/lib/pricing';
 import { requireUser } from '@/lib/session';
 import { resolveWorkspaceAccess } from '@/lib/workspace';
+import { changePlanAction } from './actions';
 import { CancelSubscriptionButton } from './cancel-button';
 
 export const dynamic = 'force-dynamic';
@@ -31,12 +34,16 @@ const STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'destructive'> = 
 
 export default async function BillingPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ notice?: string }>;
   params: Promise<{ workspaceId: string }>;
 }) {
   const user = await requireUser();
   const { workspaceId } = await params;
-  const { workspace } = await resolveWorkspaceAccess({ id: user.id, role: user.role }, workspaceId);
+  const { notice } = await searchParams;
+  const { workspace, access, isStaff } = await resolveWorkspaceAccess({ id: user.id, role: user.role }, workspaceId);
+  const canManage = isStaff || access === 'OWNER';
 
   const [subscription, payments, invoices, portalUrl] = await Promise.all([
     prisma.subscription.findFirst({
@@ -56,6 +63,19 @@ export default async function BillingPage({
     }),
     billingPortalUrl(workspace.id),
   ]);
+  const [credit, scheduledPlan] = await Promise.all([
+    prisma.coupon.findFirst({
+      where: { workspaceId: workspace.id, kind: 'AUDIT_CREDIT', redeemedAt: null, expiresAt: { gt: new Date() } },
+    }),
+    subscription?.scheduledPlanId
+      ? prisma.plan.findUnique({ where: { id: subscription.scheduledPlanId }, select: { name: true } })
+      : null,
+  ]);
+  const live = subscription && ['ACTIVE', 'TRIALING', 'PAST_DUE'].includes(subscription.status) ? subscription : null;
+  const options = await loadPricing({
+    currency: live?.currency ?? workspace.currency,
+    interval: live?.interval === 'YEAR' ? 'YEAR' : 'MONTH',
+  });
 
   const entitlements = await getEntitlements(workspace.id);
   const amountOf = (key: string, unit: string) => {
@@ -109,7 +129,8 @@ export default async function BillingPage({
                 <div>
                   <dt className="text-muted-foreground">Amount</dt>
                   <dd className="font-medium">
-                    {subscription.currency.toUpperCase()} {Number(subscription.amount).toFixed(2)}
+                    {formatMoney(Number(subscription.amount), subscription.currency)}
+                    {intervalSuffix(subscription.interval)}
                   </dd>
                 </div>
                 <div>
@@ -139,6 +160,24 @@ export default async function BillingPage({
               </p>
             )}
 
+            {notice ? <p className="rounded-lg border p-3 text-sm">{notice}</p> : null}
+            {subscription?.cancelAtPeriodEnd && subscription.periodEnd ? (
+              <p className="rounded-lg border p-3 text-sm">
+                Cancelled. Access continues until {subscription.periodEnd.toISOString().slice(0, 10)}; your data is
+                kept for 90 days after that.
+              </p>
+            ) : null}
+            {scheduledPlan ? (
+              <p className="rounded-lg border p-3 text-sm">
+                Switching to {scheduledPlan.name} at the end of this billing period.
+              </p>
+            ) : null}
+            {credit ? (
+              <p className="rounded-lg border p-3 text-sm">
+                Your audit fee ({formatMoney(Number(credit.amount), credit.currency)}) is credited back if you start a
+                done-for-you plan before {credit.expiresAt.toISOString().slice(0, 10)}.
+              </p>
+            ) : null}
             {subscription?.status === 'PAST_DUE' ? (
               <p className="border-destructive/40 bg-destructive/10 rounded-lg border p-3 text-sm">
                 Your last payment failed. Update your card to keep scans and publishing running.
@@ -146,11 +185,11 @@ export default async function BillingPage({
             ) : null}
 
             <div className="flex flex-wrap gap-3 pt-2">
-              <Button render={<Link href="/pricing" />} variant="outline" size="sm">
-                {subscription ? 'Change plan' : 'See plans'}
+              <Button render={<Link href="#plans" />} variant="outline" size="sm">
+                {live ? 'Change plan' : 'See plans'}
               </Button>
-              {subscription && subscription.status !== 'CANCELLED' ? (
-                <CancelSubscriptionButton subscriptionId={subscription.id} />
+              {canManage && live && !live.cancelAtPeriodEnd ? (
+                <CancelSubscriptionButton subscriptionId={live.id} />
               ) : null}
             </div>
           </CardContent>
@@ -211,7 +250,11 @@ export default async function BillingPage({
                     </TableCell>
                     <TableCell>{invoice.status.toLowerCase()}</TableCell>
                     <TableCell className="text-right">
-                      {invoice.hostedUrl ? (
+                      {invoice.paymentId ? (
+                        <a href={`/api/invoices/${invoice.id}/pdf`} className="text-primary text-sm underline">
+                          PDF
+                        </a>
+                      ) : invoice.hostedUrl ? (
                         <a
                           href={invoice.hostedUrl}
                           target="_blank"
@@ -229,6 +272,51 @@ export default async function BillingPage({
           </CardContent>
         </Card>
       ) : null}
+
+      <Card className="mt-6" id="plans">
+        <CardHeader>
+          <CardTitle className="text-lg">{live ? 'Change plan' : 'Plans'}</CardTitle>
+          <CardDescription>
+            Upgrades apply straight away. Downgrades start at the end of the current billing period.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableBody>
+              {options
+                .filter((plan) => plan.kind === 'RECURRING' && plan.price)
+                .map((plan) => {
+                  const current = live?.plan.key === plan.key;
+                  return (
+                    <TableRow key={plan.key}>
+                      <TableCell>
+                        <span className="font-medium">{plan.name}</span>
+                        <span className="text-muted-foreground block text-xs">{plan.tagline}</span>
+                      </TableCell>
+                      <TableCell className="tabular-nums">
+                        {plan.price ? `${formatMoney(plan.price.amount, plan.price.currency)}${intervalSuffix(plan.price.interval)}` : '—'}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {current ? (
+                          <Badge variant="secondary">Current plan</Badge>
+                        ) : canManage ? (
+                          <form action={changePlanAction}>
+                            <input type="hidden" name="workspaceId" value={workspace.id} />
+                            <input type="hidden" name="planKey" value={plan.key} />
+                            <input type="hidden" name="interval" value={plan.price?.interval ?? 'MONTH'} />
+                            <Button type="submit" size="sm" variant="outline">
+                              {live ? 'Switch' : 'Start'}
+                            </Button>
+                          </form>
+                        ) : null}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </>
   );
 }

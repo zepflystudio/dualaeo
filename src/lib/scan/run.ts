@@ -246,7 +246,18 @@ export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
 }
 
 async function upsertCompetitors(workspaceId: string, counts: Map<string, number>): Promise<void> {
-  for (const [name, mentionCount] of counts) {
+  // New competitors are only tracked up to the plan's limit; known ones keep counting.
+  const cap = limitOf(await getEntitlements(workspaceId), 'competitors_tracked');
+  let tracked = await prisma.competitor.count({ where: { workspaceId } });
+  const known = new Set(
+    (await prisma.competitor.findMany({ where: { workspaceId }, select: { name: true } })).map((row) => row.name),
+  );
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  for (const [name, mentionCount] of ranked) {
+    if (!known.has(name)) {
+      if (cap !== null && tracked >= cap) continue;
+      tracked += 1;
+    }
     await prisma.competitor.upsert({
       where: { workspaceId_name: { workspaceId, name } },
       create: { workspaceId, name, mentionCount },

@@ -137,6 +137,8 @@ describeDb('draft → team approve → client approve → published', () => {
         city: 'Austin',
         region: 'TX',
         status: 'ACTIVE',
+        // A done-for-you plan: publishing is a paid feature checked on the server.
+        planId: (await prisma.plan.findUniqueOrThrow({ where: { key: 'growth' } })).id,
         assignedTeamUserId: team.id,
         memberships: { create: { userId: client.id, role: 'OWNER' } },
       },

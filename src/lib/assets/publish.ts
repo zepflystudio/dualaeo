@@ -44,6 +44,12 @@ export async function publishAsset(assetId: string): Promise<PublishResult> {
   });
 
   try {
+    // Server-side plan check: publishing is a paid feature, whatever the UI showed.
+    const { allows, getEntitlements, FeatureNotIncluded } = await import('@/lib/entitlements');
+    const entitlements = await getEntitlements(asset.workspaceId);
+    const allowed = kind === 'GBP' ? ['gbp_posts'] : ['wordpress_publish', 'done_for_you'];
+    if (!allowed.some((key) => allows(entitlements, key))) throw new FeatureNotIncluded(allowed[0]);
+
     const publishedUrl = await transportFor(kind, integration?.status === 'CONNECTED')({
       asset,
       domain: asset.workspace.domain,

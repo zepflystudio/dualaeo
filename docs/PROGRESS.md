@@ -3,25 +3,24 @@
 Brand: RankInAISEO · Domain: rankinaiseo.com
 
 ## Done
-- P0–P9 (V1: scaffold, data+auth, cost meter, scan engine, marketing+free check, payments, client/team panels, super admin, integrations, launch hardening). Deploy fix: HOSTNAME=0.0.0.0, worker bundled to `dist/worker.mjs` (`pnpm build:worker`, esbuild), build needs no DATABASE_URL, `railway.worker.json`.
-- P10 V2 foundation: Market/MarketCity/Industry/Feature/PlanFeature/PlanPrice/WorkspaceOverride/UsageCounter/SiteSetting; migration `20260922090000_v2_foundation` backfills category→Industry, state→region, Plan columns→PlanPrice/PlanFeature before dropping them; 6 plans, 54 prices, 9 markets, 47 industries in `prisma/catalog.ts`; next-intl (en).
+- P0–P9 (V1). Deploy: HOSTNAME=0.0.0.0; `pnpm build:worker` bundles `dist/worker.mjs` + `dist/seed.mjs` (esbuild); image CMD = migrate → seed (prod fills gaps only) → serve; `railway.worker.json`.
+- P10: Market/MarketCity/Industry/Feature/PlanFeature/PlanPrice/WorkspaceOverride/UsageCounter/SiteSetting (backfilling migration); `prisma/catalog.ts` (6 plans, 54 prices, 9 markets, 47 industries); next-intl (en).
+- P11: provider layer (Razorpay default, Stripe optional, mock), NormalizedEvent billing, checkout sessions, invoices, plan change/cancel/refund, payment-link billing, audit credit, delivery monitor, Plans & Features editor, DB pricing.
 
 ## Key files & interfaces
-- `lib/db.ts` lazy prisma · `lib/env.ts` · `lib/crypto.ts` · `lib/settings.ts` (`getSetting(key, fallback)`, `SETTING_KEYS.freeCheckEngines`) · `lib/site-settings.ts` `getSiteSettings/updateSiteSettings/canonicalUrl`.
-- `lib/entitlements.ts`: `getEntitlements` (React-cached) · `can/limit/text/assertCan/usage/consume/release` · pure `allows/limitOf/textOf` · `planGrants/snapshotForPlan` · errors `EntitlementError > FeatureNotIncluded | LimitReached`. Snapshot → plan → free; overrides replace; CANCELLED → free. `consume` is one atomic SQL upsert; period = subscription periodStart or UTC month.
-- `lib/plans.ts` `intervalFor/resolvePlanPrice (USD fallback)/formatMoney/featureLabel/planFeatureLabels`. `lib/markets.ts` `countryFromHeaders/currencyForCountry/resolveCurrency/visitorCurrency`, cookie `currency`, 6 currencies.
-- `lib/business.ts` `BusinessSubject`, `placeLabel` (city if local else country), `locationLine`, `localeOf`, `subjectFromWorkspace/Lead`. `lib/business-options.ts` industry/country pickers. `lib/workspace.ts` `Workspace` type includes `industry`.
-- Scan: `scan/prompts.ts` `templatesFor(industry)` + `renderTemplates(templates, subject)` ({industry} {place} {city} {region} {country}); `scan/run.ts` limits from entitlements, `engineKeysForLimit` (first N enabled), `freeCheckPlan` (free plan + setting engine order).
-- Assets: `generate.ts` `featureForAsset` (PAGE→content_pieces, GBP_POST→gbp_posts local only, else ai_fix_drafts), consume per draft; drafts carry `[Reviewer: …]` placeholders instead of invented facts.
-- Payments (P5, migrated): `gateways.ts` Razorpay default for all currencies, Stripe needs `SiteSetting.flags.stripe`; `checkout.ts` uses PlanPrice; `provision.ts` writes `interval` + `entitlementSnapshot`; `toPaymentProvider('MOCK')='MOCK'`.
-- Jobs: `jobs/` queues, `runtime.ts::startWorker` ← `src/worker.ts`; weekly dispatch filters by `scan_frequency` entitlement.
-- Admin: `lib/admin/metrics.ts` single source for numbers; `/admin/plans` is a read-only matrix until P11's editor.
-- Email `lib/email/*` React Email; security CSP nonce in `middleware.ts` (root layout reads headers → every page is dynamic, build never hits DB).
-- Tests: `tests/helpers/db.ts::describeDb`, `tests/helpers/plans.ts::createTestPlan/testIndustry`; vitest testTimeout 30s, fileParallelism false. E2E `tests/e2e/db.ts` raw pg.
-- Base UI buttons take `render={<Link/>}`. Client components never import modules reaching `lib/db` (type-only imports are fine).
+- `lib/entitlements.ts` `getEntitlements/can/limit/text/assertCan/usage/consume/release`, pure `allows/limitOf/textOf`, `planGrants/snapshotForPlan`; errors `FeatureNotIncluded|LimitReached`. Snapshot → plan → free; overrides replace; CANCELLED → free.
+- `lib/plans.ts` (DB: `resolvePlanPrice`, `planFeatureLabels`) + `lib/plan-format.ts` (client-safe `featureLabel/formatMoney/intervalSuffix`). `lib/pricing.ts` `loadPricing/loadComparison` + cached `getPricing/getComparison` (tag `pricing`). `components/pricing/{plan-cards,pricing-section}.tsx`.
+- `lib/markets.ts` currency detection (`visitorCurrency`, cookie via `/api/currency?c=&next=`). `lib/business.ts` `BusinessSubject/placeLabel/locationLine`. `lib/site-settings.ts`.
+- Payments: `provider.ts` (interface, `NormalizedEvent`, `CheckoutPayload`), adapters `razorpay.ts`/`stripe.ts`/`mock.ts`, `providers.ts` (`adapterFor`, `handleWebhookRequest`: 401 bad sig, WebhookEvent dedupe, `failed:` errors retryable), `events.ts::applyEvent` (the only billing state machine), `checkout.ts` (`beginCheckout` → CheckoutSession + gateway sub/order; mock completes instantly; `confirmCheckout`; `ensureProviderPlan`), `provision.ts` (`provisionPurchase/ensureAccount/recordPayment`), `invoices.ts` (INV-YYYY-YY-NNNN per Apr–Mar FY, PDF), `manage.ts` (`changePlan` up=now/down=cycle_end, `cancelAtPeriodEnd`, `refundPayment`, `applyPlanToSubscribers`, `syncPlanPrices`, `migrateSubscribers`), `lifecycle.ts` (expiry, renewal links, abandoned checkout).
+- Routes: `/checkout/[planSlug]?currency=&interval=`, `/api/checkout/verify`, `/checkout/success?session=` (auto-refresh), `/api/invoices/[id]/pdf`, `/api/webhooks/{razorpay,stripe}`.
+- `lib/delivery/check.ts` pure `assess*` + `runDeliveryCheck` (DeliveryCheck rows, URGENT/HIGH tasks). Jobs: delivery-check, subscription-expiry, payment-links, abandoned-checkout.
+- Admin: `/admin/plans` (matrix editor + preview + scope, prices, sync, migrate, reorder, add plan/feature via `catalog-actions.ts`), `/admin/delivery`, refunds on `/admin/revenue`. `lib/admin/metrics.ts::toUsd` converts MRR via plan price lists.
+- Gates on the server: WP connect/publish, GBP, team seats, monthly/audit PDF, Monday brief, monthly report, competitors, on-demand rescans (`/app/[id]` action).
+- Scan: `scan/prompts.ts` `templatesFor + renderTemplates` ({industry} {place}); `scan/run.ts` `engineKeysForLimit`, `freeCheckPlan`. Assets consume `ai_fix_drafts|content_pieces|gbp_posts`.
+- Tests: `tests/helpers/{db,plans}.ts`, fixtures `tests/fixtures/razorpay.ts`; testTimeout 30s, fileParallelism false. Client components import DB modules type-only.
 
 ## Deviations
-- Prisma 7: URL in `prisma.config.ts` (tolerates missing URL); client in `src/generated/prisma`.
-- `Plan.key` is the spec's `slug`. `Feature.metered` marks per-period LIMIT features. Seed resets catalogue outside production only (`--reset-catalog`, `--demo` for prod).
-- MRR sums subscription amounts without FX conversion (P11 revisits). DataForSEO uses country-level location names.
+- Prisma 7 URL in `prisma.config.ts` (tolerates missing URL). `Plan.key` = spec slug. `Feature.metered` marks per-period limits.
+- Audit credit = automatic partial refund of the audit payment when a done-for-you plan starts within 30 days (Razorpay subscriptions take no negative add-ons).
+- Stripe uses hosted Checkout (redirect); its subscription id arrives by webhook, keyed via `notes.checkoutSessionId`. DataForSEO uses country-level locations.
 - Simulated checkout gated on AI_MOCK. `eslint.ignoreDuringBuilds` (lint is its own gate).

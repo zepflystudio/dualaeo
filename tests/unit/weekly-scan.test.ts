@@ -36,6 +36,7 @@ describeDb('weekly scan in mock mode', () => {
         scan_frequency: 'Weekly',
         ai_fix_drafts: null,
         content_pieces: 1,
+        competitors_tracked: 10,
         gbp_posts: 1,
         locations: 1,
       },

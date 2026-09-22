@@ -34,6 +34,26 @@ export type RevenueSummary = {
   oneTimeThisMonthUsd: number;
 };
 
+/**
+ * Non-USD amounts are converted with the plan's own price list: amount ×
+ * (USD list price ÷ local list price) for the same interval. No FX feed, and
+ * the numbers match what the pricing page promised.
+ */
+export function toUsd(subscription: {
+  amount: unknown;
+  currency: string;
+  interval: string;
+  plan: { prices: { currency: string; interval: string; amount: unknown }[] };
+}): number {
+  const amount = Number(subscription.amount);
+  const currency = subscription.currency.toUpperCase();
+  if (currency === 'USD') return amount;
+  const usd = subscription.plan.prices.find((price) => price.currency === 'USD' && price.interval === subscription.interval);
+  const local = subscription.plan.prices.find((price) => price.currency === currency && price.interval === subscription.interval);
+  if (!usd || !local || Number(local.amount) === 0) return amount;
+  return amount * (Number(usd.amount) / Number(local.amount));
+}
+
 /** MRR is normalised to a month, so yearly plans count as 1/12 each month. */
 export async function getRevenueSummary(now: Date = new Date()): Promise<RevenueSummary> {
   const monthStart = startOfUtcMonth(now);
@@ -41,7 +61,7 @@ export async function getRevenueSummary(now: Date = new Date()): Promise<Revenue
   const [subscriptions, newThisMonth, churnedThisMonth, oneTime] = await Promise.all([
     prisma.subscription.findMany({
       where: { status: { in: ['ACTIVE', 'TRIALING'] } },
-      include: { plan: { select: { name: true } } },
+      include: { plan: { select: { name: true, prices: { where: { active: true } } } } },
     }),
     prisma.subscription.count({ where: { createdAt: { gte: monthStart } } }),
     prisma.subscription.count({
@@ -57,10 +77,7 @@ export async function getRevenueSummary(now: Date = new Date()): Promise<Revenue
   let mrrUsd = 0;
 
   for (const subscription of subscriptions) {
-    const monthly =
-      subscription.interval === 'YEAR'
-        ? Number(subscription.amount) / 12
-        : Number(subscription.amount);
+    const monthly = toUsd(subscription) / (subscription.interval === 'YEAR' ? 12 : 1);
     mrrUsd += monthly;
 
     const entry = byPlan.get(subscription.plan.name) ?? { count: 0, mrrUsd: 0 };

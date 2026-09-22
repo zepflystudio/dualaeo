@@ -20,7 +20,10 @@ export async function sendMonthlyReports(
 
   let emails = 0;
 
+  const { can } = await import('@/lib/entitlements');
   for (const workspace of workspaces) {
+    // Only plans that include the monthly PDF get it.
+    if (!(await can(workspace.id, 'monthly_report_pdf'))) continue;
     const [runs, published] = await Promise.all([
       prisma.scanRun.findMany({
         where: { workspaceId: workspace.id, createdAt: { gte: since }, score: { not: null } },

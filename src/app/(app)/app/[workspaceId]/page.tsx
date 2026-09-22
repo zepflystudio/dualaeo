@@ -6,8 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EngineBar, ScoreDial } from '@/components/marketing/pieces';
 import { ASSET_TYPE_LABEL, getDashboardOverview } from '@/lib/dashboard/queries';
+import { allows, getEntitlements, limitOf, usage } from '@/lib/entitlements';
 import { requireUser } from '@/lib/session';
 import { resolveWorkspaceAccess } from '@/lib/workspace';
+import { requestRescanAction } from './actions';
 import { ScoreTrend } from './score-trend';
 
 export const dynamic = 'force-dynamic';
@@ -15,13 +17,23 @@ export const metadata = { title: 'Dashboard' };
 
 export default async function WorkspaceHomePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ workspaceId: string }>;
+  searchParams: Promise<{ notice?: string }>;
 }) {
   const user = await requireUser();
   const { workspaceId } = await params;
+  const { notice } = await searchParams;
   const { workspace } = await resolveWorkspaceAccess({ id: user.id, role: user.role }, workspaceId);
   const overview = await getDashboardOverview(workspaceId);
+  const entitlements = await getEntitlements(workspaceId);
+  const rescanLimit = limitOf(entitlements, 'on_demand_rescans');
+  const rescansLeft = allows(entitlements, 'on_demand_rescans')
+    ? rescanLimit === null
+      ? null
+      : Math.max(0, rescanLimit - (await usage(workspaceId, 'on_demand_rescans')))
+    : 0;
 
   const deltaIcon =
     overview.delta === null || overview.delta === 0 ? (
@@ -42,13 +54,24 @@ export default async function WorkspaceHomePage({
             : 'Your first scan has not finished yet.'
         }
         actions={
-          overview.awaitingApproval > 0 ? (
-            <Button render={<Link href={`/app/${workspaceId}/approvals`} />} size="sm">
-              {overview.awaitingApproval} waiting for you
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            {rescansLeft === null || rescansLeft > 0 ? (
+              <form action={requestRescanAction}>
+                <input type="hidden" name="workspaceId" value={workspaceId} />
+                <Button type="submit" size="sm" variant="outline">
+                  Rescan now{rescansLeft === null ? '' : ` (${rescansLeft} left)`}
+                </Button>
+              </form>
+            ) : null}
+            {overview.awaitingApproval > 0 ? (
+              <Button render={<Link href={`/app/${workspaceId}/approvals`} />} size="sm">
+                {overview.awaitingApproval} waiting for you
+              </Button>
+            ) : null}
+          </div>
         }
       />
+      {notice ? <p className="mb-6 rounded-lg border p-3 text-sm">{notice}</p> : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>

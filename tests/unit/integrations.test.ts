@@ -139,6 +139,8 @@ describeDb('integration publishing', () => {
         domain: `integrations-${suffix}.test.local`,
         city: 'Austin',
         region: 'TX',
+        isLocalBusiness: true,
+        planId: (await prisma.plan.findUniqueOrThrow({ where: { key: 'growth' } })).id,
       },
     });
     workspaceId = workspace.id;

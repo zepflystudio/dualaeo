@@ -38,6 +38,14 @@ export async function inviteMemberAction(input: unknown): Promise<SettingsResult
     return { ok: false, message: error instanceof Error ? error.message : 'Not allowed.' };
   }
 
+  // Team seats are a plan limit, checked here on the server.
+  const { limit } = await import('@/lib/entitlements');
+  const seats = await limit(parsed.data.workspaceId, 'team_seats');
+  const used = await prisma.membership.count({ where: { workspaceId: parsed.data.workspaceId } });
+  if (seats !== null && used >= seats) {
+    return { ok: false, message: `Your plan includes ${seats} seat${seats === 1 ? '' : 's'}. Upgrade to add more people.` };
+  }
+
   const email = parsed.data.email.toLowerCase().trim();
   const invitee = await prisma.user.upsert({
     where: { email },

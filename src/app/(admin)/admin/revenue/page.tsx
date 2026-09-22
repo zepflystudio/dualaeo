@@ -16,6 +16,7 @@ import { getRevenueSummary } from '@/lib/admin/metrics';
 import { formatUsd, roundUsd } from '@/lib/cost/pricing';
 import { prisma } from '@/lib/db';
 import { requireRole } from '@/lib/session';
+import { refundPaymentAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Revenue' };
@@ -54,8 +55,9 @@ const STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'destructive'> = 
   REFUNDED: 'secondary',
 };
 
-export default async function RevenuePage() {
+export default async function RevenuePage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   await requireRole(['SUPER_ADMIN']);
+  const { notice } = await searchParams;
 
   const [revenue, chart, byGateway, payments, invoices, failedCount, refundedTotal] =
     await Promise.all([
@@ -89,6 +91,7 @@ export default async function RevenuePage() {
           <ExportLink href="/api/admin/export/payments" />
         }
       />
+      {notice ? <p className="mb-6 rounded-lg border p-3 text-sm">{notice}</p> : null}
 
       <StatGrid>
         <StatCard label="MRR" value={formatUsd(revenue.mrrUsd)} hint={`ARR ${formatUsd(revenue.arrUsd)}`} />
@@ -173,6 +176,7 @@ export default async function RevenuePage() {
                 <TableHead>Kind</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Refund</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -191,12 +195,43 @@ export default async function RevenuePage() {
                     <Badge variant={STATUS_VARIANT[payment.status] ?? 'secondary'}>
                       {payment.status.toLowerCase()}
                     </Badge>
+                    {Number(payment.refundedAmount) > 0 && payment.status !== 'REFUNDED' ? (
+                      <span className="text-muted-foreground block text-xs">
+                        {Number(payment.refundedAmount).toFixed(2)} refunded
+                      </span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell>
+                    {payment.status === 'SUCCEEDED' ? (
+                      <form action={refundPaymentAction} className="flex items-center gap-1">
+                        <input type="hidden" name="paymentId" value={payment.id} />
+                        <input
+                          name="amount"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="Full"
+                          aria-label="Refund amount"
+                          className="border-input h-8 w-20 rounded-md border bg-transparent px-2 text-xs"
+                        />
+                        <input
+                          name="reason"
+                          required
+                          placeholder="Reason"
+                          aria-label="Refund reason"
+                          className="border-input h-8 w-28 rounded-md border bg-transparent px-2 text-xs"
+                        />
+                        <button type="submit" className="text-primary text-xs underline">
+                          Refund
+                        </button>
+                      </form>
+                    ) : null}
                   </TableCell>
                 </TableRow>
               ))}
               {payments.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-muted-foreground text-center">
+                  <TableCell colSpan={7} className="text-muted-foreground text-center">
                     No payments recorded.
                   </TableCell>
                 </TableRow>

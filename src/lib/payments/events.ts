@@ -177,6 +177,19 @@ async function renew(
     if (!payment.fresh) return { handled: true, note: `Payment ${event.paymentId} already recorded.` };
   }
 
+  // Payment-link billing has no gateway plan to switch: a scheduled downgrade starts with the new period.
+  let planId = subscription.planId;
+  let scheduled: { planPriceId: string; amount: number } | null = null;
+  if (subscription.billingMode === 'PAYMENT_LINK' && subscription.scheduledPlanId) {
+    const price = await prisma.planPrice.findFirst({
+      where: { planId: subscription.scheduledPlanId, currency: subscription.currency, interval: subscription.interval },
+    });
+    if (price) {
+      planId = subscription.scheduledPlanId;
+      scheduled = { planPriceId: price.id, amount: Number(price.amount) };
+    }
+  }
+
   await prisma.subscription.update({
     where: { id: subscription.id },
     data: {
@@ -184,11 +197,12 @@ async function renew(
       graceUntil: null,
       periodStart,
       periodEnd,
+      ...(scheduled ? { planId, planPriceId: scheduled.planPriceId, amount: scheduled.amount, scheduledPlanId: null } : {}),
       // Renewal is when plan edits reach existing subscribers (unless applied immediately).
-      entitlementSnapshot: await snapshotForPlan(subscription.planId),
+      entitlementSnapshot: await snapshotForPlan(planId),
     },
   });
-  await prisma.workspace.update({ where: { id: subscription.workspaceId }, data: { status: 'ACTIVE' } });
+  await prisma.workspace.update({ where: { id: subscription.workspaceId }, data: { status: 'ACTIVE', planId } });
   return { handled: true, note: `Subscription ${subscription.id} renewed to ${periodEnd.toISOString().slice(0, 10)}.` };
 }
 
