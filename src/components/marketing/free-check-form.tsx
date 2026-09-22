@@ -48,22 +48,54 @@ export async function FreeCheckForm({
     );
   }
 
+  // Step 1 asks for the website and nothing else. Step 2 appears once we have
+  // it, with everything else already filled in from the page you are on.
+  const step = values.website ? 2 : 1;
+
   return (
     <form id="free-check" action={submitFreeCheckForm} className="space-y-4" data-testid="free-check-form">
       <input type="hidden" name="returnTo" value={returnTo} />
+      <input type="hidden" name="step" value={String(step)} />
 
-      {flash ? (
+      {flash?.message ? (
         <p role="alert" className="border-destructive/40 bg-destructive/10 rounded-lg border p-3 text-sm">
           {flash.message}
         </p>
       ) : null}
+
+      {step === 1 ? (
+        <>
+          <div>
+            <Label htmlFor="website" className="mb-2">
+              Your website
+            </Label>
+            <Input
+              id="website"
+              name="website"
+              required
+              inputMode="url"
+              autoComplete="url"
+              defaultValue={values.website}
+              placeholder="yourbusiness.com"
+            />
+          </div>
+          {turnstileSiteKey ? <TurnstileLazy siteKey={turnstileSiteKey} /> : null}
+          <Button type="submit" size="lg" className="w-full">
+            Run my free AI visibility check
+          </Button>
+          <p className="text-muted-foreground text-center text-xs">
+            Free, no email needed to see your score. About a minute.
+          </p>
+        </>
+      ) : (
+        <>
 
       <div className={compact ? 'space-y-4' : 'grid gap-4 sm:grid-cols-2'}>
         <div>
           <Label htmlFor="businessName" className="mb-2">
             Business name
           </Label>
-          <Input id="businessName" name="businessName" required defaultValue={values.businessName} placeholder="Your business" />
+          <Input id="businessName" name="businessName" defaultValue={values.businessName} placeholder="Your business" />
         </div>
         <div>
           <Label htmlFor="website" className="mb-2">
@@ -101,20 +133,18 @@ export async function FreeCheckForm({
           </Label>
           <Input id="city" name="city" defaultValue={values.city} placeholder="Leave empty if you serve the whole country" />
         </div>
-        <div>
-          <Label htmlFor="email" className="mb-2">
-            Work email
-          </Label>
-          <Input id="email" name="email" type="email" required defaultValue={values.email} placeholder="you@yourbusiness.com" />
-        </div>
       </div>
 
-      {turnstileSiteKey ? <TurnstileLazy siteKey={turnstileSiteKey} /> : null}
+          {turnstileSiteKey ? <TurnstileLazy siteKey={turnstileSiteKey} /> : null}
 
-      <Button type="submit" size="lg" className="w-full">
-        Run my free AI visibility check
-      </Button>
-      <p className="text-muted-foreground text-center text-xs">Free. No credit card and no sales call. It takes about a minute.</p>
+          <Button type="submit" size="lg" className="w-full">
+            Run my free AI visibility check
+          </Button>
+          <p className="text-muted-foreground text-center text-xs">
+            Free. No email, no credit card and no sales call. It takes about a minute.
+          </p>
+        </>
+      )}
     </form>
   );
 }

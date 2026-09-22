@@ -28,12 +28,13 @@ const websiteSchema = z
   });
 
 const freeCheckSchema = z.object({
-  businessName: z.string().trim().min(2, 'Enter your business name.').max(120),
+  businessName: z.string().trim().max(120).optional(),
   website: websiteSchema,
   industry: z.string().trim().min(2, 'Pick your industry.').max(80),
   country: z.string().trim().regex(/^[A-Za-z]{2}$/, 'Pick your country.'),
   city: z.string().trim().min(2, 'Enter your city.').max(80).optional(),
-  email: z.email('Enter a valid email address.'),
+  // Results come without an email (spec 12.1); it is asked for at the unlock.
+  email: z.union([z.email('Enter a valid email address.'), z.literal('')]).optional(),
   phone: z.string().trim().max(40).optional(),
   turnstileToken: z.string().optional(),
   utm: z.record(z.string(), z.string()).optional(),
@@ -77,7 +78,7 @@ export async function startFreeCheckAction(input: unknown): Promise<FreeCheckAct
   };
 }
 
-const unlockSchema = z.object({ leadId: z.string().min(1) });
+const unlockSchema = z.object({ leadId: z.string().min(1), email: z.email('Enter a valid email address.').optional() });
 
 /**
  * Email gate: sends the magic link that unlocks the full report. The link goes
@@ -96,8 +97,15 @@ export async function requestUnlockAction(input: unknown): Promise<FreeCheckActi
   });
   if (!throttle.ok) return { ok: false, message: throttle.message };
 
-  const lead = await prisma.lead.findUnique({ where: { id: parsed.data.leadId } });
+  let lead = await prisma.lead.findUnique({ where: { id: parsed.data.leadId } });
   if (!lead) return { ok: false, message: 'We could not find that report.' };
+
+  // The report ran without an email; this is where we ask for it.
+  const given = parsed.data.email?.toLowerCase().trim();
+  if (given && given !== lead.email) {
+    lead = await prisma.lead.update({ where: { id: lead.id }, data: { email: given } });
+  }
+  if (!lead.email) return { ok: false, message: 'Enter the email to send the plan to.' };
 
   const { getAuth } = await import('@/lib/auth');
   const auth = await getAuth();
@@ -209,6 +217,23 @@ export async function submitFreeCheckForm(formData: FormData): Promise<void> {
     // First touch (cookie) wins; this page's own UTM fills any gaps.
     utm: { ...(await utmFromReferer()), ...(await requestAttribution()) },
   };
+
+  // Step 1 only collects the website: remember it and come back with step 2,
+  // which needs no JavaScript to appear.
+  if (String(formData.get('step') ?? '2') === '1') {
+    const store = await cookies();
+    const website = values.website.trim();
+    const looksLikeSite = /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(normalizeDomain(website));
+    store.set(
+      FREE_CHECK_FLASH,
+      JSON.stringify({
+        message: looksLikeSite ? '' : 'That does not look like a website address.',
+        values: { website: looksLikeSite ? website : '' },
+      }),
+      { path: '/', maxAge: 600, httpOnly: true, sameSite: 'lax' },
+    );
+    redirect(`${safeReturn}#free-check`);
+  }
 
   const result = await startFreeCheckAction(values);
   if (result.ok) {

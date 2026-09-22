@@ -4,13 +4,13 @@ import { QUEUES } from '@/jobs/queues';
 import { checkFreeCheckLimits, normalizeDomain, type LimitCode } from './limits';
 
 export type StartFreeCheckInput = {
-  businessName: string;
+  businessName?: string;
   website: string;
   industrySlug: string;
   country: string;
   /** Only kept when the industry is local. */
   city?: string;
-  email: string;
+  email?: string;
   phone?: string;
   ip: string | null;
   utm?: Record<string, string>;
@@ -44,6 +44,8 @@ export async function startFreeCheck(input: StartFreeCheckInput): Promise<StartF
   }
 
   const domain = normalizeDomain(input.website);
+  // Step 1 only asks for the website, so the name falls back to the domain.
+  const businessName = input.businessName?.trim() || domain;
   const industry = await prisma.industry.findFirst({
     where: { slug: input.industrySlug, active: true },
     select: { id: true, isLocal: true },
@@ -53,7 +55,7 @@ export async function startFreeCheck(input: StartFreeCheckInput): Promise<StartF
     country: input.country.toUpperCase(),
     city: industry?.isLocal && input.city ? input.city : null,
   };
-  const email = input.email.toLowerCase().trim();
+  const email = (input.email ?? '').toLowerCase().trim();
 
   const decision = await checkFreeCheckLimits({ email, domain, ip: input.ip });
 
@@ -65,7 +67,7 @@ export async function startFreeCheck(input: StartFreeCheckInput): Promise<StartF
     const lead = await prisma.lead.create({
       data: {
         email,
-        businessName: input.businessName,
+        businessName: businessName,
         domain,
         ...location,
         phone: input.phone ?? null,
@@ -83,7 +85,7 @@ export async function startFreeCheck(input: StartFreeCheckInput): Promise<StartF
   const lead = await prisma.lead.create({
     data: {
       email,
-      businessName: input.businessName,
+      businessName: businessName,
       domain,
       ...location,
       phone: input.phone ?? null,

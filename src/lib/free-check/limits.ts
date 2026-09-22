@@ -71,7 +71,8 @@ export async function checkFreeCheckLimits(input: {
   const email = input.email.toLowerCase().trim();
   const domain = normalizeDomain(input.domain);
 
-  if (isDisposableEmail(email)) {
+  // An anonymous check has no email yet; the domain and IP limits still apply.
+  if (email && isDisposableEmail(email)) {
     return {
       allowed: false,
       code: 'DISPOSABLE_EMAIL',
@@ -94,9 +95,10 @@ export async function checkFreeCheckLimits(input: {
     };
   }
 
-  const emailCount = await prisma.lead.count({
-    where: { email, source: { not: 'waitlist' } },
-  });
+  // Anonymous checks share the empty string, so only count a real address.
+  const emailCount = email
+    ? await prisma.lead.count({ where: { email, source: { not: 'waitlist' } } })
+    : 0;
   if (emailCount >= FREE_CHECK_LIMITS.perEmailLifetime) {
     return {
       allowed: false,
