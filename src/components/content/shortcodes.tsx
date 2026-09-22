@@ -127,17 +127,22 @@ export async function ReportIndex() {
   );
 }
 
+/** At most four cards, all the same height, nothing clipped mid-word. */
 export function Related({ related }: { related: PageSummary[] }) {
   if (related.length < 1) return null;
   return (
     <nav aria-label="Related pages" className="not-prose my-10">
       <h2 className="mb-4 text-xl font-semibold tracking-tight">Related</h2>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {related.map((item) => (
-          <li key={item.path}>
-            <Link href={item.path} className="hover:border-primary block rounded-lg border p-4">
-              <span className="font-medium">{item.title}</span>
-              {item.summary ? <span className="text-muted-foreground mt-1 block text-sm">{item.summary}</span> : null}
+      <ul className="grid items-stretch gap-3 sm:grid-cols-2">
+        {related.slice(0, 4).map((item) => (
+          <li key={item.path} className="flex">
+            <Link href={item.path} className="hover:border-primary flex w-full flex-col rounded-lg border p-4">
+              <span className="font-medium wrap-break-word hyphens-none">{item.title}</span>
+              {item.summary ? (
+                <span className="text-muted-foreground mt-1 block text-sm wrap-break-word hyphens-none">
+                  {item.summary}
+                </span>
+              ) : null}
             </Link>
           </li>
         ))}
@@ -174,9 +179,11 @@ export async function ShortcodeView({ code, context }: { code: Shortcode; contex
     case 'checker':
       return <Checker page={context.page} />;
     case 'pricing-table':
+      // The pricing page itself gets the currency and billing switchers; other
+      // pages show a teaser in the visitor's detected currency.
       return (
         <div className="not-prose my-10">
-          <PricingSection path={context.page.path} showControls={false} />
+          <PricingSection path={context.page.path} showControls={context.page.path === '/pricing'} />
         </div>
       );
     case 'faq':

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { SUPPORTED_CURRENCIES, toCurrency, visitorCurrency, type Currency } from '@/lib/markets';
 import { getPricing } from '@/lib/pricing';
 import { getSiteSettings } from '@/lib/site-settings';
-import { PlanCards } from './plan-cards';
+import { AuditCard, PlanCards } from './plan-cards';
 
 /**
  * Plan cards in the visitor's currency, with a currency switcher and a
@@ -30,10 +30,16 @@ export async function PricingSection({
   ]);
   const hasAnnual = plans.some((plan) => plan.annualEnabled);
 
+  // Two tracks plus the one-time audit, all still ordered by the database.
+  const audit = plans.find((plan) => plan.group === 'AUDIT') ?? null;
+  const diy = plans.filter((plan) => plan.group === 'DIY');
+  const doneForYou = plans.filter((plan) => plan.group === 'DONE_FOR_YOU');
+  const other = plans.filter((plan) => !['AUDIT', 'DIY', 'DONE_FOR_YOU'].includes(plan.group));
+
   const intervalHref = (value: 'MONTH' | 'YEAR') => `${path}?interval=${value}${requested ? `&currency=${currency}` : ''}`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {showControls ? (
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           {hasAnnual ? (
@@ -67,7 +73,37 @@ export async function PricingSection({
           </nav>
         </div>
       ) : null}
-      <PlanCards plans={plans} bookingUrl={settings?.bookingUrl || null} leadId={leadId} />
+      {audit ? (
+        <AuditCard plan={audit} currency={currency} interval={interval} leadId={leadId} />
+      ) : null}
+
+      {diy.length > 0 ? (
+        <section aria-labelledby="track-diy">
+          <h2 id="track-diy" className="mb-1 text-xl font-semibold tracking-tight">
+            Do it yourself
+          </h2>
+          <p className="text-muted-foreground mb-4 text-sm">
+            You get the scores, the questions and the fix list. Your team does the work.
+          </p>
+          <PlanCards plans={diy} bookingUrl={settings?.bookingUrl || null} leadId={leadId} />
+        </section>
+      ) : null}
+
+      {doneForYou.length > 0 ? (
+        <section aria-labelledby="track-dfy">
+          <h2 id="track-dfy" className="mb-1 text-xl font-semibold tracking-tight">
+            We do it for you
+          </h2>
+          <p className="text-muted-foreground mb-4 text-sm">
+            We write the fixes, you approve them, and we publish what you approve.
+          </p>
+          <PlanCards plans={doneForYou} bookingUrl={settings?.bookingUrl || null} leadId={leadId} />
+        </section>
+      ) : null}
+
+      {other.length > 0 ? (
+        <PlanCards plans={other} bookingUrl={settings?.bookingUrl || null} leadId={leadId} />
+      ) : null}
     </div>
   );
 }

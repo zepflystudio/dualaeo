@@ -60,16 +60,9 @@ export default async function PricingPage({
   const page = await getVisiblePage('/pricing');
   if (page) {
     return (
-      <PageView
-        page={page}
-        hideChecker
-        afterLead={
-          <div className="space-y-10">
-            <PricingSection path="/pricing" currency={currency} interval={interval} leadId={lead} />
-            <ComparisonTable comparison={comparison} />
-          </div>
-        }
-      />
+      // The body already places the plan cards with [[pricing-table]], so the
+      // route only adds the one comparison table, after the body.
+      <PageView page={page} hideChecker afterBody={<ComparisonTable comparison={comparison} />} />
     );
   }
 

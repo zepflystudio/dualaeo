@@ -137,12 +137,15 @@ export async function PageView({
   page,
   params = {},
   afterLead,
+  afterBody,
   hideChecker = false,
 }: {
   page: LoadedPage;
   params?: ToolParams;
   /** What a functional route puts right under the lead (pricing table, the full checker, a form). */
   afterLead?: React.ReactNode;
+  /** What a functional route puts after the body, before related links (a comparison table). */
+  afterBody?: React.ReactNode;
   hideChecker?: boolean;
 }) {
   const site = await siteInfo();
@@ -234,10 +237,13 @@ export async function PageView({
               <FaqList items={faq} />
             </section>
           ) : null}
+          {afterBody ? <div className="not-prose my-10">{afterBody}</div> : null}
           {!used.has('related') ? <Related related={related} /> : null}
         </div>
 
-        {page.type !== 'LEGAL' ? (
+        {/* Exactly one closing CTA. Pages that already end on a checker form do
+            not get a second block saying the same thing. */}
+        {page.type !== 'LEGAL' && !used.has('cta') ? (
           <div className="mt-12">
             <CtaBanner title="See what AI assistants say about you" body="Three real buyer questions, three AI engines, one honest score. Free, no sales call." />
           </div>

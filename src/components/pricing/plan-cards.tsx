@@ -38,9 +38,11 @@ export function PlanCards({
   /** Override the checkout link (the billing page switches plans instead). */
   hrefFor?: (plan: PricingCard) => string | null;
 }) {
-  const columns = plans.length >= 5 ? 'lg:grid-cols-5' : plans.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3';
+  // Never more than three across: four or five columns force a horizontal
+  // scroll on a laptop and squeeze the copy.
+  const columns = plans.length === 1 ? 'lg:grid-cols-1' : plans.length === 2 ? 'lg:grid-cols-2' : 'lg:grid-cols-3';
   return (
-    <div className={`grid gap-6 sm:grid-cols-2 ${columns}`}>
+    <div className={`grid items-stretch gap-6 sm:grid-cols-2 ${columns}`}>
       {plans.map((plan) => {
         const params = new URLSearchParams();
         if (plan.price) {
@@ -52,7 +54,11 @@ export function PlanCards({
         const featured = Boolean(plan.badge);
 
         return (
-          <Card key={plan.key} id={plan.key} className={featured ? 'border-primary shadow-lg' : undefined}>
+          <Card
+            key={plan.key}
+            id={plan.key}
+            className={`flex h-full flex-col${featured ? ' border-primary shadow-lg order-first sm:order-none' : ''}`}
+          >
             <CardHeader>
               {plan.badge ? <Badge className="mb-2 w-fit">{plan.badge}</Badge> : null}
               <CardTitle>{plan.name}</CardTitle>
@@ -73,7 +79,7 @@ export function PlanCards({
               )}
               <CardDescription className="mt-2">{plan.tagline || plan.description}</CardDescription>
             </CardHeader>
-            <CardContent className="flex h-full flex-col justify-between gap-6">
+            <CardContent className="flex flex-1 flex-col justify-between gap-6">
               <ul className="space-y-2">
                 {plan.features.slice(0, maxFeatures).map((feature) => (
                   <li key={feature.label} className="flex gap-2 text-sm">
@@ -99,5 +105,64 @@ export function PlanCards({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * The one-time audit sits above both tracks as a single wide card: it is the
+ * lowest-risk way in, and it is credited against a done-for-you plan.
+ */
+export function AuditCard({
+  plan,
+  currency,
+  interval,
+  leadId,
+}: {
+  plan: PricingCard;
+  currency: string;
+  interval: string;
+  leadId?: string | null;
+}) {
+  const params = new URLSearchParams();
+  if (plan.price) {
+    params.set('currency', plan.price.currency);
+    params.set('interval', plan.price.interval);
+  } else {
+    params.set('currency', currency);
+    params.set('interval', interval);
+  }
+  if (leadId) params.set('lead', leadId);
+
+  return (
+    <Card id={plan.key} className="border-primary/40">
+      <CardHeader>
+        <Badge className="mb-2 w-fit">Start here</Badge>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <CardTitle className="text-2xl">{plan.name}</CardTitle>
+          {plan.price ? (
+            <p>
+              <span className="text-3xl font-semibold tracking-tight">
+                {money(plan.price.amount, plan.price.currency)}
+              </span>
+              <span className="text-muted-foreground text-sm"> one-time</span>
+            </p>
+          ) : null}
+        </div>
+        <CardDescription className="mt-2">{plan.tagline || plan.description}</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {plan.features.slice(0, 6).map((feature) => (
+            <li key={feature.label} className="flex gap-2 text-sm">
+              <Check className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
+              <span className={feature.highlight ? 'font-medium' : undefined}>{feature.label}</span>
+            </li>
+          ))}
+        </ul>
+        <Button render={<Link href={`/checkout/${plan.key}?${params.toString()}`} />} size="lg">
+          {plan.ctaLabel}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
