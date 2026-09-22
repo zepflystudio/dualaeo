@@ -2,46 +2,49 @@
 
 # ── deps ──────────────────────────────────────────────────────────────────
 FROM node:22-alpine AS deps
-RUN apk add --no-cache libc6-compat
+RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
 
 RUN corepack enable && corepack prepare pnpm@11 --activate
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+# The postinstall runs `prisma generate`, so the schema must already be here.
+# prisma.config.ts tolerates a missing DATABASE_URL: codegen never connects.
 COPY prisma ./prisma
 COPY prisma.config.ts ./
-# The postinstall runs `prisma generate`, so the schema must already be here.
-# That config reads DATABASE_URL through Prisma's env(), which throws when it is
-# unset - and .dockerignore keeps .env out of the image, correctly. Codegen never
-# connects to anything, so a placeholder is enough; the real URL arrives at run time.
-ENV DATABASE_URL="postgresql://build:build@localhost:5432/build"
 RUN pnpm install --frozen-lockfile
 
 # ── build ─────────────────────────────────────────────────────────────────
 FROM node:22-alpine AS builder
+RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@11 --activate
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Next only needs these at build time to satisfy module-scope reads; the real
-# values come from the environment at run time.
+# No DATABASE_URL, AUTH_SECRET or ENCRYPTION_KEY here: nothing reads them at
+# build time (the Prisma client is lazy, env reads happen at the point of use).
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_OUTPUT=standalone
-ENV DATABASE_URL="postgresql://build:build@localhost:5432/build"
-ENV AUTH_SECRET="build-time-placeholder-not-used-at-runtime"
-ENV ENCRYPTION_KEY="YnVpbGQtdGltZS1wbGFjZWhvbGRlci0zMmJ5dGVzIQ=="
 
-RUN pnpm exec prisma generate && pnpm build
+# Web app, compiled worker (dist/worker.mjs) and the WordPress plugin zip.
+RUN pnpm exec prisma generate \
+ && pnpm build \
+ && pnpm build:worker \
+ && pnpm plugin:build
 
 # ── runtime ───────────────────────────────────────────────────────────────
 FROM node:22-alpine AS runner
 WORKDIR /app
-RUN apk add --no-cache libc6-compat
+RUN apk add --no-cache libc6-compat openssl
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+# Docker sets HOSTNAME to the container id; Next would bind to that interface
+# only and Railway's proxy could not reach it. Listen on every interface.
+ENV HOSTNAME=0.0.0.0
+# Railway injects PORT at run time; server.js reads process.env.PORT.
 ENV PORT=3000
 
 RUN addgroup --system --gid 1001 nodejs \
@@ -57,18 +60,19 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
-# The worker and migrations run from the same image.
+# The worker (plain JS, no tsx) and migrations run from the same image. npm
+# packages stay external to the worker bundle, so it resolves them from here.
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
-COPY --from=builder --chown=nextjs:nodejs /app/src ./src
+COPY --from=builder --chown=nextjs:nodejs /app/dist ./dist
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
-COPY --from=builder --chown=nextjs:nodejs /app/tsconfig.json ./tsconfig.json
+COPY --from=builder --chown=nextjs:nodejs /app/wordpress-plugin/dist ./wordpress-plugin/dist
 
 USER nextjs
 EXPOSE 3000
 
-# The image migrates and then serves, so the web service needs no start command
-# at all. The worker overrides this with `node_modules/.bin/tsx src/worker.ts`.
-# exec keeps node as the signal-receiving process so Railway can stop it cleanly.
+# Web: migrate, then serve. Worker: override the start command with
+# `node dist/worker.mjs`. exec keeps node as PID 1's child that receives
+# SIGTERM, so Railway can stop either process cleanly.
 CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node server.js"]

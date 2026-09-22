@@ -19,6 +19,7 @@ const eslintConfig = [
       'playwright-report/**',
       'next-env.d.ts',
       'src/generated/**',
+      'dist/**',
       'prisma/migrations/**',
       'wordpress-plugin/**',
     ],

@@ -62,3 +62,6 @@ docs/KEEP_SAFE.txt
 
 # built wordpress plugin zips
 /wordpress-plugin/dist/
+
+# compiled worker
+/dist

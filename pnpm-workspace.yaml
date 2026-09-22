@@ -10,3 +10,5 @@ allowBuilds:
   sharp: true
   '@sentry/cli': true
   core-js: false
+  '@parcel/watcher': false
+  '@swc/core': false
