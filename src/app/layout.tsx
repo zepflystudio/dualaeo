@@ -8,14 +8,20 @@ import './globals.css';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
 
-export const metadata: Metadata = {
-  title: {
-    default: 'AEO Platform — get recommended by ChatGPT, Gemini and Perplexity',
-    template: '%s · AEO Platform',
-  },
-  description:
-    'See whether AI assistants recommend your home-service business, who wins instead, and exactly what to fix.',
-};
+/** Brand and domain come from SiteSetting, so a rename needs no deploy. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { siteInfo } = await import('@/lib/seo/site');
+  const site = await siteInfo();
+  return {
+    metadataBase: new URL(site.origin),
+    title: {
+      default: `${site.brandName}: see if AI assistants recommend your business`,
+      template: `%s | ${site.brandName}`,
+    },
+    description:
+      'Check whether ChatGPT, Perplexity, Gemini and Google AI Overviews recommend your business, who they name instead, and what to fix.',
+  };
+}
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // The nonce middleware generated for this request, so Next's own scripts

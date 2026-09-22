@@ -6,12 +6,16 @@ import { Section, SectionHeading } from '@/components/marketing/site-chrome';
 import { BRAND, HOW_IT_WORKS } from '@/content/marketing';
 import { turnstileSiteKey } from '@/lib/turnstile';
 import { PricingSection } from '@/components/pricing/pricing-section';
+import { PageView } from '@/components/content/page-view';
+import { cmsMetadata, getVisiblePage } from '@/lib/content/core';
 
-export const metadata = {
-  title: 'Get recommended by ChatGPT, Gemini and Perplexity',
-  description:
-    'See whether AI assistants recommend your home-service business, who wins instead, and exactly what to fix. Free check, no credit card.',
-};
+export async function generateMetadata() {
+  return cmsMetadata('/', {
+    title: 'Get recommended by ChatGPT, Perplexity and Google',
+    description:
+      'See whether AI assistants recommend your business, who they name instead, and what to fix. Free check, no credit card, about a minute.',
+  });
+}
 
 const PROOF = [
   {
@@ -29,6 +33,8 @@ const PROOF = [
 ];
 
 export default async function HomePage() {
+  const page = await getVisiblePage('/');
+  if (page) return <PageView page={page} />;
   const siteKey = await turnstileSiteKey();
 
   return (

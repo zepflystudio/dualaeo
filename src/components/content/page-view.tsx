@@ -1,0 +1,249 @@
+import Link from 'next/link';
+import { Section } from '@/components/marketing/site-chrome';
+import { CtaBanner } from '@/components/marketing/pieces';
+import { ToolWidget, type ToolParams } from '@/components/tools/tool-widget';
+import { countryName } from '@/lib/business';
+import { prisma } from '@/lib/db';
+import { toSegments, variablesOf, type Shortcode } from '@/lib/content/markdown';
+import { faqOf, listPublished, relatedPages, type LoadedPage, type PageSummary } from '@/lib/content/pages';
+import {
+  article,
+  breadcrumbs,
+  dataset,
+  product,
+  serializeJsonLd,
+  service,
+  softwareApplication,
+  type Crumb,
+  type JsonLd,
+  type SiteInfo,
+} from '@/lib/seo/jsonld';
+import { siteInfo } from '@/lib/seo/site';
+import { TOOLS } from '@/lib/tools/registry';
+import type { ContentType } from '@/generated/prisma/enums';
+import { Checker, DataBlock, Related, ShortcodeView } from './shortcodes';
+import { FaqList } from '@/components/marketing/pieces';
+
+/** Section hubs, for breadcrumbs and hub child lists. */
+export const HUBS: Record<string, { name: string; types: ContentType[] }> = {
+  '/guides': { name: 'Guides', types: ['GUIDE'] },
+  '/tools': { name: 'Free tools', types: ['TOOL'] },
+  '/ai-seo-for': { name: 'By industry', types: ['INDUSTRY'] },
+  '/ai-seo': { name: 'By location', types: ['COUNTRY', 'CITY'] },
+  '/alternatives': { name: 'Alternatives', types: ['ALTERNATIVE'] },
+  '/blog': { name: 'Blog', types: ['BLOG'] },
+  '/services': { name: 'Services', types: ['SERVICE'] },
+  '/reports': { name: 'Reports', types: ['REPORT'] },
+};
+
+const humanize = (segment: string) => segment.replace(/-/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+
+/** Home › hub › (country) › page, from the path. */
+export async function crumbsFor(page: { path: string; title: string }): Promise<Crumb[]> {
+  const segments = page.path.split('/').filter(Boolean);
+  const crumbs: Crumb[] = [{ name: 'Home', path: '/' }];
+  let current = '';
+  for (const [index, segment] of segments.entries()) {
+    current += `/${segment}`;
+    if (index === segments.length - 1) {
+      crumbs.push({ name: page.title, path: current });
+    } else {
+      const known = HUBS[current]?.name;
+      const row = known ? null : await prisma.contentPage.findUnique({ where: { path: current }, select: { title: true } });
+      crumbs.push({ name: known ?? row?.title ?? humanize(segment), path: current });
+    }
+  }
+  return page.path === '/' ? [crumbs[0]] : crumbs;
+}
+
+async function schemaFor(site: SiteInfo, page: LoadedPage, crumbs: Crumb[]): Promise<JsonLd[]> {
+  const out: JsonLd[] = [breadcrumbs(site, crumbs)];
+  const description = page.metaDescription || page.summary;
+  const place = page.city ?? (page.marketCode ? countryName(page.marketCode).replace(/^the /, '') : null);
+
+  if (page.type === 'HOME' || page.type === 'TOOL' || page.path === '/pricing') {
+    const plans = await prisma.plan.findMany({
+      where: { active: true, isPublic: true, kind: { not: 'FREE' } },
+      orderBy: { sortOrder: 'asc' },
+      include: { prices: { where: { currency: 'USD', active: true } } },
+    });
+    const offers = plans.flatMap((plan) => {
+      const price = plan.prices.find((row) => row.interval === (plan.kind === 'ONE_TIME' ? 'ONCE' : 'MONTH'));
+      return price ? [{ name: plan.name, price: Number(price.amount), currency: 'USD', url: `/checkout/${plan.key}` }] : [];
+    });
+    if (page.path === '/pricing') {
+      out.push(product(site, { name: `${site.brandName} plans`, description, path: page.path, offers }));
+    } else if (page.type === 'TOOL') {
+      const tool = TOOLS.find((entry) => entry.path === page.path);
+      out.push(softwareApplication(site, { name: tool?.name ?? page.title, description, path: page.path, offers: [{ name: 'Free', price: 0, currency: 'USD', url: page.path }] }));
+    } else {
+      out.push(softwareApplication(site, { name: site.brandName, description, path: '/', offers: [{ name: 'Free AI visibility check', price: 0, currency: 'USD', url: '/ai-visibility-checker' }, ...offers] }));
+    }
+  }
+  if (page.type === 'SERVICE' || page.type === 'INDUSTRY' || page.type === 'CITY' || page.type === 'INDUSTRY_CITY' || page.type === 'COUNTRY') {
+    out.push(
+      service(site, {
+        name: page.h1 || page.title,
+        description,
+        path: page.path,
+        serviceType: page.primaryKeyword || 'AI search visibility',
+        areaServed: place ? [place] : ['United States', 'United Kingdom', 'Canada', 'Australia'],
+      }),
+    );
+  }
+  if (page.type === 'GUIDE' || page.type === 'BLOG') {
+    out.push(
+      article(site, {
+        headline: page.h1 || page.title,
+        description,
+        path: page.path,
+        datePublished: page.publishedAt,
+        dateModified: page.updatedAt,
+        author: page.author ? { name: page.author.name, path: page.author.authorSlug ? `/authors/${page.author.authorSlug}` : null } : null,
+      }),
+    );
+  }
+  if (page.type === 'REPORT') {
+    out.push(dataset(site, { name: page.h1 || page.title, description, path: page.path, dateModified: page.updatedAt }));
+  }
+  return out;
+}
+
+const DATA_TYPES: ContentType[] = ['CITY', 'INDUSTRY_CITY', 'INDUSTRY', 'COUNTRY'];
+const NO_PRICING: ContentType[] = ['LEGAL', 'HUB', 'REPORT', 'CORE'];
+
+function HubChildren({ items }: { items: PageSummary[] }) {
+  if (items.length === 0) return null;
+  return (
+    <ul className="not-prose my-8 grid gap-3 sm:grid-cols-2">
+      {items.map((item) => (
+        <li key={item.path}>
+          <Link href={item.path} className="hover:border-primary block h-full rounded-lg border p-4">
+            <span className="font-medium">{item.title}</span>
+            {item.summary ? <span className="text-muted-foreground mt-1 block text-sm">{item.summary}</span> : null}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The public page template (spec 11.5): breadcrumb, H1 and answer-first lead,
+ * the inline checker, body, data block, pricing teaser, FAQ, related links and
+ * a second CTA. Anything the body already placed with a shortcode is not repeated.
+ */
+export async function PageView({
+  page,
+  params = {},
+  afterLead,
+  hideChecker = false,
+}: {
+  page: LoadedPage;
+  params?: ToolParams;
+  /** What a functional route puts right under the lead (pricing table, the full checker, a form). */
+  afterLead?: React.ReactNode;
+  hideChecker?: boolean;
+}) {
+  const site = await siteInfo();
+  const crumbs = await crumbsFor(page);
+  const faq = faqOf(page.faq);
+  const [related, hubChildren, schema] = await Promise.all([
+    relatedPages(page),
+    page.type === 'HUB' && HUBS[page.path] ? listPublished(HUBS[page.path].types) : Promise.resolve([]),
+    schemaFor(site, page, crumbs),
+  ]);
+  const segments = toSegments(page.bodyMd, variablesOf(site));
+  const used = new Set(segments.flatMap((segment) => (segment.kind === 'shortcode' ? [segment.code.name] : [])));
+  const context = { page, faq, related, params };
+  const isArticle = page.type === 'GUIDE' || page.type === 'BLOG';
+  const toolKey = TOOLS.find((entry) => entry.path === page.path)?.key ?? null;
+  const [lead, ...rest] = segments;
+
+  const renderSegment = (segment: (typeof segments)[number], index: number) =>
+    segment.kind === 'html' ? (
+      <div key={index} dangerouslySetInnerHTML={{ __html: segment.html }} />
+    ) : (
+      <ShortcodeView key={index} code={segment.code as Shortcode} context={context} />
+    );
+
+  return (
+    <Section>
+      <article className="mx-auto max-w-3xl">
+        {crumbs.length > 1 ? (
+          <nav aria-label="Breadcrumb" className="text-muted-foreground mb-6 text-sm">
+            <ol className="flex flex-wrap gap-1">
+              {crumbs.map((crumb, index) => (
+                <li key={crumb.path} className="flex items-center gap-1">
+                  {index > 0 ? <span aria-hidden>›</span> : null}
+                  {index === crumbs.length - 1 ? (
+                    <span aria-current="page">{crumb.name}</span>
+                  ) : (
+                    <Link href={crumb.path} className="hover:underline">
+                      {crumb.name}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </nav>
+        ) : null}
+
+        <h1 className="balance text-3xl font-semibold tracking-tight sm:text-4xl">{page.h1 || page.title}</h1>
+        {isArticle ? (
+          <p className="text-muted-foreground mt-3 text-sm">
+            {page.author ? (
+              <>
+                By{' '}
+                {page.author.authorSlug ? (
+                  <Link href={`/authors/${page.author.authorSlug}`} className="underline">
+                    {page.author.name}
+                  </Link>
+                ) : (
+                  page.author.name
+                )}
+                {' · '}
+              </>
+            ) : null}
+            Updated <time dateTime={page.updatedAt.toISOString()}>{page.updatedAt.toISOString().slice(0, 10)}</time>
+          </p>
+        ) : null}
+
+        <div className="prose prose-neutral dark:prose-invert mt-6 max-w-none">
+          {lead ? renderSegment(lead, 0) : null}
+          {page.type === 'TOOL' && toolKey && !used.has('tool') ? (
+            <div className="not-prose my-8">
+              <ToolWidget tool={toolKey} params={params} />
+            </div>
+          ) : null}
+          {afterLead ? <div className="not-prose my-8">{afterLead}</div> : null}
+          {!hideChecker && !used.has('checker') && page.type !== 'LEGAL' && page.type !== 'HUB' && page.type !== 'TOOL' ? (
+            <Checker page={page} />
+          ) : null}
+          {rest.map((segment, index) => renderSegment(segment, index + 1))}
+          <HubChildren items={hubChildren} />
+          {DATA_TYPES.includes(page.type) && !used.has('city-stats') && !used.has('industry-stats') ? <DataBlock page={page} /> : null}
+          {!NO_PRICING.includes(page.type) && !used.has('pricing-table') ? (
+            <ShortcodeView code={{ name: 'pricing-table' }} context={context} />
+          ) : null}
+          {faq.length && !used.has('faq') ? (
+            <section className="not-prose my-10" aria-labelledby="faq">
+              <h2 id="faq" className="mb-4 text-2xl font-semibold tracking-tight">
+                Questions people ask
+              </h2>
+              <FaqList items={faq} />
+            </section>
+          ) : null}
+          {!used.has('related') ? <Related related={related} /> : null}
+        </div>
+
+        {page.type !== 'LEGAL' ? (
+          <div className="mt-12">
+            <CtaBanner title="See what AI assistants say about you" body="Three real buyer questions, three AI engines, one honest score. Free, no sales call." />
+          </div>
+        ) : null}
+      </article>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />
+    </Section>
+  );
+}

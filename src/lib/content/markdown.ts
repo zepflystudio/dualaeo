@@ -98,9 +98,24 @@ marked.use({
   },
 });
 
-/** `{{brand}}` → the brand name from SiteSetting. */
-export function applyVariables(markdown: string, variables: { brand: string }): string {
-  return markdown.replace(/\{\{\s*brand\s*\}\}/g, variables.brand);
+/** Values content may reference as `{{name}}`, all from SiteSetting. */
+export type ContentVariables = { brand: string; legalName?: string; address?: string; supportEmail?: string; domain?: string; booking?: string };
+
+export function variablesOf(site: { brandName: string; legalEntity: string; address: string; supportEmail: string; origin: string; bookingUrl?: string }): ContentVariables {
+  return {
+    brand: site.brandName,
+    // Until the admin fills these in, pages fall back to wording that stays true.
+    legalName: site.legalEntity || site.brandName,
+    address: site.address || 'the registered address shown on our invoices',
+    supportEmail: site.supportEmail,
+    domain: site.origin.replace(/^https?:\/\//, ''),
+    booking: site.bookingUrl ? `[book a call](${site.bookingUrl})` : `email ${site.supportEmail} and we'll send you times`,
+  };
+}
+
+/** `{{brand}}`, `{{legalName}}`, `{{address}}`, `{{supportEmail}}`, `{{domain}}`; unknown names stay as written. */
+export function applyVariables(markdown: string, variables: ContentVariables): string {
+  return markdown.replace(/\{\{\s*(brand|legalName|address|supportEmail|domain|booking)\s*\}\}/g, (match, name: keyof ContentVariables) => variables[name] ?? match);
 }
 
 export function renderMarkdown(markdown: string): string {
@@ -108,7 +123,7 @@ export function renderMarkdown(markdown: string): string {
 }
 
 /** Splits a body into HTML and shortcode segments, in order. Unknown shortcodes are dropped. */
-export function toSegments(markdown: string, variables: { brand: string }): Segment[] {
+export function toSegments(markdown: string, variables: ContentVariables): Segment[] {
   const segments: Segment[] = [];
   let buffer: string[] = [];
   const flush = () => {
@@ -118,9 +133,11 @@ export function toSegments(markdown: string, variables: { brand: string }): Segm
   };
   for (const line of applyVariables(markdown, variables).split(/\r?\n/)) {
     if (SHORTCODE_LINE.test(line)) {
-      flush();
       const code = parseShortcode(line);
-      if (code) segments.push({ kind: 'shortcode', code });
+      if (code) {
+        flush();
+        segments.push({ kind: 'shortcode', code });
+      }
     } else {
       buffer.push(line);
     }
@@ -130,7 +147,7 @@ export function toSegments(markdown: string, variables: { brand: string }): Segm
 }
 
 /** Plain text for llms-full.txt, word counts and summaries (shortcodes removed). */
-export function toPlainMarkdown(markdown: string, variables: { brand: string }): string {
+export function toPlainMarkdown(markdown: string, variables: ContentVariables): string {
   return applyVariables(markdown, variables)
     .split(/\r?\n/)
     .filter((line) => !SHORTCODE_LINE.test(line))

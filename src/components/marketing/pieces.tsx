@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { BRAND, FAQS, SAMPLE_REPORT } from '@/content/marketing';
+import { faqPage, serializeJsonLd } from '@/lib/seo/jsonld';
 
 /** Big number with a 0–100 arc. Server-rendered SVG, no client JS. */
 export function ScoreDial({
@@ -140,17 +141,7 @@ export function FaqList({ items = FAQS }: { items?: { q: string; a: string }[] }
       </div>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'FAQPage',
-            mainEntity: items.map((item) => ({
-              '@type': 'Question',
-              name: item.q,
-              acceptedAnswer: { '@type': 'Answer', text: item.a },
-            })),
-          }),
-        }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd([faqPage(items)]) }}
       />
     </>
   );

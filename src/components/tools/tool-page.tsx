@@ -3,12 +3,25 @@ import { Section } from '@/components/marketing/site-chrome';
 import { getSiteSettings, canonicalUrl } from '@/lib/site-settings';
 import { toolByKey, type ToolKey } from '@/lib/tools/registry';
 import { ToolWidget, type ToolParams } from './tool-widget';
+import { PageView } from '@/components/content/page-view';
+import { getVisiblePage } from '@/lib/content/pages';
+import { buildMetadata } from '@/lib/seo/site';
 
 /** Result URLs (with a query) are for the visitor, not for search engines. */
 export async function toolMetadata(key: ToolKey, params: ToolParams): Promise<Metadata> {
   const tool = toolByKey(key)!;
   const settings = await getSiteSettings().catch(() => null);
   const hasQuery = Object.keys(params).some((name) => name !== 'emailed' && params[name]);
+  const page = await getVisiblePage(tool.path);
+  if (page) {
+    return buildMetadata({
+      path: tool.path,
+      title: page.metaTitle || page.title,
+      description: page.metaDescription || tool.summary,
+      label: 'Free tool',
+      indexable: !hasQuery && page.indexable && page.status === 'PUBLISHED',
+    });
+  }
   return {
     title: `Free ${tool.name}`,
     description: tool.summary,
@@ -23,6 +36,9 @@ export async function toolMetadata(key: ToolKey, params: ToolParams): Promise<Me
  */
 export async function ToolPage({ tool: key, params, children }: { tool: ToolKey; params: ToolParams; children?: React.ReactNode }) {
   const tool = toolByKey(key)!;
+  // Once the written page exists, the CMS template renders it (the widget sits after the lead).
+  const page = await getVisiblePage(tool.path);
+  if (page) return <PageView page={page} params={params} />;
   const settings = await getSiteSettings().catch(() => null);
   const schema = {
     '@context': 'https://schema.org',

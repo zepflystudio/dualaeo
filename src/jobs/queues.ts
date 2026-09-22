@@ -17,6 +17,10 @@ export const QUEUES = {
   paymentLinks: 'payment-links',
   abandonedCheckout: 'abandoned-checkout',
   freeCheckWaitlist: 'free-check-waitlist',
+  indexNowPing: 'indexnow-ping',
+  seedScan: 'seed-scan',
+  seoDataGate: 'seo-data-gate',
+  contentPublish: 'content-publish',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -39,6 +43,10 @@ export type JobPayloads = {
   'payment-links': Record<string, never>;
   'abandoned-checkout': Record<string, never>;
   'free-check-waitlist': Record<string, never>;
+  'indexnow-ping': { urls: string[] };
+  'seed-scan': { industryId: string; marketCode: string; city: string | null };
+  'seo-data-gate': Record<string, never>;
+  'content-publish': Record<string, never>;
 };
 
 /** Cron schedules, all UTC. Weekly scans fan out from a single dispatcher. */
@@ -53,6 +61,9 @@ export const SCHEDULES: { queue: QueueName; cron: string }[] = [
   { queue: QUEUES.paymentLinks, cron: '0 9 * * *' },
   { queue: QUEUES.abandonedCheckout, cron: '40 * * * *' },
   { queue: QUEUES.freeCheckWaitlist, cron: '10 0 * * *' },
+  { queue: QUEUES.seoDataGate, cron: '30 4 * * *' },
+  // Scheduled CMS pages go live on the hour they are due.
+  { queue: QUEUES.contentPublish, cron: '2 * * * *' },
 ];
 
 export const QUEUE_OPTIONS: Partial<

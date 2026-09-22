@@ -2,13 +2,20 @@ import Link from 'next/link';
 import { Section } from '@/components/marketing/site-chrome';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { TOOLS } from '@/lib/tools/registry';
+import { PageView } from '@/components/content/page-view';
+import { cmsMetadata, getVisiblePage } from '@/lib/content/core';
 
-export const metadata = {
-  title: 'Free AI visibility tools',
-  description: 'Free tools to check what AI crawlers can read on your site, draft llms.txt and schema, and see what Google AI Overviews cite.',
-};
+export async function generateMetadata() {
+  return cmsMetadata('/tools', {
+    title: 'Free AI visibility tools',
+    description:
+      'Free tools to check what AI crawlers can read on your site, draft llms.txt and schema, and see what Google AI Overviews cite.',
+  });
+}
 
-export default function ToolsIndex() {
+export default async function ToolsIndex() {
+  const page = await getVisiblePage('/tools');
+  if (page) return <PageView page={page} />;
   return (
     <Section>
       <div className="mx-auto max-w-4xl space-y-8">

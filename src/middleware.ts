@@ -25,7 +25,7 @@ function buildCsp(nonce: string, isDev: boolean): string {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https:",
-    "connect-src 'self' https://*.ingest.sentry.io https://*.i.posthog.com https://challenges.cloudflare.com https://api.razorpay.com https://lumberjack.razorpay.com",
+    "connect-src 'self' https://*.ingest.sentry.io https://*.i.posthog.com https://challenges.cloudflare.com https://api.razorpay.com https://lumberjack.razorpay.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
     "frame-src 'self' https://challenges.cloudflare.com https://api.razorpay.com https://checkout.razorpay.com",
     "object-src 'none'",
     "base-uri 'self'",
@@ -37,7 +37,42 @@ function buildCsp(nonce: string, isDev: boolean): string {
 
 const PROTECTED = ['/app', '/team', '/admin'];
 
-export function middleware(request: NextRequest): NextResponse {
+const INDEXNOW_FILE = /^\/([a-f0-9]{16,128})\.txt$/;
+const NOT_CMS = ['/app', '/team', '/admin', '/api', '/_next', '/check', '/checkout', '/login', '/og'];
+const GONE_HTML =
+  '<!doctype html><title>Gone</title><p>This page was removed. <a href="/">Go to the homepage</a> or <a href="/ai-visibility-checker">run the free check</a>.</p>';
+
+export async function middleware(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+
+  // IndexNow key file (spec 11.6): /<key>.txt answers with the key when it is ours.
+  const keyFile = pathname.match(INDEXNOW_FILE);
+  if (keyFile) {
+    const target = request.nextUrl.clone();
+    target.pathname = '/api/indexnow/key';
+    target.search = `?key=${keyFile[1]}`;
+    return NextResponse.rewrite(target);
+  }
+
+  // CMS redirects and 410 Gone for archived pages, from a cached table.
+  const lower = pathname.toLowerCase().replace(/\/$/, '') || '/';
+  if (request.method === 'GET' && !NOT_CMS.some((prefix) => lower === prefix || lower.startsWith(`${prefix}/`))) {
+    try {
+      const { routingTable, recordRedirectHit } = await import('@/lib/seo/routing');
+      const table = await routingTable();
+      const redirect = table.redirects.get(lower);
+      if (redirect) {
+        recordRedirectHit(redirect.id);
+        return NextResponse.redirect(new URL(redirect.to, request.url), redirect.code === 308 ? 308 : 301);
+      }
+      if (table.gone.has(lower)) {
+        return new NextResponse(GONE_HTML, { status: 410, headers: { 'content-type': 'text/html; charset=utf-8' } });
+      }
+    } catch {
+      // No database (build, tests): serve normally.
+    }
+  }
+
   const nonce = crypto.randomUUID().replace(/-/g, '');
   const isDev = process.env.NODE_ENV !== 'production';
   const csp = buildCsp(nonce, isDev);
@@ -45,6 +80,7 @@ export function middleware(request: NextRequest): NextResponse {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('content-security-policy', csp);
+  requestHeaders.set('x-pathname', pathname);
 
   const needsSession = PROTECTED.some(
     (path) => request.nextUrl.pathname === path || request.nextUrl.pathname.startsWith(`${path}/`),
@@ -62,6 +98,23 @@ export function middleware(request: NextRequest): NextResponse {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('content-security-policy', csp);
+
+  // First touch is set once, on the first page view (not API calls or assets).
+  const { FIRST_TOUCH_COOKIE, buildFirstTouch } = await import('@/lib/analytics/attribution');
+  const isPage = request.method === 'GET' && (request.headers.get('accept') ?? '').includes('text/html');
+  if (isPage && !request.cookies.get(FIRST_TOUCH_COOKIE) && !lower.startsWith('/api')) {
+    const touch = buildFirstTouch({
+      url: request.nextUrl,
+      referrer: request.headers.get('referer'),
+      country: request.headers.get('cf-ipcountry') ?? request.headers.get('x-vercel-ip-country'),
+    });
+    response.cookies.set(FIRST_TOUCH_COOKIE, encodeURIComponent(JSON.stringify(touch)), {
+      path: '/',
+      maxAge: 60 * 60 * 24 * 90,
+      sameSite: 'lax',
+      httpOnly: true,
+    });
+  }
   return response;
 }
 
@@ -77,5 +130,7 @@ export const config = {
         { type: 'header', key: 'purpose', value: 'prefetch' },
       ],
     },
+    // The IndexNow key file is a .txt at the root, which the rule above skips.
+    '/:key([a-f0-9]{16,128}).txt',
   ],
 };

@@ -11,6 +11,8 @@ import { verifyTurnstile } from '@/lib/turnstile';
 import { sendTemplate } from '@/lib/email';
 import { appUrl } from '@/lib/env';
 import { FREE_CHECK_FLASH } from '@/lib/free-check/flash';
+import { requestAttribution } from '@/lib/analytics/attribution';
+import { trackEvent } from '@/lib/analytics/events';
 
 export type FreeCheckActionResult =
   | { ok: true; leadId: string; status: 'started' | 'existing' | 'waitlisted'; message?: string }
@@ -123,6 +125,7 @@ export async function requestUnlockAction(input: unknown): Promise<FreeCheckActi
     });
   }
 
+  await trackEvent('email_unlock', {});
   return { ok: true, leadId: lead.id, status: 'started', message: `Link sent to ${lead.email}.` };
 }
 
@@ -203,11 +206,15 @@ export async function submitFreeCheckForm(formData: FormData): Promise<void> {
     city: String(formData.get('city') ?? '') || undefined,
     email: String(formData.get('email') ?? ''),
     turnstileToken: String(formData.get('cf-turnstile-response') ?? '') || undefined,
-    utm: await utmFromReferer(),
+    // First touch (cookie) wins; this page's own UTM fills any gaps.
+    utm: { ...(await utmFromReferer()), ...(await requestAttribution()) },
   };
 
   const result = await startFreeCheckAction(values);
-  if (result.ok) redirect(`/check/${result.leadId}`);
+  if (result.ok) {
+    await trackEvent('free_check_start', { industry: values.industry, country: values.country });
+    redirect(`/check/${result.leadId}`);
+  }
 
   const store = await cookies();
   store.set(FREE_CHECK_FLASH, JSON.stringify({ message: result.message, values: { ...values, turnstileToken: undefined, utm: undefined } }), {

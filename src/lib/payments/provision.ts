@@ -196,9 +196,11 @@ export async function ensureAccount(details: PurchaseDetails & { currency: strin
     : (lead?.industry ?? null);
   const city = details.city ?? lead?.city ?? null;
 
+  // First-touch attribution follows the buyer onto their user row (spec 11.8).
+  const attribution = details.utm && Object.keys(details.utm).length ? (details.utm as object) : undefined;
   const user = await prisma.user.upsert({
     where: { email },
-    create: { email, name: businessName, role: 'CLIENT' },
+    create: { email, name: businessName, role: 'CLIENT', ...(attribution ? { attribution } : {}) },
     update: {},
   });
 

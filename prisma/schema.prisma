@@ -78,6 +78,50 @@ enum ScanKind {
   FREE
   AUDIT
   WEEKLY
+  /// Generic industry × city questions that feed the data-gated pages (spec 11.4).
+  SEED
+}
+
+enum ContentType {
+  HOME
+  CORE
+  SERVICE
+  TOOL
+  INDUSTRY
+  COUNTRY
+  CITY
+  INDUSTRY_CITY
+  GUIDE
+  BLOG
+  ALTERNATIVE
+  REPORT
+  HUB
+  LEGAL
+}
+
+enum ContentStatus {
+  DRAFT
+  NEEDS_REVIEW
+  SCHEDULED
+  PUBLISHED
+  NOINDEX_DATA_PENDING
+  ARCHIVED
+}
+
+enum KeywordStatus {
+  NEW
+  TARGETED
+  RANKING
+  PARKED
+}
+
+enum CalendarStatus {
+  IDEA
+  BRIEFED
+  DRAFTING
+  REVIEW
+  SCHEDULED
+  PUBLISHED
 }
 
 enum ScanStatus {
@@ -161,6 +205,7 @@ enum CostKind {
   PLAN
   FREE_CHECK
   TOOL
+  SEED
 }
 
 enum SpendCapScope {
@@ -168,6 +213,7 @@ enum SpendCapScope {
   FREE_CHECK_DAILY
   WORKSPACE_MONTHLY
   TOOLS_DAILY
+  SEED_SCAN
 }
 
 enum SpendCapAction {
@@ -237,18 +283,28 @@ model User {
   lastLoginAt    DateTime?
   /// Set when someone unsubscribes from non-transactional email.
   unsubscribedAt DateTime?
+  /// Public author page /authors/[authorSlug] (guides and blog posts need one).
+  authorSlug     String?   @unique
+  jobTitle       String?
+  bio            String?
+  linkedinUrl    String?
+  /// First-touch attribution (utm_*, referrer, landing, country).
+  attribution    Json?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
   sessions       Session[]
   accounts       Account[]
   memberships    Membership[]
-  assignedSpaces Workspace[]     @relation("AssignedTeamUser")
-  tasks          Task[]          @relation("TaskAssignee")
+  assignedSpaces Workspace[]       @relation("AssignedTeamUser")
+  tasks          Task[]            @relation("TaskAssignee")
   notifications  Notification[]
   auditLogs      AuditLog[]
   costLogs       CostLog[]
   workspaceNotes WorkspaceNote[]
+  authoredPages  ContentPage[]     @relation("ContentAuthor")
+  reviewedPages  ContentPage[]     @relation("ContentReviewer")
+  revisions      ContentRevision[]
 
   @@index([role])
 }
@@ -555,10 +611,11 @@ model Industry {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  parent     Industry?   @relation("IndustryChildren", fields: [parentId], references: [id])
-  children   Industry[]  @relation("IndustryChildren")
-  workspaces Workspace[]
-  leads      Lead[]
+  parent       Industry?     @relation("IndustryChildren", fields: [parentId], references: [id])
+  children     Industry[]    @relation("IndustryChildren")
+  workspaces   Workspace[]
+  leads        Lead[]
+  contentPages ContentPage[]
 
   @@index([parentId])
   @@index([active, sortOrder])
@@ -664,6 +721,10 @@ model ScanRun {
   costUsd     Decimal    @default(0) @db.Decimal(14, 6)
   score       Int?
   error       String?
+  /// Where the questions were asked: feeds city/industry stats and the data gate.
+  marketCode  String?
+  city        String?
+  industryId  String?
   createdAt   DateTime   @default(now())
 
   workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -675,6 +736,8 @@ model ScanRun {
   @@index([workspaceId, createdAt])
   @@index([leadId, createdAt])
   @@index([kind, status])
+  @@index([marketCode, city, createdAt])
+  @@index([industryId, createdAt])
 }
 
 model ScanResult {
@@ -1194,4 +1257,139 @@ model Coupon {
 model InvoiceSequence {
   fiscalYear String @id
   last       Int    @default(0)
+}
+
+// ------------------------------ SEO / CMS (V2) ------------------------------
+
+/// Every public marketing page (spec 11.2). The DB is the source of truth after launch.
+model ContentPage {
+  id                String        @id @default(cuid())
+  type              ContentType
+  slug              String
+  /// Unique public path, e.g. /ai-seo-for/dentists.
+  path              String        @unique
+  title             String
+  metaTitle         String        @default("")
+  metaDescription   String        @default("")
+  h1                String        @default("")
+  /// One-line summary for hubs, related links and llms.txt.
+  summary           String        @default("")
+  primaryKeyword    String        @default("")
+  secondaryKeywords String[]      @default([])
+  intent            String        @default("")
+  bodyMd            String        @default("")
+  faq               Json          @default("[]")
+  schemaTypes       String[]      @default([])
+  industryId        String?
+  marketCode        String?
+  city              String?
+  status            ContentStatus @default(DRAFT)
+  indexable         Boolean       @default(true)
+  canonical         String?
+  authorId          String?
+  reviewedById      String?
+  publishedAt       DateTime?
+  scheduledAt       DateTime?
+  lintScore         Int?
+  lintReport        Json?
+  humanReviewed     Boolean       @default(false)
+  sources           Json          @default("[]")
+  internalLinks     Json          @default("[]")
+  ogImage           String?
+  /// Set on any admin save: content:sync then leaves the page alone (unless --force).
+  editedInAdmin     Boolean       @default(false)
+  /// sha256 of the synced markdown file.
+  sourceHash        String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  industry  Industry?             @relation(fields: [industryId], references: [id])
+  author    User?                 @relation("ContentAuthor", fields: [authorId], references: [id])
+  reviewer  User?                 @relation("ContentReviewer", fields: [reviewedById], references: [id])
+  revisions ContentRevision[]
+  keywords  Keyword[]
+  calendar  ContentCalendarItem[]
+
+  @@unique([type, slug])
+  @@index([status, type])
+  @@index([industryId])
+  @@index([marketCode, city])
+  @@index([authorId])
+}
+
+model ContentRevision {
+  id        String   @id @default(cuid())
+  pageId    String
+  bodyMd    String
+  /// The other editable fields at save time (title, meta, faq…).
+  fields    Json     @default("{}")
+  editorId  String?
+  note      String   @default("")
+  createdAt DateTime @default(now())
+
+  page   ContentPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  editor User?       @relation(fields: [editorId], references: [id], onDelete: SetNull)
+
+  @@index([pageId, createdAt])
+}
+
+model Redirect {
+  id        String    @id @default(cuid())
+  from      String    @unique
+  to        String
+  /// 301 or 308.
+  code      Int       @default(301)
+  hits      Int       @default(0)
+  lastHitAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Keyword {
+  id             String        @id @default(cuid())
+  term           String
+  cluster        String        @default("")
+  intent         String        @default("")
+  marketCode     String        @default("US")
+  estVolume      String        @default("")
+  priority       String        @default("Medium")
+  targetPath     String?
+  targetPageId   String?
+  status         KeywordStatus @default(NEW)
+  gscPosition    Float?
+  gscClicks      Int?
+  gscImpressions Int?
+  notes          String        @default("")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  targetPage ContentPage? @relation(fields: [targetPageId], references: [id], onDelete: SetNull)
+
+  @@unique([term, marketCode])
+  @@index([targetPageId])
+  @@index([status, priority])
+}
+
+model ContentCalendarItem {
+  id             String         @id @default(cuid())
+  dueDate        DateTime?
+  /// Days after SiteSetting.launchDate, from the seed CSV.
+  dayOffset      Int?
+  type           ContentType
+  slug           String         @default("")
+  path           String         @default("")
+  title          String
+  primaryKeyword String         @default("")
+  angle          String         @default("")
+  briefMd        String         @default("")
+  status         CalendarStatus @default(IDEA)
+  assigneeId     String?
+  pageId         String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  page ContentPage? @relation(fields: [pageId], references: [id], onDelete: SetNull)
+
+  @@index([status, dueDate])
+  @@index([pageId])
 }

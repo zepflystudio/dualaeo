@@ -68,12 +68,16 @@ COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 COPY --from=builder --chown=nextjs:nodejs /app/wordpress-plugin/dist ./wordpress-plugin/dist
+# Launch copy + the linter content:sync uses to store each page's lint result.
+COPY --from=builder --chown=nextjs:nodejs /app/content ./content
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/content-lint.mjs ./scripts/content-lint.mjs
+COPY --from=builder --chown=nextjs:nodejs /app/docs/content/banned-phrases.txt ./docs/content/banned-phrases.txt
 
 USER nextjs
 EXPOSE 3000
 
 # Web: migrate, seed the catalogue (production only fills gaps: plans, prices,
-# markets, industries — never demo data), then serve. Worker: override the
-# start command with `node dist/worker.mjs`. exec keeps node as the process
-# that receives SIGTERM, so Railway can stop either one cleanly.
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/seed.mjs && exec node server.js"]
+# markets, industries — never demo data), sync launch pages that nobody has
+# edited in admin, then serve. Worker: override the start command with
+# `node dist/worker.mjs`. exec keeps node as the process that receives SIGTERM.
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/seed.mjs && node dist/content-sync.mjs && exec node server.js"]

@@ -19,7 +19,9 @@ import type { ScanKind, ScanStatus } from '@/generated/prisma/enums';
 
 export type ScanTarget =
   | { kind: 'WEEKLY' | 'AUDIT'; workspaceId: string }
-  | { kind: 'FREE'; leadId: string };
+  | { kind: 'FREE'; leadId: string }
+  /** Generic questions for an industry × place, with no business (spec 11.4). */
+  | { kind: 'SEED'; industryId: string; marketCode: string; city: string | null; questions: string[]; engineKeys: string[] };
 
 export type RunScanOptions = {
   target: ScanTarget;
@@ -61,10 +63,18 @@ async function loadEngines(keys?: string[]): Promise<EngineRow[]> {
  * metered and cached by `lib/ai/call.ts`.
  */
 export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
-  const { subject, workspaceId, leadId, promptRows, engineKeys, promptLimit, cacheTtlSeconds } =
+  const { subject, workspaceId, leadId, promptRows, engineKeys, promptLimit, cacheTtlSeconds, industryId } =
     await resolveTarget(options);
   const locale = options.locale ?? localeOf(subject);
   const freeCacheTtl = cacheTtlSeconds ?? 7 * 24 * 60 * 60;
+  // Free checks and seed scans ask the same brand-free questions: they share one cache.
+  const shared = options.target.kind === 'FREE' || options.target.kind === 'SEED';
+  const costKind = options.target.kind === 'FREE' ? 'FREE_CHECK' : options.target.kind === 'SEED' ? 'SEED' : 'SCAN';
+  const scope = {
+    marketCode: subject.country,
+    city: subject.isLocal ? subject.city : null,
+    industryId,
+  };
 
   const engines = await loadEngines(options.engineKeys ?? engineKeys);
   const prompts = promptRows.slice(0, options.promptLimit ?? promptLimit);
@@ -81,8 +91,10 @@ export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
           kind: options.target.kind as ScanKind,
           status: 'RUNNING',
           startedAt: new Date(),
+          ...scope,
         },
       });
+  if (options.scanRunId) await prisma.scanRun.update({ where: { id: scanRun.id }, data: scope });
 
   // A retry of the same run must not double-insert results.
   await prisma.scanResult.deleteMany({ where: { scanRunId: scanRun.id } });
@@ -114,7 +126,7 @@ export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
           try {
             // Free-check answers are shared by every business in the same place (no brand in the prompt).
             const cacheKey =
-              options.target.kind === 'FREE'
+              shared
                 ? buildFreeCheckCacheKey({
                     engine: engine.key,
                     prompt: prompt.text,
@@ -132,10 +144,10 @@ export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
                   {
                     subject,
                     attribution,
-                    costKind: options.target.kind === 'FREE' ? 'FREE_CHECK' : 'SCAN',
+                    costKind,
                     cacheKey,
-                    cacheTtlSeconds: options.target.kind === 'FREE' ? freeCacheTtl : WEEK_TTL_SECONDS,
-                    mode: options.target.kind === 'FREE' ? 'live' : 'standard',
+                    cacheTtlSeconds: shared ? freeCacheTtl : WEEK_TTL_SECONDS,
+                    mode: shared ? 'live' : 'standard',
                   },
                 ),
               { attempts: 3, shouldRetry: (error) => !(error instanceof SpendCapExceeded) },
@@ -147,7 +159,7 @@ export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
               subject,
               attribution,
               // No LLM parsing in the free check: ambiguous stays "mentioned (unclear)".
-              allowLlm: options.target.kind !== 'FREE',
+              allowLlm: !shared,
             });
 
             costUsd += answer.costUsd;
@@ -194,11 +206,15 @@ export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
 
   await Promise.all(tasks);
 
-  const audit = await auditSite(subject.domain, {
-    fetchImpl: options.fetchImpl,
-    city: subject.isLocal ? (subject.city ?? undefined) : undefined,
-  });
-  await prisma.siteAudit.upsert({
+  // Seed scans have no website to audit.
+  const audit =
+    options.target.kind === 'SEED'
+      ? null
+      : await auditSite(subject.domain, {
+          fetchImpl: options.fetchImpl,
+          city: subject.isLocal ? (subject.city ?? undefined) : undefined,
+        });
+  if (audit) await prisma.siteAudit.upsert({
     where: { scanRunId: scanRun.id },
     create: {
       scanRunId: scanRun.id,
@@ -246,7 +262,7 @@ export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
     resultCount: scorable.length,
     cachedCount,
     failures,
-    siteAuditScore: audit.score,
+    siteAuditScore: audit?.score ?? 0,
   };
 }
 
@@ -307,7 +323,35 @@ async function resolveTarget(options: RunScanOptions): Promise<{
   engineKeys: string[] | undefined;
   promptLimit: number;
   cacheTtlSeconds?: number;
+  industryId: string | null;
 }> {
+  if (options.target.kind === 'SEED') {
+    const target = options.target;
+    const industry = await prisma.industry.findUniqueOrThrow({ where: { id: target.industryId } });
+    const settings = await getFreeCheckSettings();
+    return {
+      subject: {
+        name: '',
+        domain: '',
+        industry: industry.name.toLowerCase(),
+        country: target.marketCode,
+        region: null,
+        city: target.city,
+        language: 'en',
+        isLocal: Boolean(target.city),
+        brandNames: [],
+        competitors: [],
+      },
+      workspaceId: null,
+      leadId: null,
+      promptRows: target.questions.map((text) => ({ id: null, text })),
+      engineKeys: target.engineKeys,
+      promptLimit: target.questions.length,
+      cacheTtlSeconds: settings.cacheTtlDays * 24 * 60 * 60,
+      industryId: industry.id,
+    };
+  }
+
   if (options.target.kind === 'FREE') {
     const lead = await prisma.lead.findUniqueOrThrow({
       where: { id: options.target.leadId },
@@ -326,6 +370,7 @@ async function resolveTarget(options: RunScanOptions): Promise<{
       engineKeys: freePlan.engineKeys,
       promptLimit: freePlan.promptLimit,
       cacheTtlSeconds: freePlan.cacheTtlSeconds,
+      industryId: lead.industryId,
     };
   }
 
@@ -357,5 +402,6 @@ async function resolveTarget(options: RunScanOptions): Promise<{
     promptRows: prompts,
     engineKeys: await engineKeysForLimit(limitOf(entitlements, 'engines')),
     promptLimit,
+    industryId: workspace.industryId,
   };
 }

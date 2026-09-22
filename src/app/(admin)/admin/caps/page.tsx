@@ -63,6 +63,8 @@ export default async function CapsPage({ searchParams }: { searchParams: Promise
         spentUsd = await spent({ createdAt: { gte: dayStart }, kind: 'FREE_CHECK' });
       } else if (cap.scope === 'TOOLS_DAILY') {
         spentUsd = await spent({ createdAt: { gte: dayStart }, kind: 'TOOL' });
+      } else if (cap.scope === 'SEED_SCAN') {
+        spentUsd = await spent({ createdAt: { gte: dayStart }, kind: 'SEED' });
       } else if (cap.workspaceId) {
         spentUsd = await spent({
           createdAt: { gte: monthStart },

@@ -7,6 +7,8 @@ import type { PaymentProvider } from '@/generated/prisma/enums';
 import type { NormalizedEvent, ProviderKey } from './provider';
 import { addInterval, provisionPurchase, recordPayment, type PurchaseDetails } from './provision';
 import { handleFailedPayment } from './webhooks';
+import { storedAnalytics } from '@/lib/analytics/attribution';
+import { trackEvent } from '@/lib/analytics/events';
 
 /**
  * Business logic for billing consumes only NormalizedEvents (spec 13.2). The
@@ -138,6 +140,7 @@ async function activate(
   });
   await completeSession(session, result.workspaceId);
   if (result.subscriptionId) await redeemAuditCredit(result.workspaceId, result.subscriptionId);
+  if (!result.alreadyProcessed) await trackPurchase(session, details.planKey, event.paymentId ?? event.providerSubId, event.amount ?? Number(session?.amount ?? 0), event.currency ?? session?.currency ?? 'USD');
 
   return {
     handled: true,
@@ -328,6 +331,7 @@ async function orderPaid(provider: ProviderKey, event: Extract<NormalizedEvent, 
     simulated: provider === 'MOCK',
   });
   await completeSession(session, result.workspaceId);
+  if (!result.alreadyProcessed) await trackPurchase(session, details.planKey, event.paymentId, event.amount, event.currency);
 
   if (!recurring && result.paymentId && !result.alreadyProcessed) {
     await issueAuditCredit(result.workspaceId, result.paymentId, event.amount, event.currency);
@@ -412,6 +416,21 @@ async function redeemAuditCredit(workspaceId: string, subscriptionId: string): P
     notes: { reason: 'Audit fee credited against a done-for-you plan', coupon: coupon.code },
   });
   await refunded(source.provider as ProviderKey, source.providerId, refund.refundId, Number(coupon.amount));
+}
+
+/** GA4 purchase through the Measurement Protocol, so revenue in GA is exact (spec 11.8). */
+async function trackPurchase(
+  session: CheckoutSessionModel | null,
+  planKey: string,
+  transactionId: string,
+  value: number,
+  currency: string,
+): Promise<void> {
+  const analytics = storedAnalytics(session?.utm);
+  if (!analytics) return;
+  // Accounts are created by the first purchase, so that is also the signup.
+  await trackEvent('signup', { method: 'checkout', plan: planKey }, analytics);
+  await trackEvent('purchase', { transaction_id: transactionId, value, currency: currency.toUpperCase(), plan: planKey }, analytics);
 }
 
 async function ownerEmail(workspaceId: string): Promise<string> {

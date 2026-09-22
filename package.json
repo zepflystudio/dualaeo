@@ -21,6 +21,9 @@
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
     "plugin:build": "tsx scripts/build-plugin.ts",
+    "content:lint": "node scripts/content-lint.mjs content --strict",
+    "content:sync": "tsx scripts/content-sync.ts",
+    "perf": "node scripts/perf.mjs",
     "dev:all": "concurrently -n web,worker -c blue,magenta \"pnpm dev\" \"pnpm worker\""
   },
   "dependencies": {
@@ -67,6 +70,7 @@
     "@eslint/eslintrc": "^3",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4",
+    "@tailwindcss/typography": "^0.5.20",
     "@testing-library/react": "^16.3.3",
     "@types/archiver": "^8.0.0",
     "@types/node": "^20",

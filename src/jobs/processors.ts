@@ -16,6 +16,26 @@ export type ProcessorMap = {
  * on the same state rather than duplicating work.
  */
 export const processors: ProcessorMap = {
+  [QUEUES.indexNowPing]: async ({ urls }) => {
+    const { pingIndexNow } = await import('@/lib/seo/indexnow');
+    return pingIndexNow(urls);
+  },
+
+  [QUEUES.seedScan]: async ({ industryId, marketCode, city }, jobId) => {
+    const { runSeedScan } = await import('@/lib/seo/seed-scan');
+    return runSeedScan({ industryId, marketCode, city, jobId });
+  },
+
+  [QUEUES.seoDataGate]: async () => {
+    const { runDataGate } = await import('@/lib/seo/data-gate');
+    return runDataGate();
+  },
+
+  [QUEUES.contentPublish]: async () => {
+    const { publishScheduledPages } = await import('@/lib/content/publish');
+    return publishScheduledPages();
+  },
+
   [QUEUES.freeCheckWaitlist]: async () => {
     const { releaseWaitlist } = await import('@/lib/free-check/start');
     return releaseWaitlist();
@@ -37,6 +57,10 @@ export const processors: ProcessorMap = {
       jobId,
       scanRunId: queued?.id,
     });
+    const lead = await prisma.lead.findUnique({ where: { id: leadId }, select: { utm: true } });
+    const { storedAnalytics } = await import('@/lib/analytics/attribution');
+    const { trackEvent } = await import('@/lib/analytics/events');
+    await trackEvent('free_check_complete', { score: result.score }, storedAnalytics(lead?.utm));
     // Waitlisted visitors left the site long ago: their report goes out by email.
     if (notify) {
       const { sendFreeCheckReportEmail } = await import('@/lib/free-check/report');

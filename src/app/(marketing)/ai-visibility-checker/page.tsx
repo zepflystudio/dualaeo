@@ -4,15 +4,35 @@ import { FaqList, Steps } from '@/components/marketing/pieces';
 import { Section, SectionHeading } from '@/components/marketing/site-chrome';
 import { FAQS, HOW_IT_WORKS } from '@/content/marketing';
 import { turnstileSiteKey } from '@/lib/turnstile';
+import { PageView } from '@/components/content/page-view';
+import { cmsMetadata, getVisiblePage } from '@/lib/content/core';
 
-export const metadata = {
-  title: 'Free AI visibility check',
-  description:
-    'Check whether ChatGPT, Gemini and Perplexity recommend your home-service business. Free, about a minute, no credit card.',
-};
+export async function generateMetadata() {
+  return cmsMetadata('/ai-visibility-checker', {
+    title: 'Free AI visibility check',
+    description:
+      'Check whether ChatGPT, Perplexity and Google AI Overviews recommend your business. Free, about a minute, no credit card needed.',
+  });
+}
 
 export default async function CheckerPage() {
   const siteKey = await turnstileSiteKey();
+  const page = await getVisiblePage('/ai-visibility-checker');
+  if (page) {
+    return (
+      <PageView
+        page={page}
+        hideChecker
+        afterLead={
+          <Card>
+            <CardContent className="pt-6">
+              <FreeCheckForm turnstileSiteKey={siteKey} />
+            </CardContent>
+          </Card>
+        }
+      />
+    );
+  }
 
   return (
     <>

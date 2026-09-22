@@ -16,6 +16,7 @@ import {
   resolvePlanPrice,
 } from '@/lib/plans';
 import { CheckoutForm } from '../checkout-form';
+import { trackEvent } from '@/lib/analytics/events';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,6 +67,7 @@ export default async function CheckoutPage({
   ]);
 
   const isSubscription = plan.kind === 'RECURRING';
+  await trackEvent('plan_select', { plan: plan.key, currency: price.currency, value: Number(price.amount) });
 
   return (
     <Section>

@@ -1,27 +1,29 @@
 import type { MetadataRoute } from 'next';
-import { appUrl } from '@/lib/env';
+import { siteInfo } from '@/lib/seo/site';
 
-/**
- * We allow every AI crawler on purpose — being readable is the whole product.
- * Private areas and per-lead reports stay out.
- */
-export default function robots(): MetadataRoute.Robots {
-  const disallow = ['/app/', '/team/', '/admin/', '/api/', '/check/'];
+export const dynamic = 'force-dynamic';
 
+/** Every AI crawler is welcome on purpose: being readable is the product (spec 11.6). */
+const AI_BOTS = [
+  'GPTBot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'ClaudeBot',
+  'Claude-SearchBot',
+  'Claude-User',
+  'PerplexityBot',
+  'Google-Extended',
+  'Bingbot',
+  'Applebot-Extended',
+];
+
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const site = await siteInfo();
+  // Private areas, per-lead reports, opt-in profiles and query-string duplicates stay out.
+  const disallow = ['/app/', '/team/', '/admin/', '/api/', '/check/', '/checkout/', '/b/', '/*?'];
   return {
-    rules: [
-      { userAgent: '*', allow: '/', disallow },
-      { userAgent: 'GPTBot', allow: '/', disallow },
-      { userAgent: 'OAI-SearchBot', allow: '/', disallow },
-      { userAgent: 'ChatGPT-User', allow: '/', disallow },
-      { userAgent: 'ClaudeBot', allow: '/', disallow },
-      { userAgent: 'Claude-Web', allow: '/', disallow },
-      { userAgent: 'PerplexityBot', allow: '/', disallow },
-      { userAgent: 'Google-Extended', allow: '/', disallow },
-      { userAgent: 'Applebot-Extended', allow: '/', disallow },
-      { userAgent: 'CCBot', allow: '/', disallow },
-    ],
-    sitemap: `${appUrl()}/sitemap.xml`,
-    host: appUrl(),
+    rules: [{ userAgent: '*', allow: '/', disallow }, ...AI_BOTS.map((userAgent) => ({ userAgent, allow: '/', disallow }))],
+    sitemap: `${site.origin}/sitemap.xml`,
+    host: site.origin,
   };
 }

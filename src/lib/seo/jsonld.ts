@@ -12,6 +12,8 @@ export type SiteInfo = {
   logoUrl: string | null;
   supportEmail: string;
   legalEntity: string;
+  address: string;
+  bookingUrl?: string;
 };
 
 const CONTEXT = 'https://schema.org';

@@ -281,6 +281,21 @@ async function seedSiteSetting() {
   await prisma.siteSetting.upsert({ where: { id: 'default' }, create: { id: 'default' }, update: {} });
 }
 
+/** V1 URLs that moved (CHANGE_GLOBAL item 5): keep their links working. */
+async function seedRedirects() {
+  const moved: [string, string][] = [
+    ['/aeo-for-roofers', '/ai-seo-for/roofers'],
+    ['/aeo-for-hvac', '/ai-seo-for/hvac-companies'],
+    ['/aeo-for-plumbers', '/ai-seo-for/plumbers'],
+    ['/alternatives/otterly', '/alternatives/otterly-ai'],
+    ['/alternatives/hubspot-aeo', '/alternatives/hubspot-aeo-grader'],
+    ['/alternatives/airix', '/alternatives'],
+  ];
+  for (const [from, to] of moved) {
+    await prisma.redirect.upsert({ where: { from }, create: { from, to, code: 301 }, update: {} });
+  }
+}
+
 async function seedEngines() {
   for (const engine of ENGINES) {
     await prisma.engine.upsert({
@@ -313,10 +328,11 @@ async function seedModelPrices() {
 async function seedSpendCaps() {
   // Postgres treats NULLs as distinct, so platform-wide caps (workspaceId null)
   // cannot be reached through the compound unique — look them up explicitly.
-  const globals: Array<{ scope: 'GLOBAL_DAILY' | 'FREE_CHECK_DAILY' | 'TOOLS_DAILY'; limitUsd: number }> = [
+  const globals: Array<{ scope: 'GLOBAL_DAILY' | 'FREE_CHECK_DAILY' | 'TOOLS_DAILY' | 'SEED_SCAN'; limitUsd: number }> = [
     { scope: 'GLOBAL_DAILY', limitUsd: 30 },
     { scope: 'FREE_CHECK_DAILY', limitUsd: 10 },
     { scope: 'TOOLS_DAILY', limitUsd: 2 },
+    { scope: 'SEED_SCAN', limitUsd: 5 },
   ];
   for (const cap of globals) {
     const existing = await prisma.spendCap.findFirst({
@@ -533,6 +549,7 @@ async function main() {
   await seedMarkets();
   await seedIndustries(reset);
   await seedSiteSetting();
+  await seedRedirects();
   await seedModelPrices();
   await seedSpendCaps();
   await seedSettings();

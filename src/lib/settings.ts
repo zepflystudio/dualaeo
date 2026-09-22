@@ -154,4 +154,6 @@ export const SETTING_KEYS = {
   shopifyEnabled: 'features.shopifyEnabled',
   /** Free-check recipe: prompt count, engines in order, cache TTL, on/off (spec 12.1). */
   freeCheck: 'freeCheck',
+  /** Seed scans for data-gated pages: questions per pair, engines (spec 11.4). */
+  seedScan: 'seedScan',
 } as const;

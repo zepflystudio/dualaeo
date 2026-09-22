@@ -5,6 +5,8 @@ import { normalizeDomain } from '@/lib/free-check/limits';
 import { guardByIp } from '@/lib/guard';
 import { beginCheckout } from '@/lib/payments/checkout';
 import type { CheckoutPayload } from '@/lib/payments/provider';
+import { requestAttribution } from '@/lib/analytics/attribution';
+import { trackEvent } from '@/lib/analytics/events';
 
 export type CheckoutActionResult =
   | { ok: true; sessionId: string; payload: CheckoutPayload; simulated: boolean }
@@ -55,8 +57,9 @@ export async function startCheckoutAction(input: unknown): Promise<CheckoutActio
       country: parsed.data.country.toUpperCase(),
       city: parsed.data.city,
       leadId: parsed.data.leadId ?? null,
-      utm: parsed.data.utm,
+      utm: { ...(parsed.data.utm ?? {}), ...(await requestAttribution()) },
     });
+    await trackEvent('checkout_start', { plan: parsed.data.planKey, currency: parsed.data.currency?.toUpperCase() ?? 'USD' });
     return { ok: true, sessionId: result.sessionId, payload: result.payload, simulated: result.simulated };
   } catch (error) {
     return {

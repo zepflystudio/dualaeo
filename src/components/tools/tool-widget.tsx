@@ -16,6 +16,7 @@ import { checkAiOverview } from '@/lib/tools/aio';
 import { buildSchema, checkAiCrawlers, checkAiReadiness, generateLlmsTxt, ToolInputError } from '@/lib/tools/checks';
 import { toolByKey, type ToolKey } from '@/lib/tools/registry';
 import { CopyButton } from './copy-button';
+import { trackEvent } from '@/lib/analytics/events';
 
 export type ToolParams = Record<string, string | undefined>;
 
@@ -31,7 +32,9 @@ async function run<T>(key: ToolKey, work: () => Promise<T>): Promise<{ result?: 
   });
   if (!throttle.ok) return { error: throttle.message };
   try {
-    return { result: await work() };
+    const result = await work();
+    await trackEvent('tool_used', { tool: key });
+    return { result };
   } catch (error) {
     if (error instanceof ToolInputError) return { error: error.message };
     if (error instanceof Error && error.name === 'SpendCapExceeded') {

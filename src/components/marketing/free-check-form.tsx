@@ -1,12 +1,12 @@
 import { cookies, headers } from 'next/headers';
-import Script from 'next/script';
+import { TurnstileLazy } from './turnstile-lazy';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { submitFreeCheckForm } from '@/app/(marketing)/actions';
 import { businessFormOptions } from '@/lib/business-options';
-import { FREE_CHECK_FLASH, readFlash } from '@/lib/free-check/flash';
+import { FREE_CHECK_FLASH, readFlash, type FreeCheckFlash } from '@/lib/free-check/flash';
 import { getFreeCheckSettings } from '@/lib/free-check/settings';
 
 /**
@@ -19,11 +19,14 @@ export async function FreeCheckForm({
   turnstileSiteKey,
   compact = false,
   returnTo = '/ai-visibility-checker',
+  defaults = {},
 }: {
   turnstileSiteKey: string | null;
   compact?: boolean;
   /** Where to send the visitor back to if something needs fixing. */
   returnTo?: string;
+  /** Prefill from the page context (spec 11.5): industry slug, country code, city. */
+  defaults?: { industry?: string | null; country?: string | null; city?: string | null };
 }) {
   const [options, settings, cookieStore] = await Promise.all([
     businessFormOptions(await headers()),
@@ -31,7 +34,11 @@ export async function FreeCheckForm({
     cookies(),
   ]);
   const flash = readFlash(cookieStore.get(FREE_CHECK_FLASH)?.value);
-  const values = flash?.values ?? {};
+  const values: FreeCheckFlash['values'] = flash?.values ?? {
+    industry: options.industries.some((industry) => industry.slug === defaults.industry) ? (defaults.industry ?? undefined) : undefined,
+    country: options.countries.some((country) => country.code === defaults.country) ? (defaults.country ?? undefined) : undefined,
+    city: defaults.city ?? undefined,
+  };
 
   if (!settings.enabled) {
     return (
@@ -43,7 +50,6 @@ export async function FreeCheckForm({
 
   return (
     <form id="free-check" action={submitFreeCheckForm} className="space-y-4" data-testid="free-check-form">
-      {turnstileSiteKey ? <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" /> : null}
       <input type="hidden" name="returnTo" value={returnTo} />
 
       {flash ? (
@@ -103,7 +109,7 @@ export async function FreeCheckForm({
         </div>
       </div>
 
-      {turnstileSiteKey ? <div className="cf-turnstile min-h-[65px]" data-sitekey={turnstileSiteKey} /> : null}
+      {turnstileSiteKey ? <TurnstileLazy siteKey={turnstileSiteKey} /> : null}
 
       <Button type="submit" size="lg" className="w-full">
         Run my free AI visibility check

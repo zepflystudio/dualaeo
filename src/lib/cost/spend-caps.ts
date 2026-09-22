@@ -66,6 +66,7 @@ export async function evaluateSpendCaps(
         { scope: 'GLOBAL_DAILY' },
         { scope: 'FREE_CHECK_DAILY' },
         { scope: 'TOOLS_DAILY' },
+        { scope: 'SEED_SCAN' },
         ...(target.workspaceId
           ? [{ scope: 'WORKSPACE_MONTHLY' as const, workspaceId: target.workspaceId }]
           : []),
@@ -88,6 +89,10 @@ export async function evaluateSpendCaps(
       // The paid free tool (AI Overview checker) has its own daily ceiling.
       if (target.kind !== 'TOOL') continue;
       spentUsd = await spentSince(startOfUtcDay(now), { kind: 'TOOL' });
+    } else if (cap.scope === 'SEED_SCAN' && cap.workspaceId === null) {
+      // Seed scans for data-gated pages have their own daily ceiling (spec 11.4).
+      if (target.kind !== 'SEED') continue;
+      spentUsd = await spentSince(startOfUtcDay(now), { kind: 'SEED' });
     } else if (cap.scope === 'WORKSPACE_MONTHLY' && cap.workspaceId) {
       spentUsd = await spentSince(startOfUtcMonth(now), { workspaceId: cap.workspaceId });
     }
