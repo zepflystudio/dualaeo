@@ -10,6 +10,7 @@ import { prisma } from '@/lib/db';
 import { requireRole } from '@/lib/session';
 import { assertTeamAccess, formatDuration, readChecklist } from '@/lib/team/tasks';
 import { NotesPanel } from './notes-panel';
+import { locationLine } from '@/lib/business';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Client 360' };
@@ -26,6 +27,7 @@ export default async function ClientDetailPage({
     where: { id: workspaceId },
     include: {
       plan: true,
+      industry: { select: { name: true } },
       assignedTeamUser: { select: { name: true, email: true } },
       memberships: { include: { user: { select: { email: true, lastLoginAt: true } } } },
       integrations: true,
@@ -71,7 +73,7 @@ export default async function ClientDetailPage({
     <>
       <PageHeader
         title={workspace.name}
-        description={`${workspace.domain} · ${workspace.city}, ${workspace.state} · ${workspace.category}`}
+        description={`${workspace.domain} · ${locationLine(workspace)}${workspace.industry ? ` · ${workspace.industry.name}` : ''}`}
         actions={
           <>
             <Badge variant={workspace.status === 'ACTIVE' ? 'default' : 'secondary'}>

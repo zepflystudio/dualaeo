@@ -35,7 +35,7 @@ export function CheckReport({
           {report.businessName}
         </h1>
         <p className="text-muted-foreground mt-2">
-          {report.domain} · {report.city}, {report.state} · {report.category}
+          {[report.domain, report.location, report.industry].filter(Boolean).join(' · ')}
         </p>
         {report.status === 'PARTIAL' ? (
           <p className="text-muted-foreground mt-3 text-sm">

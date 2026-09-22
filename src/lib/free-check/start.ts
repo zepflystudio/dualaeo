@@ -6,9 +6,10 @@ import { checkFreeCheckLimits, normalizeDomain, type LimitCode } from './limits'
 export type StartFreeCheckInput = {
   businessName: string;
   website: string;
-  city: string;
-  state: string;
-  category: string;
+  industrySlug: string;
+  country: string;
+  /** Only kept when the industry is local. */
+  city?: string;
   email: string;
   phone?: string;
   ip: string | null;
@@ -37,6 +38,15 @@ export function profileSlug(domain: string, city: string): string {
  */
 export async function startFreeCheck(input: StartFreeCheckInput): Promise<StartFreeCheckResult> {
   const domain = normalizeDomain(input.website);
+  const industry = await prisma.industry.findFirst({
+    where: { slug: input.industrySlug, active: true },
+    select: { id: true, isLocal: true },
+  });
+  const location = {
+    industryId: industry?.id ?? null,
+    country: input.country.toUpperCase(),
+    city: industry?.isLocal && input.city ? input.city : null,
+  };
   const email = input.email.toLowerCase().trim();
 
   const decision = await checkFreeCheckLimits({ email, domain, ip: input.ip });
@@ -51,9 +61,7 @@ export async function startFreeCheck(input: StartFreeCheckInput): Promise<StartF
         email,
         businessName: input.businessName,
         domain,
-        city: input.city,
-        state: input.state,
-        category: input.category,
+        ...location,
         phone: input.phone ?? null,
         source: 'waitlist',
         utm: (input.utm ?? {}) as object,
@@ -71,9 +79,7 @@ export async function startFreeCheck(input: StartFreeCheckInput): Promise<StartF
       email,
       businessName: input.businessName,
       domain,
-      city: input.city,
-      state: input.state,
-      category: input.category,
+      ...location,
       phone: input.phone ?? null,
       source: 'free-check',
       utm: (input.utm ?? {}) as object,
@@ -86,12 +92,12 @@ export async function startFreeCheck(input: StartFreeCheckInput): Promise<StartF
 
   await prisma.publicProfile.create({
     data: {
-      slug: await uniqueSlug(profileSlug(domain, input.city)),
+      slug: await uniqueSlug(profileSlug(domain, location.city ?? location.country)),
       leadId: lead.id,
       score: 0,
       // Never indexable until the owner opts in.
       indexable: false,
-      summary: { businessName: input.businessName, city: input.city, state: input.state, category: input.category },
+      summary: { businessName: input.businessName, industry: input.industrySlug, country: location.country, city: location.city },
     },
   });
 

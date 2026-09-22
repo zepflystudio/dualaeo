@@ -138,8 +138,7 @@ describeDb('integration publishing', () => {
         name: `Integrations ${suffix}`,
         domain: `integrations-${suffix}.test.local`,
         city: 'Austin',
-        state: 'TX',
-        category: 'roofing',
+        region: 'TX',
       },
     });
     workspaceId = workspace.id;

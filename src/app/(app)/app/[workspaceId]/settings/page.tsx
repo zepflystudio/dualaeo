@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/session';
 import { resolveWorkspaceAccess } from '@/lib/workspace';
 import { BrandNamesForm, InviteMemberForm, RemoveMemberButton } from './settings-forms';
+import { locationLine } from '@/lib/business';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Settings' };
@@ -92,12 +93,12 @@ export default async function SettingsPage({
             <div>
               <dt className="text-muted-foreground">Location</dt>
               <dd className="font-medium">
-                {ctx.workspace.city}, {ctx.workspace.state}
+                {locationLine(ctx.workspace)}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Trade</dt>
-              <dd className="font-medium">{ctx.workspace.category}</dd>
+              <dt className="text-muted-foreground">Industry</dt>
+              <dd className="font-medium">{ctx.workspace.industry?.name ?? 'Not set'}</dd>
             </div>
           </dl>
         </CardContent>

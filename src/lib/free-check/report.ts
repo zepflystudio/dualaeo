@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { scoreBand, scoreByEngine } from '@/lib/scan/scorer';
 import type { AuditFinding } from '@/lib/scan/site-audit';
 import type { ScanStatus } from '@/generated/prisma/enums';
+import { locationLine, placeLabel, subjectFromLead } from '@/lib/business';
 
 export type FreeCheckStatus = {
   leadId: string;
@@ -33,9 +34,11 @@ export type FreeCheckReport = {
   leadId: string;
   businessName: string;
   domain: string;
-  city: string;
-  state: string;
-  category: string;
+  /** "Austin, TX · US" or "United Kingdom". */
+  location: string;
+  /** Short place for sentences: the city for local businesses, else the country. */
+  place: string;
+  industry: string;
   status: ScanStatus;
   score: number;
   band: ReturnType<typeof scoreBand>;
@@ -102,7 +105,7 @@ export async function getFreeCheckStatus(leadId: string): Promise<FreeCheckStatu
  * action plan) are assembled separately so they never reach a locked page.
  */
 export async function buildFreeCheckReport(leadId: string): Promise<FreeCheckReport | null> {
-  const lead = await prisma.lead.findUnique({ where: { id: leadId } });
+  const lead = await prisma.lead.findUnique({ where: { id: leadId }, include: { industry: true } });
   if (!lead) return null;
 
   const scanRun = await prisma.scanRun.findFirst({
@@ -169,9 +172,9 @@ export async function buildFreeCheckReport(leadId: string): Promise<FreeCheckRep
     leadId,
     businessName: lead.businessName,
     domain: lead.domain,
-    city: lead.city,
-    state: lead.state,
-    category: lead.category,
+    location: locationLine(lead),
+    place: placeLabel(subjectFromLead(lead)),
+    industry: lead.industry?.name ?? '',
     status: scanRun.status,
     score: scanRun.score ?? 0,
     band: scoreBand(scanRun.score ?? 0),

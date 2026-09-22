@@ -1,6 +1,13 @@
 import { prisma } from '@/lib/db';
 import { transitionAsset } from './transition';
-import { faqHtml, faqJsonLd, llmsTxt, localBusinessSchema } from './generate';
+import {
+  defaultServices,
+  faqHtml,
+  faqJsonLd,
+  llmsTxt,
+  localBusinessSchema,
+  subjectForWorkspace,
+} from './generate';
 
 export type RegenerateResult = { ok: boolean; message: string };
 
@@ -12,7 +19,7 @@ export type RegenerateResult = { ok: boolean; message: string };
 export async function regenerateAsset(assetId: string): Promise<RegenerateResult> {
   const asset = await prisma.asset.findUnique({
     where: { id: assetId },
-    include: { workspace: true },
+    include: { workspace: { include: { industry: true } } },
   });
   if (!asset) return { ok: false, message: 'Asset not found.' };
   if (asset.status === 'PUBLISHED') {
@@ -20,26 +27,14 @@ export async function regenerateAsset(assetId: string): Promise<RegenerateResult
   }
 
   const workspace = asset.workspace;
-  const subject = {
-    workspaceId: workspace.id,
-    name: workspace.brandNames[0] ?? workspace.name,
-    domain: workspace.domain,
-    city: workspace.city,
-    state: workspace.state,
-    category: workspace.category,
-  };
+  const subject = subjectForWorkspace(workspace);
 
   let content: string | null = null;
 
   if (asset.type === 'SCHEMA') {
     content = localBusinessSchema(subject);
   } else if (asset.type === 'LLMS_TXT') {
-    content = llmsTxt(subject, [
-      `${workspace.category} repair`,
-      `${workspace.category} replacement`,
-      'emergency call-outs',
-      'free written estimates',
-    ]);
+    content = llmsTxt(subject, defaultServices(subject));
   } else if (asset.type === 'FAQ') {
     const lost = await lostPrompts(workspace.id);
     if (lost.length === 0) {

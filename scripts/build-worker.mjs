@@ -1,6 +1,7 @@
-// Compiles src/worker.ts into dist/worker.mjs so production runs plain node:
-// no tsx, no src/ in the image. Our code (and the generated Prisma client) is
-// bundled; npm packages stay external and resolve from node_modules.
+// Compiles the worker (src/worker.ts → dist/worker.mjs) and the seed
+// (prisma/seed.ts → dist/seed.mjs) so production runs plain node: no tsx, no
+// src/ in the image. Our code (and the generated Prisma client) is bundled;
+// npm packages stay external and resolve from node_modules.
 import { build } from 'esbuild';
 
 /** `server-only` throws outside a React Server Component; the worker is server-side by definition. */
@@ -21,8 +22,9 @@ const nextSubpaths = {
 };
 
 await build({
-  entryPoints: ['src/worker.ts'],
-  outfile: 'dist/worker.mjs',
+  entryPoints: { worker: 'src/worker.ts', seed: 'prisma/seed.ts' },
+  outdir: 'dist',
+  outExtension: { '.js': '.mjs' },
   bundle: true,
   platform: 'node',
   format: 'esm',

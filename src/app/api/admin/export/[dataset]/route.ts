@@ -87,16 +87,17 @@ async function load(
     const leads = await prisma.lead.findMany({
       orderBy: { createdAt: 'desc' },
       take: 50_000,
-      include: { convertedWorkspace: { select: { name: true } } },
+      include: { convertedWorkspace: { select: { name: true } }, industry: { select: { name: true } } },
     });
     return leads.map((lead) => ({
       createdAt: lead.createdAt.toISOString(),
       email: lead.email,
       businessName: lead.businessName,
       domain: lead.domain,
-      city: lead.city,
-      state: lead.state,
-      category: lead.category,
+      country: lead.country,
+      region: lead.region ?? '',
+      city: lead.city ?? '',
+      industry: lead.industry?.name ?? '',
       score: lead.score ?? '',
       source: lead.source,
       emailVerified: lead.emailVerifiedAt ? 'yes' : 'no',

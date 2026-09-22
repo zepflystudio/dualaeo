@@ -15,6 +15,8 @@ import {
   MonthlyReportEmail,
   PaymentFailedEmail,
   PaymentReceiptEmail,
+  PaymentLinkEmail,
+  CheckoutReminderEmail,
   WelcomeEmail,
   WorkspaceInviteEmail,
   type BaseProps,
@@ -26,7 +28,7 @@ export const BRAND_NAME = 'AEO Platform';
  * Transactional mail is about the recipient's own account and carries no
  * unsubscribe link; everything else does, and is suppressed once they opt out.
  */
-export const NON_TRANSACTIONAL = new Set(['monday-brief', 'monthly-report']);
+export const NON_TRANSACTIONAL = new Set(['monday-brief', 'monthly-report', 'checkout-reminder']);
 
 export function isTransactional(template: string): boolean {
   return !NON_TRANSACTIONAL.has(template);
@@ -74,6 +76,8 @@ export type EmailPayloads = {
   'payment-failed-0': { billingUrl: string };
   'payment-failed-3': { billingUrl: string };
   'payment-failed-7': { billingUrl: string };
+  'payment-link': { planName: string; amount: string; dueDate: string; payUrl: string };
+  'checkout-reminder': { planName: string; resumeUrl: string };
   'monday-brief': {
     businessName: string;
     score: number;
@@ -117,6 +121,8 @@ export const EMAIL_SUBJECTS: Record<EmailTemplateName, (payload: never) => strin
   'payment-failed-0': () => 'Your payment did not go through',
   'payment-failed-3': () => 'Reminder: your payment is still failing',
   'payment-failed-7': () => 'Your workspace has been paused',
+  'payment-link': (p: EmailPayloads['payment-link']) => `${p.planName}: renewal due ${p.dueDate}`,
+  'checkout-reminder': (p: EmailPayloads['checkout-reminder']) => `Finish starting ${p.planName}`,
   'monday-brief': (p: EmailPayloads['monday-brief']) =>
     `${p.businessName}: AI visibility ${p.score}/100`,
   'monthly-report': (p: EmailPayloads['monthly-report']) =>
@@ -165,6 +171,10 @@ function element<T extends EmailTemplateName>(
       return <PaymentFailedEmail {...base} step={3} {...(payload as EmailPayloads['payment-failed-3'])} />;
     case 'payment-failed-7':
       return <PaymentFailedEmail {...base} step={7} {...(payload as EmailPayloads['payment-failed-7'])} />;
+    case 'payment-link':
+      return <PaymentLinkEmail {...base} {...(payload as EmailPayloads['payment-link'])} />;
+    case 'checkout-reminder':
+      return <CheckoutReminderEmail {...base} {...(payload as EmailPayloads['checkout-reminder'])} />;
     case 'monday-brief':
       return <MondayBriefEmail {...base} {...(payload as EmailPayloads['monday-brief'])} />;
     case 'monthly-report':

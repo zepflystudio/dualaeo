@@ -30,7 +30,7 @@ export async function GET(
     { kind: 'title', text: `${report.businessName} — AI visibility report` },
     {
       kind: 'subtitle',
-      text: `${report.domain} · ${report.city}, ${report.state} · ${report.category} · ${new Date().toISOString().slice(0, 10)}`,
+      text: `${[report.domain, report.location, report.industry].filter(Boolean).join(' · ')} · ${new Date().toISOString().slice(0, 10)}`,
     },
     { kind: 'score', score: report.score, label: report.band.label },
 

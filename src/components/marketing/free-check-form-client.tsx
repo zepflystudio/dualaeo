@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
-import { CATEGORIES, US_STATES } from '@/content/marketing';
 import { startFreeCheckAction } from '@/app/(marketing)/actions';
+import type { CountryOption, IndustryOption } from '@/lib/business-options';
 
 declare global {
   interface Window {
@@ -33,16 +33,25 @@ function readUtm(): Record<string, string> {
   return utm;
 }
 
-export function FreeCheckForm({
+export function FreeCheckFormClient({
   turnstileSiteKey,
+  industries,
+  countries,
+  defaultCountry,
   compact = false,
 }: {
   turnstileSiteKey: string | null;
+  industries: IndustryOption[];
+  countries: CountryOption[];
+  defaultCountry: string;
   compact?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [token, setToken] = useState<string | null>(null);
+  const [industrySlug, setIndustrySlug] = useState(industries[0]?.slug ?? '');
+  // The city only matters (and is only asked for) when the business is local.
+  const isLocal = industries.find((industry) => industry.slug === industrySlug)?.isLocal ?? false;
   const widgetRef = useRef<HTMLDivElement>(null);
   const rendered = useRef(false);
 
@@ -63,9 +72,9 @@ export function FreeCheckForm({
       const result = await startFreeCheckAction({
         businessName: form.get('businessName'),
         website: form.get('website'),
-        city: form.get('city'),
-        state: form.get('state'),
-        category: form.get('category'),
+        industry: form.get('industry'),
+        country: form.get('country'),
+        city: isLocal ? form.get('city') || undefined : undefined,
         email: form.get('email'),
         phone: form.get('phone') || undefined,
         turnstileToken: token ?? undefined,
@@ -96,44 +105,51 @@ export function FreeCheckForm({
           <Label htmlFor="businessName" className="mb-2">
             Business name
           </Label>
-          <Input id="businessName" name="businessName" required placeholder="Summit Roofing" />
+          <Input id="businessName" name="businessName" required placeholder="Your business" />
         </div>
         <div>
           <Label htmlFor="website" className="mb-2">
             Website
           </Label>
-          <Input id="website" name="website" required placeholder="summitroofing.com" />
+          <Input id="website" name="website" required placeholder="yourbusiness.com" />
         </div>
         <div>
-          <Label htmlFor="city" className="mb-2">
-            City
+          <Label htmlFor="industry" className="mb-2">
+            Industry
           </Label>
-          <Input id="city" name="city" required placeholder="Austin" />
-        </div>
-        <div>
-          <Label htmlFor="state" className="mb-2">
-            State
-          </Label>
-          <NativeSelect id="state" name="state" defaultValue="TX">
-            {US_STATES.map((state) => (
-              <option key={state} value={state}>
-                {state}
+          <NativeSelect
+            id="industry"
+            name="industry"
+            value={industrySlug}
+            onChange={(event) => setIndustrySlug(event.target.value)}
+          >
+            {industries.map((industry) => (
+              <option key={industry.slug} value={industry.slug}>
+                {industry.name}
               </option>
             ))}
           </NativeSelect>
         </div>
         <div>
-          <Label htmlFor="category" className="mb-2">
-            Trade
+          <Label htmlFor="country" className="mb-2">
+            Country
           </Label>
-          <NativeSelect id="category" name="category" defaultValue="roofing">
-            {CATEGORIES.map((category) => (
-              <option key={category} value={category}>
-                {category}
+          <NativeSelect id="country" name="country" defaultValue={defaultCountry}>
+            {countries.map((country) => (
+              <option key={country.code} value={country.code}>
+                {country.name}
               </option>
             ))}
           </NativeSelect>
         </div>
+        {isLocal ? (
+          <div>
+            <Label htmlFor="city" className="mb-2">
+              City
+            </Label>
+            <Input id="city" name="city" required placeholder="Your city" />
+          </div>
+        ) : null}
         <div>
           <Label htmlFor="email" className="mb-2">
             Work email
@@ -143,7 +159,7 @@ export function FreeCheckForm({
             name="email"
             type="email"
             required
-            placeholder="you@summitroofing.com"
+            placeholder="you@yourbusiness.com"
           />
         </div>
       </div>

@@ -1,5 +1,7 @@
 import { isAiMock } from '@/lib/env';
+import { SUPPORTED_CURRENCIES } from '@/lib/markets';
 import { getProviderConfig, getSetting, SETTING_KEYS } from '@/lib/settings';
+import { getSiteSettings } from '@/lib/site-settings';
 import type { PaymentProvider } from '@/generated/prisma/enums';
 
 export type GatewayKey = 'STRIPE' | 'RAZORPAY';
@@ -13,46 +15,49 @@ export type GatewayStatus = {
 
 export const GATEWAY_LABEL: Record<GatewayKey, string> = {
   STRIPE: 'Card (Stripe)',
-  RAZORPAY: 'Card / UPI / NetBanking (Razorpay)',
+  RAZORPAY: 'Card (Razorpay)',
 };
 
-const DEFAULT_ROUTING: Record<string, GatewayKey> = { usd: 'STRIPE', inr: 'RAZORPAY' };
+/** Razorpay International takes every launch currency; Stripe is optional and off by default. */
+const DEFAULT_ROUTING: Record<string, GatewayKey> = { default: 'RAZORPAY' };
+const CURRENCIES = SUPPORTED_CURRENCIES.map((currency) => currency.toLowerCase());
 
 export async function gatewayStatuses(): Promise<GatewayStatus[]> {
-  const [stripe, razorpay] = await Promise.all([
+  const [stripe, razorpay, site] = await Promise.all([
     getProviderConfig('stripe').catch(() => ({}) as Record<string, string>),
     getProviderConfig('razorpay').catch(() => ({}) as Record<string, string>),
+    getSiteSettings().catch(() => null),
   ]);
 
   return [
     {
-      key: 'STRIPE',
-      label: GATEWAY_LABEL.STRIPE,
-      available: Boolean(stripe.secretKey),
-      currencies: ['usd'],
-    },
-    {
       key: 'RAZORPAY',
       label: GATEWAY_LABEL.RAZORPAY,
       available: Boolean(razorpay.keyId && razorpay.keySecret),
-      currencies: ['inr', 'usd'],
+      currencies: CURRENCIES,
+    },
+    {
+      key: 'STRIPE',
+      label: GATEWAY_LABEL.STRIPE,
+      // Needs both the admin toggle and a key.
+      available: Boolean(site?.flags.stripe && stripe.secretKey),
+      currencies: CURRENCIES,
     },
   ];
 }
 
 /**
- * Routing is an admin setting per currency, defaulting to USD → Stripe and
- * INR → Razorpay. The checkout page still lets the buyer switch when both
- * gateways are connected.
+ * Routing is an admin setting per currency (`{ usd: 'RAZORPAY', default: ... }`),
+ * defaulting to Razorpay for everything.
  */
 export async function defaultGatewayFor(currency: string): Promise<GatewayKey> {
   const routing = await getSetting<Record<string, string>>(
     SETTING_KEYS.defaultGatewayByCurrency,
     DEFAULT_ROUTING,
   );
-  const configured = routing[currency.toLowerCase()];
+  const configured = routing[currency.toLowerCase()] ?? routing.default;
   if (configured === 'STRIPE' || configured === 'RAZORPAY') return configured;
-  return DEFAULT_ROUTING[currency.toLowerCase()] ?? 'STRIPE';
+  return 'RAZORPAY';
 }
 
 export async function resolveGateway(input: {
@@ -83,11 +88,6 @@ export async function resolveGateway(input: {
 }
 
 export function toPaymentProvider(gateway: GatewayKey | 'MOCK'): PaymentProvider {
-  // Simulated purchases are recorded against Stripe so the admin revenue
-  // numbers have a single shape; `Payment.meta.simulated` marks them.
-  return gateway === 'RAZORPAY' ? 'RAZORPAY' : 'STRIPE';
-}
-
-export function currencyForGateway(gateway: GatewayKey | 'MOCK'): 'usd' | 'inr' {
-  return gateway === 'RAZORPAY' ? 'inr' : 'usd';
+  // Simulated purchases are MOCK rows; `Payment.meta.simulated` marks them too.
+  return gateway;
 }

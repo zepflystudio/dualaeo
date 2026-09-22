@@ -9,6 +9,7 @@ import { Section } from '@/components/marketing/site-chrome';
 import { BRAND } from '@/content/marketing';
 import { prisma } from '@/lib/db';
 import { buildFreeCheckReport } from '@/lib/free-check/report';
+import { countryLabel, locationLine } from '@/lib/business';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,8 +17,27 @@ async function loadProfile(slug: string) {
   return prisma.publicProfile.findUnique({
     where: { slug },
     include: {
-      lead: { select: { id: true, businessName: true, domain: true, city: true, state: true, category: true } },
-      workspace: { select: { name: true, domain: true, city: true, state: true, category: true } },
+      lead: {
+        select: {
+          id: true,
+          businessName: true,
+          domain: true,
+          city: true,
+          region: true,
+          country: true,
+          industry: { select: { name: true } },
+        },
+      },
+      workspace: {
+        select: {
+          name: true,
+          domain: true,
+          city: true,
+          region: true,
+          country: true,
+          industry: { select: { name: true } },
+        },
+      },
     },
   });
 }
@@ -32,7 +52,7 @@ export async function generateMetadata({
   if (!profile) return { title: 'Profile not found', robots: { index: false } };
 
   const name = profile.lead?.businessName ?? profile.workspace?.name ?? 'Business';
-  const city = profile.lead?.city ?? profile.workspace?.city ?? '';
+  const city = profile.lead?.city ?? profile.workspace?.city ?? null;
 
   return {
     title: `${name} — AI visibility profile`,
@@ -53,9 +73,10 @@ export default async function PublicProfilePage({
 
   const name = profile.lead?.businessName ?? profile.workspace?.name ?? 'This business';
   const domain = profile.lead?.domain ?? profile.workspace?.domain ?? '';
-  const city = profile.lead?.city ?? profile.workspace?.city ?? '';
-  const state = profile.lead?.state ?? profile.workspace?.state ?? '';
-  const category = profile.lead?.category ?? profile.workspace?.category ?? '';
+  const owner = profile.lead ?? profile.workspace;
+  const location = owner ? locationLine(owner) : '';
+  const place = owner?.city ?? (owner ? countryLabel(owner.country) : '');
+  const industry = owner?.industry?.name ?? '';
 
   const report = profile.lead ? await buildFreeCheckReport(profile.lead.id) : null;
   const score = report?.score ?? profile.score;
@@ -69,7 +90,7 @@ export default async function PublicProfilePage({
           </Badge>
           <h1 className="balance text-3xl font-semibold tracking-tight sm:text-4xl">{name}</h1>
           <p className="text-muted-foreground mt-2">
-            {[domain, [city, state].filter(Boolean).join(', '), category].filter(Boolean).join(' · ')}
+            {[domain, location, industry].filter(Boolean).join(' · ')}
           </p>
           {!profile.indexable ? (
             <p className="text-muted-foreground mt-3 text-sm">
@@ -98,7 +119,7 @@ export default async function PublicProfilePage({
         {report && report.competitors.length > 0 ? (
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Also recommended in {city}</CardTitle>
+              <CardTitle className="text-lg">Also recommended in {place}</CardTitle>
               <CardDescription>Businesses named alongside or instead of {name}.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">

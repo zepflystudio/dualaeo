@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { extractCompetitors, listLines, parseDeterministic } from '@/lib/scan/parser';
 import { resultScore, scoreBand, scoreByEngine, visibilityScore } from '@/lib/scan/scorer';
-import { renderTemplates } from '@/lib/scan/prompts';
+import { renderTemplates, templatesFor } from '@/lib/scan/prompts';
 import { mockAnswer } from '@/engines/mock';
 import type { ScanSubject } from '@/engines/types';
 import {
@@ -15,9 +15,13 @@ import {
 const subject: ScanSubject = {
   brandNames: ['Summit Roofing', 'Summit Roofing & Exteriors'],
   domain: 'summitroofing.example.com',
+  name: 'Summit Roofing',
+  industry: 'roofing',
+  country: 'US',
+  region: 'TX',
   city: 'Austin',
-  state: 'TX',
-  category: 'roofing',
+  language: 'en',
+  isLocal: true,
   competitors: ['Lone Star Roofers', 'Texas Peak Roofing'],
 };
 
@@ -131,11 +135,28 @@ describe('scoring', () => {
 });
 
 describe('prompt templates', () => {
-  it('fills category, city and state', () => {
-    const prompts = renderTemplates({ category: 'hvac', city: 'Phoenix', state: 'AZ' });
-    expect(prompts[0]).toBe('best hvac company in Phoenix AZ');
+  const local = { industry: 'hvac company', country: 'US', region: 'AZ', city: 'Phoenix', isLocal: true, language: 'en' };
+
+  it('puts the city in local prompts', () => {
+    const prompts = renderTemplates(['best {industry} in {place}', 'who fixes {industry} in {city}'], local);
+    expect(prompts).toEqual(['best hvac company in Phoenix, AZ', 'who fixes hvac company in Phoenix']);
+  });
+
+  it('uses the country, never a city, for non-local businesses', () => {
+    const prompts = renderTemplates(['best {industry} in {place}'], {
+      ...local,
+      industry: 'saas tool',
+      country: 'GB',
+      city: 'London',
+      isLocal: false,
+    });
+    expect(prompts).toEqual(['best saas tool in the United Kingdom']);
+  });
+
+  it('falls back to default templates when an industry has none', () => {
+    const prompts = renderTemplates(templatesFor({ promptTemplates: [] }), local);
+    expect(prompts.length).toBeGreaterThanOrEqual(8);
     expect(prompts.every((prompt) => !prompt.includes('{'))).toBe(true);
-    expect(prompts.length).toBeGreaterThanOrEqual(12);
   });
 });
 

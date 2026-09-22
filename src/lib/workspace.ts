@@ -1,7 +1,12 @@
 import { prisma } from './db';
 import { getSessionUser, type SessionUser } from './session';
 import type { MembershipRole, UserRole } from '@/generated/prisma/enums';
-import type { WorkspaceModel as Workspace } from '@/generated/prisma/models';
+import type { WorkspaceModel } from '@/generated/prisma/models';
+
+/** A workspace row plus its industry label, which every tenant page shows. */
+export type Workspace = WorkspaceModel & { industry: { name: string; slug: string } | null };
+
+const WITH_INDUSTRY = { industry: { select: { name: true, slug: true } } } as const;
 
 export class UnauthorizedError extends Error {
   constructor(message = 'You must be signed in.') {
@@ -46,7 +51,10 @@ export async function resolveWorkspaceAccess(
   actor: WorkspaceActor,
   workspaceId: string,
 ): Promise<WorkspaceContext> {
-  const workspace = await prisma.workspace.findUnique({ where: { id: workspaceId } });
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    include: WITH_INDUSTRY,
+  });
   if (!workspace) throw new NotFoundError('Workspace not found.');
 
   if (actor.role === 'SUPER_ADMIN') {
@@ -86,17 +94,19 @@ export async function withWorkspace<T>(
 /** Workspaces the actor may open, newest first. */
 export async function listAccessibleWorkspaces(actor: WorkspaceActor): Promise<Workspace[]> {
   if (actor.role === 'SUPER_ADMIN') {
-    return prisma.workspace.findMany({ orderBy: { createdAt: 'desc' } });
+    return prisma.workspace.findMany({ orderBy: { createdAt: 'desc' }, include: WITH_INDUSTRY });
   }
   if (actor.role === 'TEAM') {
     return prisma.workspace.findMany({
       where: { OR: [{ assignedTeamUserId: actor.id }, { assignedTeamUserId: null }] },
       orderBy: { createdAt: 'desc' },
+      include: WITH_INDUSTRY,
     });
   }
   return prisma.workspace.findMany({
     where: { memberships: { some: { userId: actor.id } } },
     orderBy: { createdAt: 'desc' },
+    include: WITH_INDUSTRY,
   });
 }
 

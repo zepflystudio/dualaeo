@@ -101,8 +101,7 @@ describeDb('admin numbers reconcile with CostLog', () => {
           name: `${name} ${suffix}`,
           domain: `${name}-${suffix}.test.local`,
           city: 'Austin',
-          state: 'TX',
-          category: 'roofing',
+          region: 'TX',
         },
       });
 
@@ -271,14 +270,13 @@ describeDb('admin numbers reconcile with CostLog', () => {
     const revenue = await getRevenueSummary();
     const active = await prisma.subscription.findMany({
       where: { status: { in: ['ACTIVE', 'TRIALING'] } },
-      include: { plan: { select: { interval: true } } },
     });
 
     const expected = roundUsd(
       active.reduce(
         (sum, subscription) =>
           sum +
-          (subscription.plan.interval === 'YEARLY'
+          (subscription.interval === 'YEAR'
             ? Number(subscription.amount) / 12
             : Number(subscription.amount)),
         0,

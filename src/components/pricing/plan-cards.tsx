@@ -1,0 +1,103 @@
+import Link from 'next/link';
+import { Check } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import type { PricingCard } from '@/lib/pricing';
+
+function money(amount: number, currency: string): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+function suffix(interval: string): string {
+  if (interval === 'MONTH') return '/month';
+  if (interval === 'YEAR') return '/year';
+  return ' one-time';
+}
+
+/**
+ * Plan cards rendered from the database. Pure: no data loading, no hooks, so
+ * the admin editor can render a live preview with unsaved values.
+ */
+export function PlanCards({
+  plans,
+  bookingUrl,
+  leadId,
+  maxFeatures = 8,
+  hrefFor,
+}: {
+  plans: PricingCard[];
+  bookingUrl?: string | null;
+  leadId?: string | null;
+  maxFeatures?: number;
+  /** Override the checkout link (the billing page switches plans instead). */
+  hrefFor?: (plan: PricingCard) => string | null;
+}) {
+  const columns = plans.length >= 5 ? 'lg:grid-cols-5' : plans.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3';
+  return (
+    <div className={`grid gap-6 sm:grid-cols-2 ${columns}`}>
+      {plans.map((plan) => {
+        const params = new URLSearchParams();
+        if (plan.price) {
+          params.set('currency', plan.price.currency);
+          params.set('interval', plan.price.interval);
+        }
+        if (leadId) params.set('lead', leadId);
+        const checkout = hrefFor ? hrefFor(plan) : `/checkout/${plan.key}?${params.toString()}`;
+        const featured = Boolean(plan.badge);
+
+        return (
+          <Card key={plan.key} id={plan.key} className={featured ? 'border-primary shadow-lg' : undefined}>
+            <CardHeader>
+              {plan.badge ? <Badge className="mb-2 w-fit">{plan.badge}</Badge> : null}
+              <CardTitle>{plan.name}</CardTitle>
+              {plan.price ? (
+                <p className="mt-2">
+                  <span className="text-3xl font-semibold tracking-tight">
+                    {money(plan.price.amount, plan.price.currency)}
+                  </span>
+                  <span className="text-muted-foreground text-sm">{suffix(plan.price.interval)}</span>
+                  {plan.perMonth !== null ? (
+                    <span className="text-muted-foreground block text-xs">
+                      {money(plan.perMonth, plan.price.currency)} a month, billed yearly
+                    </span>
+                  ) : null}
+                </p>
+              ) : (
+                <p className="text-muted-foreground mt-2 text-sm">Price on request</p>
+              )}
+              <CardDescription className="mt-2">{plan.tagline || plan.description}</CardDescription>
+            </CardHeader>
+            <CardContent className="flex h-full flex-col justify-between gap-6">
+              <ul className="space-y-2">
+                {plan.features.slice(0, maxFeatures).map((feature) => (
+                  <li key={feature.label} className="flex gap-2 text-sm">
+                    <Check className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span className={feature.highlight ? 'font-medium' : undefined}>{feature.label}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="space-y-2">
+                {plan.selfServe && plan.price && checkout ? (
+                  <Button render={<Link href={checkout} />} variant={featured ? 'default' : 'outline'} className="w-full">
+                    {plan.ctaLabel}
+                  </Button>
+                ) : null}
+                {plan.bookCall && bookingUrl ? (
+                  <Button render={<a href={bookingUrl} rel="noopener" />} variant="ghost" className="w-full">
+                    Book a call
+                  </Button>
+                ) : null}
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}

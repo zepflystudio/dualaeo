@@ -72,7 +72,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/wordpress-plugin/dist ./wordpress
 USER nextjs
 EXPOSE 3000
 
-# Web: migrate, then serve. Worker: override the start command with
-# `node dist/worker.mjs`. exec keeps node as PID 1's child that receives
-# SIGTERM, so Railway can stop either process cleanly.
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node server.js"]
+# Web: migrate, seed the catalogue (production only fills gaps: plans, prices,
+# markets, industries — never demo data), then serve. Worker: override the
+# start command with `node dist/worker.mjs`. exec keeps node as the process
+# that receives SIGTERM, so Railway can stop either one cleanly.
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/seed.mjs && exec node server.js"]

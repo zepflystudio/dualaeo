@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { runScan } from '@/lib/scan/run';
 import { enqueue } from './boss';
 import { QUEUES, type JobPayloads } from './queues';
+import { text as textEntitlement } from '@/lib/entitlements';
 
 export type ProcessorMap = {
   [Q in keyof JobPayloads]: (data: JobPayloads[Q], jobId: string) => Promise<unknown>;
@@ -57,11 +58,18 @@ export const processors: ProcessorMap = {
 
   /** Fans weekly scans out, staggered so we never hit a provider all at once. */
   [QUEUES.weeklyScanDispatch]: async () => {
-    const workspaces = await prisma.workspace.findMany({
-      where: { status: { in: ['ACTIVE', 'TRIAL'] }, plan: { scanFrequency: 'WEEKLY' } },
+    const candidates = await prisma.workspace.findMany({
+      where: { status: { in: ['ACTIVE', 'TRIAL'] } },
       select: { id: true },
       orderBy: { createdAt: 'asc' },
     });
+    // Frequency is a plan feature (snapshot or override), not a column.
+    const workspaces: { id: string }[] = [];
+    for (const candidate of candidates) {
+      if ((await textEntitlement(candidate.id, 'scan_frequency'))?.toLowerCase() === 'weekly') {
+        workspaces.push(candidate);
+      }
+    }
 
     for (const [index, workspace] of workspaces.entries()) {
       await enqueue(
@@ -131,6 +139,26 @@ export const processors: ProcessorMap = {
   [QUEUES.dunning]: async ({ subscriptionId, step }) => {
     const { runDunningStep } = await import('@/lib/payments/dunning');
     return runDunningStep({ subscriptionId, step });
+  },
+
+  [QUEUES.deliveryCheck]: async () => {
+    const { runDeliveryCheck } = await import('@/lib/delivery/check');
+    return runDeliveryCheck();
+  },
+
+  [QUEUES.subscriptionExpiry]: async () => {
+    const { expireSubscriptions } = await import('@/lib/payments/lifecycle');
+    return expireSubscriptions();
+  },
+
+  [QUEUES.paymentLinks]: async () => {
+    const { sendRenewalLinks } = await import('@/lib/payments/lifecycle');
+    return sendRenewalLinks();
+  },
+
+  [QUEUES.abandonedCheckout]: async () => {
+    const { remindAbandonedCheckouts } = await import('@/lib/payments/lifecycle');
+    return remindAbandonedCheckouts();
   },
 
   [QUEUES.cachePurge]: async () => {

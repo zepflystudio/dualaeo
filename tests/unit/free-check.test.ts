@@ -86,8 +86,7 @@ describeDb('free check end to end (mock mode)', () => {
         businessName: `Free Check Roofing ${suffix}`,
         domain: DOMAIN,
         city: 'Austin',
-        state: 'TX',
-        category: 'roofing',
+        region: 'TX',
         source: 'free-check',
       },
     });
@@ -101,7 +100,7 @@ describeDb('free check end to end (mock mode)', () => {
     await disconnectPrisma();
   });
 
-  it('runs 5 prompts and produces a teaser report', async () => {
+  it('runs the free plan prompts (3) and produces a teaser report', async () => {
     const result = await runScan({
       target: { kind: 'FREE', leadId },
       jobId: `free-${suffix}`,
@@ -112,7 +111,7 @@ describeDb('free check end to end (mock mode)', () => {
 
     const report = await buildFreeCheckReport(leadId);
     expect(report).not.toBeNull();
-    expect(report!.prompts).toHaveLength(5);
+    expect(report!.prompts).toHaveLength(3);
     expect(report!.engines.length).toBeGreaterThan(0);
     expect(report!.score).toBeGreaterThanOrEqual(0);
     expect(report!.quote).not.toBeNull();
@@ -175,8 +174,7 @@ describeDb('free-check limits', () => {
         businessName: 'First',
         domain,
         city: 'Austin',
-        state: 'TX',
-        category: 'roofing',
+        region: 'TX',
       },
     });
 
@@ -199,8 +197,7 @@ describeDb('free-check limits', () => {
         businessName: 'Old',
         domain,
         city: 'Austin',
-        state: 'TX',
-        category: 'roofing',
+        region: 'TX',
         createdAt: new Date(Date.now() - (FREE_CHECK_LIMITS.domainDays + 1) * 86_400_000),
       },
     });
@@ -222,8 +219,7 @@ describeDb('free-check limits', () => {
           businessName: `Heavy ${index}`,
           domain: `${domain}`,
           city: 'Austin',
-          state: 'TX',
-          category: 'roofing',
+          region: 'TX',
         },
       });
     }

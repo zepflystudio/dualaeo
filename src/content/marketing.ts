@@ -5,7 +5,7 @@
  */
 
 export const BRAND = {
-  name: 'AEO Platform',
+  name: 'RankInAISEO',
   tagline: 'Find out what AI tells homeowners about you',
   disclaimer:
     'AEO Platform is not affiliated with OpenAI, Google, Anthropic or Perplexity. AI answers are probabilistic — we improve how often you are recommended, and no one can guarantee a position.',
@@ -35,71 +35,6 @@ export const HOW_IT_WORKS = [
   },
 ];
 
-export const OFFER_LADDER = [
-  {
-    key: 'free',
-    name: 'Free AI Visibility Check',
-    price: '$0',
-    cadence: '',
-    summary: 'See where you stand in about a minute.',
-    features: [
-      '5 buyer questions × 3 AI engines',
-      'Your visibility score',
-      'Who gets recommended instead',
-      'On-site AI-readiness audit',
-      'Fix plan preview',
-    ],
-    cta: { label: 'Run my free check', href: '/ai-visibility-checker' },
-    highlight: false,
-  },
-  {
-    key: 'audit',
-    name: 'Full Audit',
-    price: '$297',
-    cadence: 'one-time',
-    summary: 'The complete picture and a 90-day plan.',
-    features: [
-      '50 buyer questions × 5 AI engines',
-      'Competitor gap analysis with cited sources',
-      'Full on-site audit',
-      '90-day plan (PDF + dashboard)',
-    ],
-    cta: { label: 'Buy the audit', href: '/checkout?plan=audit' },
-    highlight: false,
-  },
-  {
-    key: 'growth',
-    name: 'Growth',
-    price: '$997',
-    cadence: '/month',
-    summary: 'We do the work every week.',
-    features: [
-      'Weekly tracking across 5 engines',
-      'Monday brief email',
-      'Schema, FAQ and llms.txt done for you',
-      '4 content pieces a month',
-      'Google Business Profile posts',
-      'Monthly report · 1 location',
-    ],
-    cta: { label: 'Start Growth', href: '/checkout?plan=growth' },
-    highlight: true,
-  },
-  {
-    key: 'dominate',
-    name: 'Dominate',
-    price: '$1,997',
-    cadence: '/month',
-    summary: 'Growth plus off-site work and more locations.',
-    features: [
-      'Everything in Growth',
-      'Off-site tasks: listings and citation outreach',
-      '8 content pieces a month',
-      '3 locations',
-    ],
-    cta: { label: 'Talk to us', href: '/contact' },
-    highlight: false,
-  },
-];
 
 export const FAQS = [
   {
@@ -308,28 +243,6 @@ export const ALTERNATIVES: Alternative[] = [
     honest:
       'If you already pay for Marketing Hub, use what is included before you pay anyone else — including us. Come back when you want the work done for you.',
   },
-];
-
-export const CATEGORIES = [
-  'roofing',
-  'hvac',
-  'plumbing',
-  'electrical',
-  'landscaping',
-  'pest control',
-  'garage doors',
-  'windows',
-  'flooring',
-  'painting',
-  'remodeling',
-  'other home services',
-];
-
-export const US_STATES = [
-  'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS',
-  'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY',
-  'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV',
-  'WI', 'WY', 'DC',
 ];
 
 /** Illustrative sample shown on the homepage — clearly labelled as such. */

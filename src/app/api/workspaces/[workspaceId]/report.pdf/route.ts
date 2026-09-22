@@ -7,6 +7,7 @@ import { renderReportPdf, type PdfBlock } from '@/lib/pdf/report';
 import { scoreBand } from '@/lib/scan/scorer';
 import { requireUser } from '@/lib/session';
 import { ForbiddenError, NotFoundError, resolveWorkspaceAccess } from '@/lib/workspace';
+import { locationLine } from '@/lib/business';
 
 export const dynamic = 'force-dynamic';
 
@@ -72,7 +73,7 @@ export async function GET(
 
   const blocks: PdfBlock[] = [
     { kind: 'title', text: `${workspace.name} — monthly report` },
-    { kind: 'subtitle', text: `${workspace.domain} · ${month} · ${workspace.city}, ${workspace.state}` },
+    { kind: 'subtitle', text: `${workspace.domain} · ${month} · ${locationLine(workspace)}` },
     { kind: 'score', score: last, label: scoreBand(last).label },
 
     { kind: 'heading', text: 'Movement' },

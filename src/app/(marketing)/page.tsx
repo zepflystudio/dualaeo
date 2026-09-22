@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { FreeCheckForm } from '@/components/marketing/free-check-form';
-import { CtaBanner, FaqList, PricingCards, SampleReport, Steps } from '@/components/marketing/pieces';
+import { CtaBanner, FaqList, SampleReport, Steps } from '@/components/marketing/pieces';
 import { Section, SectionHeading } from '@/components/marketing/site-chrome';
 import { BRAND, HOW_IT_WORKS } from '@/content/marketing';
 import { turnstileSiteKey } from '@/lib/turnstile';
+import { PricingSection } from '@/components/pricing/pricing-section';
 
 export const metadata = {
   title: 'Get recommended by ChatGPT, Gemini and Perplexity',
@@ -100,7 +101,7 @@ export default async function HomePage() {
           title="Start free. Upgrade when it is worth it."
           description="Every limit below — prompts, engines, content pieces, locations — is set per plan and shown in your dashboard."
         />
-        <PricingCards />
+        <PricingSection showControls={false} />
       </Section>
 
       <Section deferPaint>

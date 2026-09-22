@@ -6,6 +6,9 @@ import type { PaymentProvider, SubscriptionStatus } from '@/generated/prisma/enu
 
 export type WebhookOutcome = { handled: boolean; note: string };
 
+/** Prefix on `WebhookEvent.error` for processing that threw (and may be retried). */
+export const FAILED_PREFIX = 'failed: ';
+
 /**
  * Records the provider's event id before doing any work. A duplicate delivery
  * hits the unique index and is skipped, which is what makes every handler
@@ -20,7 +23,11 @@ export async function claimWebhookEvent(input: {
   const existing = await prisma.webhookEvent.findUnique({
     where: { provider_eventId: { provider: input.provider, eventId: input.eventId } },
   });
-  if (existing) return { fresh: existing.processedAt === null, id: existing.id };
+  // A delivery whose processing threw is retried; one that was handled or ignored is not.
+  if (existing) {
+    const failed = existing.error?.startsWith(FAILED_PREFIX) ?? false;
+    return { fresh: existing.processedAt === null || failed, id: existing.id };
+  }
 
   const created = await prisma.webhookEvent.create({
     data: {
@@ -46,9 +53,10 @@ export function detailsFromMetadata(metadata: Record<string, string | undefined>
     email: metadata.email ?? '',
     businessName: metadata.businessName || undefined,
     domain: metadata.domain || undefined,
+    industrySlug: metadata.industrySlug || undefined,
+    country: metadata.country || undefined,
     city: metadata.city || undefined,
-    state: metadata.state || undefined,
-    category: metadata.category || undefined,
+    interval: metadata.interval === 'YEAR' ? 'YEAR' : metadata.interval === 'MONTH' ? 'MONTH' : undefined,
     leadId: metadata.leadId || null,
     workspaceId: metadata.workspaceId || null,
   };

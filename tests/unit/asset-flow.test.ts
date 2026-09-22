@@ -135,8 +135,7 @@ describeDb('draft → team approve → client approve → published', () => {
         name: `Flow Roofing ${suffix}`,
         domain: `flow-${suffix}.test.local`,
         city: 'Austin',
-        state: 'TX',
-        category: 'roofing',
+        region: 'TX',
         status: 'ACTIVE',
         assignedTeamUserId: team.id,
         memberships: { create: { userId: client.id, role: 'OWNER' } },
@@ -149,8 +148,7 @@ describeDb('draft → team approve → client approve → published', () => {
         name: `Other Roofing ${suffix}`,
         domain: `other-${suffix}.test.local`,
         city: 'Dallas',
-        state: 'TX',
-        category: 'roofing',
+        region: 'TX',
         assignedTeamUserId: otherTeam.id,
       },
     });
@@ -326,7 +324,10 @@ describeDb('draft → team approve → client approve → published', () => {
       ],
     });
 
-    const queue = await listQueue({ userId: teamUserId, isAdmin: false });
+    // Only this suite's tasks: older runs can leave overdue work in a shared dev database.
+    const queue = (await listQueue({ userId: teamUserId, isAdmin: false })).filter((task) =>
+      task.title.includes(suffix),
+    );
     expect(queue[0].title).toBe(`Overdue ${suffix}`);
     expect(queue[0].overdue).toBe(true);
 

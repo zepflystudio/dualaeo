@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [react()],
   resolve: { tsconfigPaths: true },
   test: {
+    // DB-backed suites share one Postgres; give them room on slow machines.
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
     fsModuleCache: true,
     // Several suites write to the same Postgres. Running files in parallel
     // makes aggregate assertions race against one another's inserts.

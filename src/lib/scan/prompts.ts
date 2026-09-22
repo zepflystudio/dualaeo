@@ -1,40 +1,53 @@
 import { z } from 'zod';
 import { callAi, type CallAttribution } from '@/lib/ai/call';
+import { countryName, placeLabel, type BusinessSubject } from '@/lib/business';
 import { withTimeout } from '@/lib/concurrency';
 import { prisma } from '@/lib/db';
 import { getProviderConfig } from '@/lib/settings';
 
-export type PromptSubject = {
-  category: string;
-  city: string;
-  state: string;
-};
+export type PromptSubject = Pick<
+  BusinessSubject,
+  'industry' | 'country' | 'region' | 'city' | 'isLocal' | 'language'
+>;
+
+/**
+ * Used only when an industry has no templates of its own yet. The real ones
+ * live on `Industry.promptTemplates` and are edited in Super Admin.
+ */
+export const DEFAULT_TEMPLATES = [
+  'best {industry} in {place}',
+  'top rated {industry} in {place}',
+  '{industry} with the best reviews in {place}',
+  'affordable {industry} in {place}',
+  'who do people recommend for {industry} in {place}',
+  'how do I choose a {industry} in {place}',
+  'most trusted {industry} in {place}',
+  'what does a good {industry} cost in {place}',
+];
+
+/** An industry's templates, or the defaults when it has none. */
+export function templatesFor(industry: { promptTemplates: unknown } | null | undefined): string[] {
+  const raw = industry?.promptTemplates;
+  const templates = Array.isArray(raw) ? raw.filter((t): t is string => typeof t === 'string' && t.trim() !== '') : [];
+  return templates.length > 0 ? templates : DEFAULT_TEMPLATES;
+}
 
 /**
  * Templates cover the buyer intents that matter most; the LLM pass adds the
- * long tail. Templates alone are enough to run a scan with no AI spend.
+ * long tail. Templates alone are enough to run a scan with no AI spend. The
+ * city only appears for local businesses; everyone else is asked about by country.
  */
-export const PROMPT_TEMPLATES = [
-  'best {category} company in {city} {state}',
-  'who should I call for emergency {category} in {city}',
-  'top rated {category} contractors near {city} {state}',
-  'affordable {category} repair in {city}',
-  '{category} company with the best reviews in {city} {state}',
-  'who does same day {category} service in {city}',
-  'licensed and insured {category} contractor {city} {state}',
-  'how much does {category} work cost in {city}',
-  'best {category} company for older homes in {city}',
-  'who do people recommend for {category} in {city} {state}',
-  '{category} companies that offer financing in {city}',
-  'most trusted {category} contractor near me in {city} {state}',
-];
-
-export function renderTemplates(subject: PromptSubject): string[] {
-  return PROMPT_TEMPLATES.map((template) =>
+export function renderTemplates(templates: string[], subject: PromptSubject): string[] {
+  const place = placeLabel(subject);
+  return templates.map((template) =>
     template
-      .replaceAll('{category}', subject.category)
-      .replaceAll('{city}', subject.city)
-      .replaceAll('{state}', subject.state),
+      .replaceAll('{industry}', subject.industry)
+      .replaceAll('{place}', place)
+      .replaceAll('{city}', subject.isLocal && subject.city ? subject.city : place)
+      .replaceAll('{region}', subject.region ?? '')
+      .replaceAll('{country}', countryName(subject.country))
+      .replace(/\s+/g, ' ')
+      .trim(),
   );
 }
 
@@ -56,10 +69,11 @@ function dedupe(prompts: string[], limit: number): string[] {
 /** One cheap call for realistic long-tail buyer questions. */
 export async function generateBuyerPrompts(input: {
   subject: PromptSubject;
+  templates: string[];
   limit: number;
   attribution: CallAttribution;
 }): Promise<string[]> {
-  const templates = renderTemplates(input.subject);
+  const templates = renderTemplates(input.templates, input.subject);
   if (input.limit <= templates.length) return dedupe(templates, input.limit);
 
   const config = await getProviderConfig('openrouter').catch(() => ({}) as Record<string, string>);
@@ -67,8 +81,9 @@ export async function generateBuyerPrompts(input: {
   const wanted = input.limit - templates.length;
 
   const instruction = [
-    `Write ${wanted} short questions a homeowner in ${input.subject.city}, ${input.subject.state} would type into ChatGPT when hiring a ${input.subject.category} company.`,
-    'Cover urgency, price, trust, financing, specific jobs and neighbourhood wording.',
+    `Write ${wanted} short questions a buyer in ${placeLabel(input.subject)} would type into ChatGPT when choosing a ${input.subject.industry}.`,
+    'Cover urgency, price, trust, comparisons, specific needs and local wording where it fits.',
+    `Write in the language with code "${input.subject.language}".`,
     'No brand names. One question per item, under 14 words.',
     'Reply as JSON: {"prompts":["...", "..."]}',
   ].join('\n');
@@ -127,21 +142,21 @@ export async function generateBuyerPrompts(input: {
 }
 
 const LONG_TAIL = [
-  'who can replace {category} this week in {city}',
-  'is {category} work covered by insurance in {state}',
-  'what does a {category} inspection cost in {city}',
-  'best {category} company for a small budget in {city}',
-  'which {category} company has the longest warranty in {city}',
-  '{category} contractor that works weekends in {city} {state}',
-  'how do I find an honest {category} company in {city}',
-  'who fixes {category} problems fast in {city}',
-  'top {category} companies for rental properties in {city}',
-  'what questions should I ask a {category} contractor in {city}',
-  '{category} company with financing and no money down {city}',
-  'highest rated {category} crew near downtown {city}',
-  'emergency {category} help at night in {city} {state}',
-  'who do realtors recommend for {category} in {city}',
-  'best value {category} company in {city} {state}',
+  'which {industry} can start this week in {place}',
+  'what does a {industry} usually cost in {place}',
+  'best {industry} for a small budget in {place}',
+  'which {industry} has the best guarantee in {place}',
+  '{industry} that works weekends in {place}',
+  'how do I find an honest {industry} in {place}',
+  'which {industry} responds fastest in {place}',
+  'top {industry} for small businesses in {place}',
+  'what questions should I ask a {industry} in {place}',
+  '{industry} with flexible payment options in {place}',
+  'highest rated {industry} near me in {place}',
+  'who is the most experienced {industry} in {place}',
+  'which {industry} do professionals recommend in {place}',
+  'best value {industry} in {place}',
+  'is it worth paying more for a top {industry} in {place}',
 ];
 
 function mockLongTail(subject: PromptSubject, count: number): string[] {
@@ -149,12 +164,7 @@ function mockLongTail(subject: PromptSubject, count: number): string[] {
   for (let i = 0; out.length < count; i += 1) {
     const template = LONG_TAIL[i % LONG_TAIL.length];
     const suffix = i >= LONG_TAIL.length ? ` (${Math.floor(i / LONG_TAIL.length) + 1})` : '';
-    out.push(
-      template
-        .replaceAll('{category}', subject.category)
-        .replaceAll('{city}', subject.city)
-        .replaceAll('{state}', subject.state) + suffix,
-    );
+    out.push(renderTemplates([template], subject)[0] + suffix);
   }
   return out;
 }
@@ -166,6 +176,7 @@ function mockLongTail(subject: PromptSubject, count: number): string[] {
 export async function ensureWorkspacePrompts(input: {
   workspaceId: string;
   subject: PromptSubject;
+  templates: string[];
   limit: number;
 }): Promise<{ id: string; text: string }[]> {
   const existing = await prisma.prompt.findMany({
@@ -177,6 +188,7 @@ export async function ensureWorkspacePrompts(input: {
 
   const generated = await generateBuyerPrompts({
     subject: input.subject,
+    templates: input.templates,
     limit: input.limit,
     attribution: { workspaceId: input.workspaceId },
   });

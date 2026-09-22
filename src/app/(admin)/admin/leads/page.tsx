@@ -16,6 +16,7 @@ import { prisma } from '@/lib/db';
 import { requireRole } from '@/lib/session';
 import { ExportLink } from '@/components/admin/export-link';
 import { HotToggle } from './hot-toggle';
+import { locationLine } from '@/lib/business';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Leads' };
@@ -45,6 +46,7 @@ export default async function LeadsPage({
       include: {
         convertedWorkspace: { select: { id: true, name: true } },
         publicProfiles: { select: { slug: true }, take: 1 },
+        industry: { select: { name: true } },
       },
     }),
     prisma.lead.count(),
@@ -123,8 +125,8 @@ export default async function LeadsPage({
                     <TableCell>
                       <span className="font-medium">{lead.businessName}</span>
                       <span className="text-muted-foreground block text-xs">
-                        {lead.domain} · {lead.city}
-                        {lead.state ? `, ${lead.state}` : ''}
+                        {lead.domain} · {locationLine(lead)}
+                        {lead.industry ? ` · ${lead.industry.name}` : ''}
                       </span>
                     </TableCell>
                     <TableCell className="text-sm">

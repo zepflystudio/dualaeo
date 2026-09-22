@@ -12,6 +12,8 @@ function buildCsp(nonce: string, isDev: boolean): string {
     `'nonce-${nonce}'`,
     "'strict-dynamic'",
     'https://challenges.cloudflare.com',
+    // Razorpay Checkout: loaded by our nonce'd bundle; listed for browsers without strict-dynamic.
+    'https://checkout.razorpay.com',
     // Next's dev overlay and React refresh need eval; production does not.
     ...(isDev ? ["'unsafe-eval'"] : []),
   ];
@@ -23,8 +25,8 @@ function buildCsp(nonce: string, isDev: boolean): string {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https:",
-    "connect-src 'self' https://*.ingest.sentry.io https://*.i.posthog.com https://challenges.cloudflare.com",
-    "frame-src 'self' https://challenges.cloudflare.com",
+    "connect-src 'self' https://*.ingest.sentry.io https://*.i.posthog.com https://challenges.cloudflare.com https://api.razorpay.com https://lumberjack.razorpay.com",
+    "frame-src 'self' https://challenges.cloudflare.com https://api.razorpay.com https://checkout.razorpay.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

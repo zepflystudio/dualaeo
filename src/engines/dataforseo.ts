@@ -2,6 +2,7 @@ import { callAi } from '@/lib/ai/call';
 import { withTimeout } from '@/lib/concurrency';
 import { mockAnswer } from './mock';
 import type { Citation, EngineAdapter, EngineAnswer, EngineContext, EngineQuery, EngineRow } from './types';
+import { countryLabel } from '@/lib/business';
 
 const TIMEOUT_MS = 30_000;
 const POLL_INTERVAL_MS = 5_000;
@@ -110,7 +111,8 @@ export const dataForSeoAdapter: EngineAdapter = {
         const mode = ctx.mode ?? (config.mode === 'standard' ? 'standard' : 'live');
         const task = {
           keyword: input.prompt,
-          location_name: `${ctx.subject.city},${ctx.subject.state},United States`,
+          // Country-level location: DataForSEO city names need an exact lookup we do not do.
+          location_name: countryLabel(ctx.subject.country),
           language_code: input.locale.split('-')[0] || 'en',
           device: 'desktop',
           load_async_ai_overview: true,

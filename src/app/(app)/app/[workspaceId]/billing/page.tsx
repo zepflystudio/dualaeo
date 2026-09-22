@@ -12,6 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { prisma } from '@/lib/db';
+import { getEntitlements, limitOf } from '@/lib/entitlements';
 import { billingPortalUrl } from '@/lib/payments/checkout';
 import { requireUser } from '@/lib/session';
 import { resolveWorkspaceAccess } from '@/lib/workspace';
@@ -56,6 +57,11 @@ export default async function BillingPage({
     billingPortalUrl(workspace.id),
   ]);
 
+  const entitlements = await getEntitlements(workspace.id);
+  const amountOf = (key: string, unit: string) => {
+    const value = limitOf(entitlements, key);
+    return value === null ? `unlimited ${unit}` : `${value} ${unit}`;
+  };
   const plan = subscription?.plan ?? (workspace.planId
     ? await prisma.plan.findUnique({ where: { id: workspace.planId } })
     : null);
@@ -82,7 +88,11 @@ export default async function BillingPage({
                 <CardTitle>{plan?.name ?? 'No plan'}</CardTitle>
                 <CardDescription>
                   {plan
-                    ? `${plan.promptLimit} buyer questions · ${plan.contentCredits} content pieces/month · ${plan.locations} location(s)`
+                    ? [
+                        amountOf('tracked_prompts', 'buyer questions'),
+                        amountOf('content_pieces', 'content pieces/month'),
+                        amountOf('locations', 'location(s)'),
+                      ].join(' · ')
                     : 'Pick a plan to start weekly tracking.'}
                 </CardDescription>
               </div>

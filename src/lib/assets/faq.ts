@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { callAi, type CallAttribution } from '@/lib/ai/call';
+import { placeLabel } from '@/lib/business';
 import { withTimeout } from '@/lib/concurrency';
 import { getProviderConfig } from '@/lib/settings';
 import type { Subject } from './generate';
@@ -16,7 +17,7 @@ const faqSchema = z.object({
 function mockFaqs(subject: Subject, prompts: string[]) {
   return prompts.slice(0, 6).map((prompt) => ({
     question: prompt.endsWith('?') ? prompt : `${prompt}?`,
-    answer: `${subject.name} handles this across ${subject.city}, ${subject.state}. Most ${subject.category} jobs are scoped the same day and quoted in writing before any work starts, with licensed crews and a written warranty. Call us and we will tell you honestly whether the job is worth doing now or can wait.`,
+    answer: `${subject.name} helps customers with this across ${placeLabel(subject)}. [Reviewer: replace this with the direct answer in 40 to 60 words, using facts the client has confirmed: what it involves, what it usually costs, and how to get started.]`,
   }));
 }
 
@@ -33,12 +34,12 @@ export async function generateFaqsForWorkspace(input: {
   const config = await getProviderConfig('openrouter').catch(() => ({}) as Record<string, string>);
   const model = config.contentModel || 'anthropic/claude-3.5-sonnet';
   const prompt = [
-    `You write for ${input.subject.name}, a ${input.subject.category} company in ${input.subject.city}, ${input.subject.state}.`,
+    `You write for ${input.subject.name}, a ${input.subject.industry} business serving ${placeLabel(input.subject)}.`,
     'AI assistants are not recommending them for these buyer questions:',
     ...input.lostPrompts.slice(0, 8).map((question) => `- ${question}`),
     '',
     'Write up to 6 FAQ entries that answer those questions directly. Lead with the answer in the first 40–60 words.',
-    'No hype, no superlatives, no claims about rankings. Mention the city naturally.',
+    'No hype, no superlatives, no claims about rankings, no facts you were not given. Mention the place naturally.',
     'Reply as JSON: {"faqs":[{"question":"...","answer":"..."}]}',
   ].join('\n');
 

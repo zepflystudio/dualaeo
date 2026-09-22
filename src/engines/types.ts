@@ -1,4 +1,5 @@
 import type { CallAttribution } from '@/lib/ai/call';
+import type { BusinessSubject } from '@/lib/business';
 import type { Usage } from '@/lib/cost/pricing';
 import type { CostKind } from '@/generated/prisma/enums';
 
@@ -29,12 +30,8 @@ export type EngineRow = {
 };
 
 /** The business the prompts are about — also drives deterministic mock answers. */
-export type ScanSubject = {
+export type ScanSubject = BusinessSubject & {
   brandNames: string[];
-  domain: string;
-  city: string;
-  state: string;
-  category: string;
   competitors: string[];
 };
 

@@ -12,6 +12,10 @@ export const QUEUES = {
   costRollup: 'cost-rollup',
   dunning: 'dunning',
   cachePurge: 'cache-purge',
+  deliveryCheck: 'delivery-check',
+  subscriptionExpiry: 'subscription-expiry',
+  paymentLinks: 'payment-links',
+  abandonedCheckout: 'abandoned-checkout',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -29,6 +33,10 @@ export type JobPayloads = {
   'cost-rollup': Record<string, never>;
   dunning: { subscriptionId: string; step: 0 | 3 | 7 };
   'cache-purge': Record<string, never>;
+  'delivery-check': Record<string, never>;
+  'subscription-expiry': Record<string, never>;
+  'payment-links': Record<string, never>;
+  'abandoned-checkout': Record<string, never>;
 };
 
 /** Cron schedules, all UTC. Weekly scans fan out from a single dispatcher. */
@@ -38,6 +46,10 @@ export const SCHEDULES: { queue: QueueName; cron: string }[] = [
   { queue: QUEUES.costRollup, cron: '5 * * * *' },
   { queue: QUEUES.monthlyReport, cron: '0 8 1 * *' },
   { queue: QUEUES.cachePurge, cron: '30 3 * * *' },
+  { queue: QUEUES.deliveryCheck, cron: '0 5 * * *' },
+  { queue: QUEUES.subscriptionExpiry, cron: '20 * * * *' },
+  { queue: QUEUES.paymentLinks, cron: '0 9 * * *' },
+  { queue: QUEUES.abandonedCheckout, cron: '40 * * * *' },
 ];
 
 export const QUEUE_OPTIONS: Partial<

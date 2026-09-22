@@ -1,18 +1,45 @@
 import type { CallAttribution } from '@/lib/ai/call';
+import { placeLabel, subjectFromWorkspace, type BusinessSubject } from '@/lib/business';
 import { prisma } from '@/lib/db';
+import { allows, consume, EntitlementError, getEntitlements } from '@/lib/entitlements';
 import { generateFaqsForWorkspace } from './faq';
 import type { AuditFinding } from '@/lib/scan/site-audit';
 import type { AssetType } from '@/generated/prisma/enums';
 
-export type Subject = {
+export type Subject = BusinessSubject & {
   workspaceId: string;
-  name: string;
-  domain: string;
-  city: string;
-  state: string;
-  category: string;
-  phone?: string;
+  /** schema.org types from the Industry row, most specific first. */
+  schemaTypes?: string[];
 };
+
+/** Which plan feature a draft of this type uses up. */
+export function featureForAsset(type: AssetType): 'content_pieces' | 'gbp_posts' | 'ai_fix_drafts' {
+  if (type === 'PAGE') return 'content_pieces';
+  if (type === 'GBP_POST') return 'gbp_posts';
+  return 'ai_fix_drafts';
+}
+
+export function subjectForWorkspace(
+  workspace: Parameters<typeof subjectFromWorkspace>[0] & {
+    id: string;
+    industry?: { name: string; schemaTypes: string[] } | null;
+  },
+): Subject {
+  return {
+    ...subjectFromWorkspace(workspace),
+    workspaceId: workspace.id,
+    schemaTypes: workspace.industry?.schemaTypes ?? [],
+  };
+}
+
+/** Neutral service lines for llms.txt; the reviewer replaces them with the real ones. */
+export function defaultServices(subject: Subject): string[] {
+  return [
+    `${subject.industry} services`,
+    subject.isLocal ? `Service area: ${placeLabel(subject)}` : `Customers in ${placeLabel(subject)}`,
+    'How to get a quote',
+  ];
+}
 
 export type PlanItem = {
   rank: number;
@@ -103,23 +130,28 @@ function findingToAsset(fix: AuditFinding['fix']): AssetType | null {
 // ───────────────────────── deterministic drafts ─────────────────────────
 
 export function localBusinessSchema(subject: Subject): string {
+  const type = subject.schemaTypes?.[0] ?? (subject.isLocal ? 'LocalBusiness' : 'Organization');
   const json = {
     '@context': 'https://schema.org',
-    '@type': 'LocalBusiness',
+    '@type': type,
     name: subject.name,
     url: `https://${subject.domain}`,
     ...(subject.phone ? { telephone: subject.phone } : {}),
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: subject.city,
-      addressRegion: subject.state,
-      addressCountry: 'US',
-    },
-    areaServed: { '@type': 'City', name: subject.city },
-    knowsAbout: [subject.category],
+    ...(subject.isLocal && subject.city
+      ? {
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: subject.city,
+            ...(subject.region ? { addressRegion: subject.region } : {}),
+            addressCountry: subject.country,
+          },
+          areaServed: { '@type': 'City', name: subject.city },
+        }
+      : { areaServed: { '@type': 'Country', name: subject.country } }),
+    knowsAbout: [subject.industry],
     makesOffer: {
       '@type': 'Offer',
-      itemOffered: { '@type': 'Service', name: `${subject.category} services`, serviceType: subject.category },
+      itemOffered: { '@type': 'Service', name: `${subject.industry} services`, serviceType: subject.industry },
     },
   };
   return JSON.stringify(json, null, 2);
@@ -143,7 +175,7 @@ export function llmsTxt(subject: Subject, services: string[]): string {
   return [
     `# ${subject.name}`,
     '',
-    `> ${subject.category} company serving ${subject.city}, ${subject.state} and the surrounding area.`,
+    `> ${subject.name} is a ${subject.industry} business serving ${placeLabel(subject)}.`,
     '',
     '## What we do',
     ...services.map((service) => `- ${service}`),
@@ -151,12 +183,12 @@ export function llmsTxt(subject: Subject, services: string[]): string {
     '## Key pages',
     `- [Home](https://${subject.domain}/)`,
     `- [Services](https://${subject.domain}/services)`,
-    `- [Service area](https://${subject.domain}/service-area)`,
+    ...(subject.isLocal ? [`- [Service area](https://${subject.domain}/service-area)`] : []),
     `- [Contact](https://${subject.domain}/contact)`,
     '',
     '## Contact',
     subject.phone ? `- Phone: ${subject.phone}` : `- Contact form: https://${subject.domain}/contact`,
-    `- Service area: ${subject.city}, ${subject.state}`,
+    `- ${subject.isLocal ? 'Service area' : 'Serving'}: ${placeLabel(subject)}`,
   ].join('\n');
 }
 
@@ -190,40 +222,47 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
+// Drafts state only what we know; the reviewer adds the business's own facts.
 function gbpPost(subject: Subject, lostPrompt: string | undefined): string {
-  const topic = lostPrompt ?? `${subject.category} in ${subject.city}`;
+  const topic = lostPrompt ?? `${subject.industry} in ${placeLabel(subject)}`;
   return [
     `${topic.replace(/^who |^what |^how /i, '').replace(/\?$/, '')} — here is the short answer.`,
     '',
-    `${subject.name} covers ${subject.city} and the nearby ${subject.state} suburbs. We scope the job, put the price in writing, and tell you if it can wait.`,
+    `${subject.name} works with customers across ${placeLabel(subject)}. [Reviewer: add one specific, true detail about how you handle this.]`,
     '',
-    `Call for a same-week slot.`,
+    `Get in touch through https://${subject.domain}/contact.`,
   ].join('\n');
 }
 
 function pageDraft(subject: Subject, lostPrompts: string[]): string {
-  const lead = `${subject.name} is a licensed ${subject.category} company in ${subject.city}, ${subject.state}. We quote in writing before work starts, keep the same crew on your job, and stand behind it with a written warranty.`;
+  const title = `${subject.industry[0]?.toUpperCase() ?? ''}${subject.industry.slice(1)} in ${placeLabel(subject)}`;
   return [
-    `# ${subject.category[0]?.toUpperCase()}${subject.category.slice(1)} in ${subject.city}, ${subject.state}`,
+    `# ${title}`,
     '',
-    lead,
+    `${subject.name} is a ${subject.industry} business serving ${placeLabel(subject)}. [Reviewer: add what makes this business the right choice, with facts the client has confirmed.]`,
     '',
-    '## What homeowners here ask us most',
+    '## What people here ask us most',
     ...lostPrompts.slice(0, 5).map((prompt) => `- ${prompt.endsWith('?') ? prompt : `${prompt}?`}`),
     '',
-    '## Service area',
-    `${subject.city} and the surrounding ${subject.state} communities.`,
+    subject.isLocal ? '## Service area' : '## Who we work with',
+    subject.isLocal ? `${placeLabel(subject)} and the surrounding area.` : `Customers across ${placeLabel(subject)}.`,
     '',
-    '## How to get a quote',
-    `Call or use the form at https://${subject.domain}/contact. We confirm the visit the same day.`,
+    '## How to get started',
+    `Use the form at https://${subject.domain}/contact.`,
   ].join('\n');
+}
+
+function pageSlug(subject: Subject): string {
+  const place = subject.isLocal && subject.city ? subject.city : subject.country;
+  return `${subject.industry}-${place}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
 // ───────────────────────────── orchestration ─────────────────────────────
 
 /**
  * Turns a finished scan into a ranked plan plus DRAFT assets, each with a
- * REVIEW task. Never creates more assets than the plan's content credits.
+ * REVIEW task. Each draft uses up its plan feature (ai_fix_drafts,
+ * content_pieces or gbp_posts); once a limit is reached, that type is skipped.
  */
 export async function generateAssetsForScan(input: {
   scanRunId: string;
@@ -234,7 +273,7 @@ export async function generateAssetsForScan(input: {
     include: {
       siteAudit: true,
       results: { select: { mentioned: true, promptText: true, competitors: true } },
-      workspace: { include: { plan: true } },
+      workspace: { include: { industry: true } },
     },
   });
 
@@ -243,14 +282,7 @@ export async function generateAssetsForScan(input: {
     return { plan: [], createdAssetIds: [], createdTaskIds: [], costUsd: 0 };
   }
 
-  const subject: Subject = {
-    workspaceId: workspace.id,
-    name: workspace.brandNames[0] ?? workspace.name,
-    domain: workspace.domain,
-    city: workspace.city,
-    state: workspace.state,
-    category: workspace.category,
-  };
+  const subject = subjectForWorkspace(workspace);
 
   const lostPrompts = [
     ...new Set(scanRun.results.filter((r) => !r.mentioned).map((r) => r.promptText)),
@@ -270,22 +302,15 @@ export async function generateAssetsForScan(input: {
     jobId: input.jobId ?? scanRun.id,
   };
 
-  // Content credits are a plan limit, so they come from the database.
-  const credits = workspace.plan?.contentCredits ?? 0;
-  const usedThisMonth = await prisma.asset.count({
-    where: {
-      workspaceId: workspace.id,
-      type: { in: ['PAGE', 'GBP_POST'] },
-      createdAt: { gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) },
-    },
-  });
-  let remainingCredits = Math.max(0, credits - usedThisMonth);
+  // What the plan includes; each draft below still consumes its feature atomically.
+  const entitlements = await getEntitlements(workspace.id);
+  const includes = (type: AssetType) => allows(entitlements, featureForAsset(type));
 
   const wanted: { type: AssetType; title: string; content: string; targetUrl?: string }[] = [];
   let costUsd = 0;
 
   const needsSchema = plan.some((item) => item.assetType === 'SCHEMA');
-  if (needsSchema) {
+  if (needsSchema && includes('SCHEMA')) {
     wanted.push({
       type: 'SCHEMA',
       title: `LocalBusiness schema for ${subject.name}`,
@@ -294,21 +319,16 @@ export async function generateAssetsForScan(input: {
     });
   }
 
-  if (plan.some((item) => item.assetType === 'LLMS_TXT')) {
+  if (plan.some((item) => item.assetType === 'LLMS_TXT') && includes('LLMS_TXT')) {
     wanted.push({
       type: 'LLMS_TXT',
       title: 'llms.txt',
-      content: llmsTxt(subject, [
-        `${subject.category} repair`,
-        `${subject.category} replacement`,
-        'emergency call-outs',
-        'free written estimates',
-      ]),
+      content: llmsTxt(subject, defaultServices(subject)),
       targetUrl: `https://${subject.domain}/llms.txt`,
     });
   }
 
-  if (lostPrompts.length > 0) {
+  if (lostPrompts.length > 0 && includes('FAQ')) {
     const generated = await generateFaqsForWorkspace({ subject, lostPrompts, attribution });
     costUsd += generated.costUsd;
     wanted.push({
@@ -319,23 +339,22 @@ export async function generateAssetsForScan(input: {
     });
   }
 
-  if (remainingCredits > 0 && lostPrompts.length > 0) {
+  if (lostPrompts.length > 0 && includes('PAGE')) {
     wanted.push({
       type: 'PAGE',
-      title: `${subject.category} in ${subject.city}, ${subject.state}`,
+      title: `${subject.industry} in ${placeLabel(subject)}`,
       content: pageDraft(subject, lostPrompts),
-      targetUrl: `https://${subject.domain}/${subject.category.replace(/\s+/g, '-')}-${subject.city.toLowerCase().replace(/\s+/g, '-')}`,
+      targetUrl: `https://${subject.domain}/${pageSlug(subject)}`,
     });
-    remainingCredits -= 1;
   }
 
-  if (remainingCredits > 0) {
+  // Google Business Profile posts only make sense for local businesses.
+  if (subject.isLocal && includes('GBP_POST')) {
     wanted.push({
       type: 'GBP_POST',
-      title: `GBP post — ${subject.city}`,
+      title: `GBP post — ${placeLabel(subject)}`,
       content: gbpPost(subject, lostPrompts[0]),
     });
-    remainingCredits -= 1;
   }
 
   const createdAssetIds: string[] = [];
@@ -352,6 +371,14 @@ export async function generateAssetsForScan(input: {
       },
     });
     if (existing) continue;
+
+    try {
+      await consume(workspace.id, featureForAsset(draft.type), 1);
+    } catch (error) {
+      // Limit reached (or not included): the plan has had its share this period.
+      if (error instanceof EntitlementError) continue;
+      throw error;
+    }
 
     const asset = await prisma.asset.create({
       data: {

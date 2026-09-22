@@ -30,8 +30,7 @@ describeDb('callAi()', () => {
           name: `${name} ${suffix}`,
           domain: `${name}-${suffix}.test.local`,
           city: 'Austin',
-          state: 'TX',
-          category: 'roofing',
+          region: 'TX',
         },
       });
 

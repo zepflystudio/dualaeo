@@ -19,6 +19,8 @@ export const EMAIL_TEMPLATES: EmailTemplateName[] = [
   'payment-failed-0',
   'payment-failed-3',
   'payment-failed-7',
+  'payment-link',
+  'checkout-reminder',
   'monthly-report',
   'workspace-invite',
   'admin-alert',
@@ -38,6 +40,8 @@ export const TEMPLATE_DESCRIPTIONS: Record<EmailTemplateName, string> = {
   'payment-failed-0': 'Dunning day 0 — card declined.',
   'payment-failed-3': 'Dunning day 3 — still failing.',
   'payment-failed-7': 'Dunning day 7 — workspace paused.',
+  'payment-link': 'Payment-link billing: next period due in 3 days.',
+  'checkout-reminder': 'Abandoned checkout, 1 hour and 24 hours after it started.',
   'monthly-report': 'Monthly recap with the PDF. Carries an unsubscribe link.',
   'workspace-invite': 'Someone was added to a workspace.',
   'admin-alert': 'Internal: spend cap, webhook failure or a contact form message.',
@@ -98,6 +102,10 @@ export function samplePayload(
     case 'payment-failed-3':
     case 'payment-failed-7':
       return { billingUrl: `${dashboard}/billing` };
+    case 'payment-link':
+      return { planName: 'Growth', amount: 'GBP 799.00', dueDate: '2026-10-01', payUrl: `${base}/pay/sample` };
+    case 'checkout-reminder':
+      return { planName: 'Pro', resumeUrl: `${base}/checkout/pro?currency=USD` };
     case 'monday-brief':
       return {
         businessName: 'Summit Roofing',

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Citation, EngineAnswer, EngineQuery, EngineRow, ScanSubject } from './types';
+import { placeLabel } from '@/lib/business';
 
 /**
  * Deterministic stand-in answers used whenever AI_MOCK=1. The same engine +
@@ -41,17 +42,17 @@ export function mockAnswer(
     .join('\n');
 
   const lead = mentioned
-    ? `For ${subject.category} work in ${subject.city}, ${subject.state}, ${brand} comes up repeatedly as a strong choice.`
-    : `Here are the ${subject.category} companies most often recommended in ${subject.city}, ${subject.state}.`;
+    ? `For ${subject.industry} work in ${placeLabel(subject)}, ${brand} comes up repeatedly as a strong choice.`
+    : `Here are the ${subject.industry} businesses most often recommended in ${placeLabel(subject)}.`;
 
   const text = `${lead}\n\n${list}\n\nAlways confirm licensing and get at least two written quotes before booking.`;
 
   const citations: Citation[] = engine.supportsCitations
     ? [
         ...(mentioned
-          ? [{ url: `https://${subject.domain}/`, title: `${brand} — ${subject.category}` }]
+          ? [{ url: `https://${subject.domain}/`, title: `${brand} — ${subject.industry}` }]
           : []),
-        { url: `https://www.yelp.com/search?find_desc=${encodeURIComponent(subject.category)}`, title: 'Yelp' },
+        { url: `https://www.yelp.com/search?find_desc=${encodeURIComponent(subject.industry)}`, title: 'Yelp' },
         { url: 'https://www.angi.com/', title: 'Angi' },
       ]
     : [];
@@ -69,9 +70,9 @@ export function mockAnswer(
 
 function blurb(name: string, subject: ScanSubject, index: number): string {
   const traits = [
-    `long-standing ${subject.category} contractor serving ${subject.city}`,
-    `well reviewed for emergency ${subject.category} call-outs`,
-    `known for transparent pricing across ${subject.state}`,
+    `long-standing ${subject.industry} business serving ${placeLabel(subject)}`,
+    `well reviewed for ${subject.industry} work`,
+    `known for transparent pricing across ${placeLabel(subject)}`,
     `frequently cited for fast scheduling`,
   ];
   return `${traits[index % traits.length]} (${name.split(' ')[0]}).`;

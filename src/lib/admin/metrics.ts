@@ -41,7 +41,7 @@ export async function getRevenueSummary(now: Date = new Date()): Promise<Revenue
   const [subscriptions, newThisMonth, churnedThisMonth, oneTime] = await Promise.all([
     prisma.subscription.findMany({
       where: { status: { in: ['ACTIVE', 'TRIALING'] } },
-      include: { plan: { select: { name: true, interval: true, priceUsd: true } } },
+      include: { plan: { select: { name: true } } },
     }),
     prisma.subscription.count({ where: { createdAt: { gte: monthStart } } }),
     prisma.subscription.count({
@@ -58,7 +58,7 @@ export async function getRevenueSummary(now: Date = new Date()): Promise<Revenue
 
   for (const subscription of subscriptions) {
     const monthly =
-      subscription.plan.interval === 'YEARLY'
+      subscription.interval === 'YEAR'
         ? Number(subscription.amount) / 12
         : Number(subscription.amount);
     mrrUsd += monthly;

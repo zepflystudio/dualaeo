@@ -37,8 +37,7 @@ describeDb('withWorkspace() tenant isolation', () => {
           name: `${name} ${suffix}`,
           domain: `${name}-${suffix}.test.local`,
           city: 'Austin',
-          state: 'TX',
-          category: 'roofing',
+          region: 'TX',
           memberships: { create: { userId: ownerId, role: 'OWNER' } },
         },
       });

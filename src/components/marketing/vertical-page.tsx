@@ -1,9 +1,10 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { FreeCheckForm } from '@/components/marketing/free-check-form';
-import { CtaBanner, FaqList, PricingCards, Steps } from '@/components/marketing/pieces';
+import { CtaBanner, FaqList, Steps } from '@/components/marketing/pieces';
 import { Section, SectionHeading } from '@/components/marketing/site-chrome';
 import { FAQS, HOW_IT_WORKS, type Vertical } from '@/content/marketing';
 import { turnstileSiteKey } from '@/lib/turnstile';
+import { PricingSection } from '@/components/pricing/pricing-section';
 
 /** One template behind /aeo-for-roofers, /aeo-for-hvac and /aeo-for-plumbers. */
 export async function VerticalPage({ vertical }: { vertical: Vertical }) {
@@ -62,7 +63,7 @@ export async function VerticalPage({ vertical }: { vertical: Vertical }) {
 
       <Section>
         <SectionHeading title="Plans" />
-        <PricingCards />
+        <PricingSection showControls={false} />
       </Section>
 
       <Section>

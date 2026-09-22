@@ -1,15 +1,17 @@
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { Button } from '@/components/ui/button';
 import { BRAND } from '@/content/marketing';
 
 const NAV = [
-  { href: '/ai-visibility-checker', label: 'Free check' },
-  { href: '/how-it-works', label: 'How it works' },
-  { href: '/pricing', label: 'Pricing' },
-  { href: '/blog', label: 'Blog' },
-];
+  { href: '/ai-visibility-checker', key: 'freeCheck' },
+  { href: '/how-it-works', key: 'howItWorks' },
+  { href: '/pricing', key: 'pricing' },
+  { href: '/blog', key: 'blog' },
+] as const;
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const t = await getTranslations('nav');
   return (
     <header className="bg-background/90 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-40 border-b backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
@@ -23,7 +25,7 @@ export function SiteHeader() {
               href={item.href}
               className="text-muted-foreground hover:bg-accent hover:text-foreground rounded-md px-3 py-2 text-sm transition-colors"
             >
-              {item.label}
+              {t(item.key)}
             </Link>
           ))}
         </nav>

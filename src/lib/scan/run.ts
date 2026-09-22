@@ -10,6 +10,9 @@ import { pLimit, withRetry } from '@/lib/concurrency';
 import { SpendCapExceeded } from '@/lib/cost/spend-caps';
 import { roundUsd } from '@/lib/cost/pricing';
 import { prisma } from '@/lib/db';
+import { localeOf, subjectFromLead, subjectFromWorkspace } from '@/lib/business';
+import { getEntitlements, limitOf, planGrants } from '@/lib/entitlements';
+import { getSetting, SETTING_KEYS } from '@/lib/settings';
 import { parseAnswer } from './parser';
 import { visibilityScore, type ScorableResult } from './scorer';
 import { auditSite, type FetchLike } from './site-audit';
@@ -46,7 +49,8 @@ type PromptRow = { id: string | null; text: string };
 
 async function loadEngines(keys?: string[]): Promise<EngineRow[]> {
   const engines = await prisma.engine.findMany({
-    where: { enabled: true, ...(keys?.length ? { key: { in: keys } } : {}) },
+    // An explicit list (even an empty one) is honoured; undefined means every enabled engine.
+    where: { enabled: true, ...(keys ? { key: { in: keys } } : {}) },
     orderBy: { sortOrder: 'asc' },
   });
   return engines.filter((engine) => hasAdapter(engine.provider));
@@ -58,9 +62,9 @@ async function loadEngines(keys?: string[]): Promise<EngineRow[]> {
  * metered and cached by `lib/ai/call.ts`.
  */
 export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
-  const locale = options.locale ?? 'en-US';
   const { subject, workspaceId, leadId, promptRows, engineKeys, promptLimit } =
     await resolveTarget(options);
+  const locale = options.locale ?? localeOf(subject);
 
   const engines = await loadEngines(options.engineKeys ?? engineKeys);
   const prompts = promptRows.slice(0, options.promptLimit ?? promptLimit);
@@ -187,7 +191,7 @@ export async function runScan(options: RunScanOptions): Promise<RunScanResult> {
 
   const audit = await auditSite(subject.domain, {
     fetchImpl: options.fetchImpl,
-    city: subject.city,
+    city: subject.isLocal ? (subject.city ?? undefined) : undefined,
   });
   await prisma.siteAudit.upsert({
     where: { scanRunId: scanRun.id },
@@ -251,24 +255,37 @@ async function upsertCompetitors(workspaceId: string, counts: Map<string, number
   }
 }
 
-/** Prompt and engine limits for the free check, read from the `free` Plan row. */
+/** A safety ceiling for "unlimited" prompt plans; not a plan limit. */
+const UNLIMITED_PROMPT_CEILING = 500;
+
+/** The first `count` enabled engines in admin order. null = all of them. */
+export async function engineKeysForLimit(count: number | null): Promise<string[]> {
+  const engines = await loadEngines();
+  return (count === null ? engines : engines.slice(0, Math.max(0, count))).map((engine) => engine.key);
+}
+
+/**
+ * Prompt and engine limits for the free check: the `free` Plan's features,
+ * run on the engines listed in the free-check setting (in that order).
+ */
 export async function freeCheckPlan(): Promise<{
   promptLimit: number;
   engineKeys: string[] | undefined;
 }> {
-  const plan = await prisma.plan.findUnique({ where: { key: 'free' } });
-  if (!plan) return { promptLimit: 5, engineKeys: undefined };
+  const free = await planGrants({ key: 'free' });
+  const prompts = free?.grants.tracked_prompts;
+  const engines = free?.grants.engines;
+  const promptLimit = prompts?.enabled ? (prompts.limit ?? UNLIMITED_PROMPT_CEILING) : 0;
+  const engineLimit = engines?.enabled ? engines.limit : 0;
 
-  const engines = plan.engineIds.length
-    ? await prisma.engine.findMany({
-        where: { id: { in: plan.engineIds } },
-        select: { key: true },
-      })
-    : [];
+  const configured = await getSetting<string[]>(SETTING_KEYS.freeCheckEngines, []).catch(() => []);
+  const available = new Set((await loadEngines()).map((engine) => engine.key));
+  const ordered = (Array.isArray(configured) ? configured : []).filter((key) => available.has(key));
+  const pool = ordered.length > 0 ? ordered : [...available];
 
   return {
-    promptLimit: plan.promptLimit,
-    engineKeys: engines.length > 0 ? engines.map((engine) => engine.key) : undefined,
+    promptLimit,
+    engineKeys: engineLimit === null ? pool : pool.slice(0, engineLimit),
   };
 }
 
@@ -281,27 +298,20 @@ async function resolveTarget(options: RunScanOptions): Promise<{
   promptLimit: number;
 }> {
   if (options.target.kind === 'FREE') {
-    const lead = await prisma.lead.findUniqueOrThrow({ where: { id: options.target.leadId } });
-    const { renderTemplates } = await import('./prompts');
+    const lead = await prisma.lead.findUniqueOrThrow({
+      where: { id: options.target.leadId },
+      include: { industry: true },
+    });
+    const { renderTemplates, templatesFor } = await import('./prompts');
     // The free tier's limits are a Plan row like every other tier.
     const freePlan = await freeCheckPlan();
+    const business = subjectFromLead(lead);
 
     return {
-      subject: {
-        brandNames: [lead.businessName],
-        domain: lead.domain,
-        city: lead.city,
-        state: lead.state,
-        category: lead.category,
-        competitors: [],
-      },
+      subject: { ...business, brandNames: [lead.businessName], competitors: [] },
       workspaceId: null,
       leadId: lead.id,
-      promptRows: renderTemplates({
-        category: lead.category || 'home services',
-        city: lead.city,
-        state: lead.state,
-      }).map((text) => ({ id: null, text })),
+      promptRows: renderTemplates(templatesFor(lead.industry), business).map((text) => ({ id: null, text })),
       engineKeys: freePlan.engineKeys,
       promptLimit: freePlan.promptLimit,
     };
@@ -309,39 +319,31 @@ async function resolveTarget(options: RunScanOptions): Promise<{
 
   const workspace = await prisma.workspace.findUniqueOrThrow({
     where: { id: options.target.workspaceId },
-    include: { plan: true, competitors: { orderBy: { mentionCount: 'desc' }, take: 5 } },
+    include: { industry: true, competitors: { orderBy: { mentionCount: 'desc' }, take: 5 } },
   });
-  const { ensureWorkspacePrompts } = await import('./prompts');
+  const { ensureWorkspacePrompts, templatesFor } = await import('./prompts');
 
-  const promptLimit = workspace.plan?.promptLimit ?? 50;
+  const entitlements = await getEntitlements(workspace.id);
+  const promptCap = limitOf(entitlements, 'tracked_prompts');
+  const promptLimit = promptCap ?? UNLIMITED_PROMPT_CEILING;
+  const business = subjectFromWorkspace(workspace);
   const prompts = await ensureWorkspacePrompts({
     workspaceId: workspace.id,
-    subject: { category: workspace.category, city: workspace.city, state: workspace.state },
+    subject: business,
+    templates: templatesFor(workspace.industry),
     limit: promptLimit,
   });
 
-  const engineKeys = workspace.plan?.engineIds.length
-    ? (
-        await prisma.engine.findMany({
-          where: { id: { in: workspace.plan.engineIds } },
-          select: { key: true },
-        })
-      ).map((engine) => engine.key)
-    : undefined;
-
   return {
     subject: {
+      ...business,
       brandNames: workspace.brandNames.length > 0 ? workspace.brandNames : [workspace.name],
-      domain: workspace.domain,
-      city: workspace.city,
-      state: workspace.state,
-      category: workspace.category,
       competitors: workspace.competitors.map((competitor) => competitor.name),
     },
     workspaceId: workspace.id,
     leadId: null,
     promptRows: prompts,
-    engineKeys,
+    engineKeys: await engineKeysForLimit(limitOf(entitlements, 'engines')),
     promptLimit,
   };
 }

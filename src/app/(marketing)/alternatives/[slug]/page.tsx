@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
-import { CtaBanner, PricingCards } from '@/components/marketing/pieces';
+import { CtaBanner } from '@/components/marketing/pieces';
 import { Section, SectionHeading } from '@/components/marketing/site-chrome';
 import { ALTERNATIVES, BRAND } from '@/content/marketing';
+import { PricingSection } from '@/components/pricing/pricing-section';
 
 export function generateStaticParams() {
   return ALTERNATIVES.map((alternative) => ({ slug: alternative.slug }));
@@ -78,7 +79,7 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
 
       <Section className="!pt-0">
         <SectionHeading title="Our plans" />
-        <PricingCards />
+        <PricingSection showControls={false} />
       </Section>
 
       <Section>

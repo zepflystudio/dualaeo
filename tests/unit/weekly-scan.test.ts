@@ -4,6 +4,7 @@ import { disconnectPrisma, prisma } from '@/lib/db';
 import { runScan } from '@/lib/scan/run';
 import type { FetchLike } from '@/lib/scan/site-audit';
 import { describeDb, uniqueSuffix } from '../helpers/db';
+import { createTestPlan, testIndustry } from '../helpers/plans';
 import { HOMEPAGE_HTML_BARE, ROBOTS_BLOCKING } from '../fixtures/answers';
 
 const suffix = uniqueSuffix();
@@ -26,23 +27,21 @@ const siteFetch: FetchLike = async (url) => {
 
 describeDb('weekly scan in mock mode', () => {
   beforeAll(async () => {
-    const engines = await prisma.engine.findMany({ where: { enabled: true }, select: { id: true } });
-
-    const plan = await prisma.plan.create({
-      data: {
-        key: `test-plan-${suffix}`,
-        name: 'Test Growth',
-        priceUsd: 997,
-        priceInr: 82900,
-        interval: 'MONTHLY',
-        promptLimit: 6,
-        engineIds: engines.map((engine) => engine.id),
-        scanFrequency: 'WEEKLY',
-        contentCredits: 4,
+    const plan = await createTestPlan({
+      key: `test-plan-${suffix}`,
+      name: 'Test Growth',
+      features: {
+        tracked_prompts: 6,
+        engines: null,
+        scan_frequency: 'Weekly',
+        ai_fix_drafts: null,
+        content_pieces: 1,
+        gbp_posts: 1,
         locations: 1,
       },
     });
     planId = plan.id;
+    const industry = await testIndustry('roofing');
 
     const team = await prisma.user.create({
       data: { email: `scan-team-${suffix}@test.local`, role: 'TEAM' },
@@ -55,8 +54,10 @@ describeDb('weekly scan in mock mode', () => {
         domain: `scan-${suffix}.test.local`,
         brandNames: [`Scan Test Roofing ${suffix}`],
         city: CITY,
-        state: 'TX',
-        category: 'roofing',
+        region: 'TX',
+        country: 'US',
+        isLocalBusiness: true,
+        industryId: industry.id,
         planId: plan.id,
         status: 'ACTIVE',
         assignedTeamUserId: team.id,
@@ -172,12 +173,20 @@ describeDb('weekly scan in mock mode', () => {
     expect(await prisma.asset.count({ where: { workspaceId } })).toBe(before);
   });
 
-  it('respects the plan content credits', async () => {
-    const pages = await prisma.asset.count({
-      where: { workspaceId, type: { in: ['PAGE', 'GBP_POST'] } },
+  it('uses up plan features and stops at the limit', async () => {
+    const pages = await prisma.asset.count({ where: { workspaceId, type: 'PAGE' } });
+    expect(pages).toBe(1);
+    const counter = await prisma.usageCounter.findFirstOrThrow({
+      where: { workspaceId, featureKey: 'content_pieces' },
     });
-    const plan = await prisma.plan.findUniqueOrThrow({ where: { id: planId } });
-    expect(pages).toBeLessThanOrEqual(plan.contentCredits);
+    expect(counter.used).toBe(1);
+
+    // A fresh draft of a new title would need another content piece; the limit is 1.
+    await prisma.asset.updateMany({ where: { workspaceId, type: 'PAGE' }, data: { status: 'PUBLISHED' } });
+    const scanRun = await prisma.scanRun.findFirstOrThrow({ where: { workspaceId }, orderBy: { createdAt: 'desc' } });
+    const again = await generateAssetsForScan({ scanRunId: scanRun.id });
+    const newTypes = await prisma.asset.findMany({ where: { id: { in: again.createdAssetIds } }, select: { type: true } });
+    expect(newTypes.some((asset) => asset.type === 'PAGE')).toBe(false);
   });
 });
 

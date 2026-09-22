@@ -1,37 +1,33 @@
-import { CtaBanner, FaqList, PricingCards } from '@/components/marketing/pieces';
+import { CtaBanner, FaqList } from '@/components/marketing/pieces';
 import { Section, SectionHeading } from '@/components/marketing/site-chrome';
+import { PricingSection } from '@/components/pricing/pricing-section';
 import { FAQS } from '@/content/marketing';
+import { getComparison } from '@/lib/pricing';
 
 export const metadata = {
   title: 'Pricing',
   description:
-    'Free AI visibility check, $297 full audit, $997/mo Growth and $1,997/mo Dominate. Every plan limit is visible in your dashboard.',
+    'Plans for tracking and fixing how AI assistants recommend your business, from do-it-yourself to done for you. Prices shown in your currency.',
 };
 
-const COMPARISON: string[][] = [
-  ['Buyer questions', '5', '50', '50 weekly', '100 weekly'],
-  ['AI engines', '3', '5', '5', '5'],
-  ['On-site audit', 'Yes', 'Yes', 'Weekly', 'Weekly'],
-  ['Fix plan', 'Preview', 'Full 90-day', 'Ongoing', 'Ongoing'],
-  ['Done-for-you fixes', '—', '—', 'Yes', 'Yes'],
-  ['Content pieces / month', '—', '—', '4', '8'],
-  ['Google Business Profile posts', '—', '—', 'Yes', 'Yes'],
-  ['Off-site tasks', '—', '—', '—', 'Yes'],
-  ['Locations', '1', '1', '1', '3'],
-];
+export default async function PricingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ currency?: string; interval?: string; lead?: string }>;
+}) {
+  const { currency, interval, lead } = await searchParams;
+  const comparison = await getComparison();
 
-export default function PricingPage() {
   return (
     <>
       <Section>
         <div className="mx-auto mb-12 max-w-2xl text-center">
           <h1 className="balance text-4xl font-semibold tracking-tight">Straightforward pricing</h1>
           <p className="text-muted-foreground mt-4 text-lg">
-            Start with the free check. Nothing about your plan is hidden — prompts, engines, content
-            pieces and locations are all shown in your dashboard.
+            Start with the free check. Every limit below is the same one your dashboard enforces.
           </p>
         </div>
-        <PricingCards ids />
+        <PricingSection path="/pricing" currency={currency} interval={interval} leadId={lead} />
       </Section>
 
       <Section>
@@ -41,17 +37,18 @@ export default function PricingPage() {
             <thead className="bg-muted/50">
               <tr>
                 <th className="p-4 text-left font-medium">Included</th>
-                <th className="p-4 text-left font-medium">Free</th>
-                <th className="p-4 text-left font-medium">Audit</th>
-                <th className="p-4 text-left font-medium">Growth</th>
-                <th className="p-4 text-left font-medium">Dominate</th>
+                {comparison.plans.map((plan) => (
+                  <th key={plan.key} className="p-4 text-left font-medium">
+                    {plan.name}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y">
-              {COMPARISON.map((row) => (
-                <tr key={row[0]}>
-                  <td className="p-4 font-medium">{row[0]}</td>
-                  {row.slice(1).map((cell, index) => (
+              {comparison.rows.map((row) => (
+                <tr key={row.feature}>
+                  <td className="p-4 font-medium">{row.feature}</td>
+                  {row.cells.map((cell, index) => (
                     <td key={index} className="text-muted-foreground p-4">
                       {cell}
                     </td>

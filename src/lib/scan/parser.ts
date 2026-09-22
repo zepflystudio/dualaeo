@@ -5,6 +5,7 @@ import { getProviderConfig } from '@/lib/settings';
 import type { Citation, ScanSubject } from '@/engines/types';
 import type { CallAttribution } from '@/lib/ai/call';
 import type { Sentiment } from '@/generated/prisma/enums';
+import { placeLabel } from '@/lib/business';
 
 export type ParsedResult = {
   mentioned: boolean;
@@ -184,7 +185,7 @@ export async function extractWithLlm(input: {
   const brand = input.subject.brandNames[0] ?? input.subject.domain;
 
   const prompt = [
-    `Business: ${brand} (${input.subject.domain}) — ${input.subject.category} in ${input.subject.city}, ${input.subject.state}.`,
+    `Business: ${brand} (${input.subject.domain}) — ${input.subject.industry} in ${placeLabel(input.subject)}.`,
     'Read the assistant answer below and reply with JSON only, no prose:',
     '{"mentioned":bool,"position":int|null,"sentiment":"POSITIVE"|"NEUTRAL"|"NEGATIVE"|"ABSENT","competitors":[string]}',
     'position is the 1-based rank of the business in the recommendation list, null if it is not ranked.',

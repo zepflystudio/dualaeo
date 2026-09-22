@@ -32,16 +32,41 @@ enum WorkspaceStatus {
   CANCELLED
 }
 
-enum PlanInterval {
+enum PlanKind {
+  FREE
   ONE_TIME
-  MONTHLY
-  YEARLY
+  RECURRING
 }
 
-enum ScanFrequency {
+enum PlanGroup {
+  FREE
+  DIY
+  DONE_FOR_YOU
+  AUDIT
+}
+
+enum BillingInterval {
+  MONTH
+  YEAR
   ONCE
-  WEEKLY
-  MONTHLY
+}
+
+/// PAYMENT_LINK: no gateway subscription; a payment link is sent each period.
+enum BillingMode {
+  SUBSCRIPTION
+  PAYMENT_LINK
+}
+
+enum FeatureKind {
+  BOOLEAN
+  LIMIT
+  TEXT
+}
+
+enum MarketPhase {
+  PHASE_1
+  PHASE_2
+  OFF
 }
 
 enum PromptSource {
@@ -151,6 +176,7 @@ enum SpendCapAction {
 enum PaymentProvider {
   STRIPE
   RAZORPAY
+  MOCK
 }
 
 enum SubscriptionStatus {
@@ -176,6 +202,20 @@ enum InvoiceStatus {
   UNCOLLECTIBLE
 }
 
+enum CheckoutStatus {
+  STARTED
+  VERIFIED
+  COMPLETED
+  FAILED
+}
+
+enum DeliveryStatus {
+  ON_TRACK
+  AT_RISK
+  MISSED
+  LEAK
+}
+
 enum EmailStatus {
   QUEUED
   SENT
@@ -186,23 +226,23 @@ enum EmailStatus {
 // ----------------------- auth (Better Auth core) -----------------------
 
 model User {
-  id            String    @id @default(cuid())
-  name          String    @default("")
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  image         String?
-  role          UserRole  @default(CLIENT)
-  lastLoginAt   DateTime?
+  id             String    @id @default(cuid())
+  name           String    @default("")
+  email          String    @unique
+  emailVerified  Boolean   @default(false)
+  image          String?
+  role           UserRole  @default(CLIENT)
+  lastLoginAt    DateTime?
   /// Set when someone unsubscribes from non-transactional email.
   unsubscribedAt DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   sessions       Session[]
   accounts       Account[]
   memberships    Membership[]
-  assignedSpaces Workspace[]    @relation("AssignedTeamUser")
-  tasks          Task[]         @relation("TaskAssignee")
+  assignedSpaces Workspace[]     @relation("AssignedTeamUser")
+  tasks          Task[]          @relation("TaskAssignee")
   notifications  Notification[]
   auditLogs      AuditLog[]
   costLogs       CostLog[]
@@ -267,9 +307,15 @@ model Workspace {
   name               String
   domain             String
   brandNames         String[]        @default([])
-  city               String
-  state              String
-  category           String
+  industryId         String?
+  /// ISO 3166-1 alpha-2, e.g. "US". Scans run in this locale.
+  country            String          @default("US")
+  region             String?
+  /// Only used in prompts when `isLocalBusiness` is true.
+  city               String?
+  language           String          @default("en")
+  currency           String          @default("USD")
+  isLocalBusiness    Boolean         @default(false)
   planId             String?
   status             WorkspaceStatus @default(TRIAL)
   assignedTeamUserId String?
@@ -282,9 +328,12 @@ model Workspace {
   parent           Workspace?  @relation("WorkspaceChildren", fields: [parentId], references: [id])
   children         Workspace[] @relation("WorkspaceChildren")
   plan             Plan?       @relation(fields: [planId], references: [id])
+  industry         Industry?   @relation(fields: [industryId], references: [id])
   assignedTeamUser User?       @relation("AssignedTeamUser", fields: [assignedTeamUserId], references: [id])
 
   memberships    Membership[]
+  overrides      WorkspaceOverride[]
+  usageCounters  UsageCounter[]
   prompts        Prompt[]
   scanRuns       ScanRun[]
   competitors    Competitor[]
@@ -298,10 +347,13 @@ model Workspace {
   invoices       Invoice[]
   publicProfiles PublicProfile[]
   notes          WorkspaceNote[]
-  convertedLeads Lead[]          @relation("LeadConvertedWorkspace")
+  convertedLeads Lead[]              @relation("LeadConvertedWorkspace")
+  deliveryChecks DeliveryCheck[]
+  coupons        Coupon[]
 
   @@index([parentId])
   @@index([planId])
+  @@index([industryId])
   @@index([assignedTeamUserId])
   @@index([status, createdAt])
   @@index([domain])
@@ -322,31 +374,212 @@ model Membership {
   @@index([workspaceId, createdAt])
 }
 
+/// Limits and features are `PlanFeature` rows; prices are `PlanPrice` rows.
 model Plan {
-  id             String        @id @default(cuid())
-  key            String        @unique
-  name           String
-  description    String        @default("")
-  priceUsd       Decimal       @db.Decimal(10, 2)
-  priceInr       Decimal       @db.Decimal(10, 2)
-  interval       PlanInterval  @default(MONTHLY)
-  promptLimit    Int
-  engineIds      String[]      @default([])
-  scanFrequency  ScanFrequency @default(WEEKLY)
-  contentCredits Int           @default(0)
-  locations      Int           @default(1)
-  features       Json          @default("[]")
-  stripePriceId  String?
-  razorpayPlanId String?
-  sortOrder      Int           @default(0)
-  active         Boolean       @default(true)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  id            String    @id @default(cuid())
+  /// The plan's slug, used in URLs (`/checkout?plan=starter`).
+  key           String    @unique
+  name          String
+  tagline       String    @default("")
+  description   String    @default("")
+  kind          PlanKind  @default(RECURRING)
+  group         PlanGroup @default(DIY)
+  badge         String?
+  isPublic      Boolean   @default(true)
+  sortOrder     Int       @default(0)
+  trialDays     Int       @default(0)
+  annualEnabled Boolean   @default(true)
+  ctaLabel      String    @default("Start now")
+  /// "Start now" goes straight to checkout.
+  selfServe     Boolean   @default(true)
+  /// Also offer "Book a call" next to the checkout button.
+  bookCall      Boolean   @default(false)
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   workspaces    Workspace[]
   subscriptions Subscription[]
+  prices        PlanPrice[]
+  features      PlanFeature[]
 
   @@index([active, sortOrder])
+}
+
+model PlanPrice {
+  id             String          @id @default(cuid())
+  planId         String
+  /// ISO 4217, upper case ("USD").
+  currency       String
+  interval       BillingInterval
+  amount         Decimal         @db.Decimal(10, 2)
+  billingMode    BillingMode     @default(SUBSCRIPTION)
+  razorpayPlanId String?
+  stripePriceId  String?
+  active         Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, currency, interval])
+  @@index([currency, active])
+}
+
+model Feature {
+  key            String      @id
+  name           String
+  description    String      @default("")
+  kind           FeatureKind @default(BOOLEAN)
+  /// Display unit, e.g. "prompts" or "per month".
+  unit           String?
+  /// Tracking | Fixes | Done-for-you | Reports | Team | Support
+  group          String      @default("Tracking")
+  showOnPricing  Boolean     @default(true)
+  /// LIMIT features that are used up per billing period through UsageCounter.
+  metered        Boolean     @default(false)
+  sortOrder      Int         @default(0)
+  /// What the Delivery Monitor counts to prove this feature was delivered (spec 13.6).
+  deliveryMetric String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  planFeatures PlanFeature[]
+  overrides    WorkspaceOverride[]
+
+  @@index([group, sortOrder])
+}
+
+model PlanFeature {
+  id         String  @id @default(cuid())
+  planId     String
+  featureKey String
+  enabled    Boolean @default(true)
+  /// null = unlimited (LIMIT features only).
+  limitValue Int?
+  textValue  String?
+  highlight  Boolean @default(false)
+
+  plan    Plan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  feature Feature @relation(fields: [featureKey], references: [key], onDelete: Cascade)
+
+  @@unique([planId, featureKey])
+  @@index([featureKey])
+}
+
+/// Replaces the plan's value for one feature in one workspace (custom deals, comps).
+model WorkspaceOverride {
+  id          String    @id @default(cuid())
+  workspaceId String
+  featureKey  String
+  enabled     Boolean   @default(true)
+  /// null = unlimited, same meaning as PlanFeature.limitValue.
+  limitValue  Int?
+  textValue   String?
+  reason      String    @default("")
+  expiresAt   DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  feature   Feature   @relation(fields: [featureKey], references: [key], onDelete: Cascade)
+
+  @@unique([workspaceId, featureKey])
+  @@index([featureKey])
+}
+
+model UsageCounter {
+  id          String   @id @default(cuid())
+  workspaceId String
+  featureKey  String
+  /// Billing period key: the subscription's period start (YYYY-MM-DD) or the calendar month (YYYY-MM).
+  period      String
+  used        Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, featureKey, period])
+  @@index([workspaceId, createdAt])
+}
+
+model Market {
+  /// ISO 3166-1 alpha-2 ("US", "GB").
+  code      String      @id
+  slug      String      @unique
+  name      String
+  currency  String
+  enabled   Boolean     @default(false)
+  phase     MarketPhase @default(OFF)
+  sortOrder Int         @default(0)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  cities MarketCity[]
+
+  @@index([enabled, sortOrder])
+}
+
+model MarketCity {
+  id         String   @id @default(cuid())
+  marketCode String
+  slug       String
+  name       String
+  region     String   @default("")
+  enabled    Boolean  @default(true)
+  priority   Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  market Market @relation(fields: [marketCode], references: [code], onDelete: Cascade)
+
+  @@unique([marketCode, slug])
+  @@index([marketCode, priority])
+}
+
+/// Drives prompt templates, schema types and page content. Never hardcoded.
+model Industry {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  parentId        String?
+  schemaTypes     String[] @default([])
+  /// Buyer-question templates. Placeholders: {place} {city} {region} {country}.
+  promptTemplates Json     @default("[]")
+  isLocal         Boolean  @default(false)
+  active          Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  parent     Industry?   @relation("IndustryChildren", fields: [parentId], references: [id])
+  children   Industry[]  @relation("IndustryChildren")
+  workspaces Workspace[]
+  leads      Lead[]
+
+  @@index([parentId])
+  @@index([active, sortOrder])
+}
+
+/// Singleton (id "default"): brand, company and launch settings edited in /admin/settings.
+model SiteSetting {
+  id              String    @id @default("default")
+  brandName       String    @default("RankInAISEO")
+  logoUrl         String?
+  primaryDomain   String    @default("rankinaiseo.com")
+  legalEntity     String    @default("")
+  address         String    @default("")
+  taxId           String    @default("")
+  invoiceNote     String    @default("")
+  supportEmail    String    @default("support@rankinaiseo.com")
+  bookingUrl      String    @default("")
+  timezone        String    @default("Asia/Kolkata")
+  launchDate      DateTime?
+  defaultAuthorId String?
+  /// { freeCheck, tools: { [key]: boolean }, stripe }
+  flags           Json      @default("{}")
+  updatedAt       DateTime  @updatedAt
 }
 
 // ------------------------------- funnel -------------------------------
@@ -356,9 +589,11 @@ model Lead {
   email                String
   businessName         String
   domain               String
-  city                 String    @default("")
-  state                String    @default("")
-  category             String    @default("")
+  industryId           String?
+  country              String    @default("US")
+  language             String    @default("en")
+  region               String?
+  city                 String?
   phone                String?
   score                Int?
   reportId             String?
@@ -370,12 +605,14 @@ model Lead {
   updatedAt            DateTime  @updatedAt
 
   convertedWorkspace Workspace?      @relation("LeadConvertedWorkspace", fields: [convertedWorkspaceId], references: [id])
+  industry           Industry?       @relation(fields: [industryId], references: [id])
   scanRuns           ScanRun[]
   costLogs           CostLog[]
   publicProfiles     PublicProfile[]
 
   @@index([email])
   @@index([domain])
+  @@index([industryId])
   @@index([convertedWorkspaceId])
   @@index([createdAt])
 }
@@ -520,21 +757,21 @@ model Asset {
 }
 
 model Task {
-  id           String       @id @default(cuid())
-  workspaceId  String
-  assetId      String?
-  type         TaskType
-  title        String
-  checklist    Json         @default("[]")
-  status       TaskStatus   @default(TODO)
-  priority     TaskPriority @default(NORMAL)
+  id             String       @id @default(cuid())
+  workspaceId    String
+  assetId        String?
+  type           TaskType
+  title          String
+  checklist      Json         @default("[]")
+  status         TaskStatus   @default(TODO)
+  priority       TaskPriority @default(NORMAL)
   assigneeId     String?
   dueAt          DateTime?
   timeSpentSec   Int          @default(0)
   /// Set while a team member has the timer running on this task.
   timerStartedAt DateTime?
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   asset     Asset?    @relation(fields: [assetId], references: [id], onDelete: SetNull)
@@ -645,21 +882,36 @@ model SpendCap {
 // ------------------------------ billing ------------------------------
 
 model Subscription {
-  id                 String             @id @default(cuid())
-  workspaceId        String
-  planId             String
-  provider           PaymentProvider
-  providerCustomerId String?
-  providerSubId      String?
-  status             SubscriptionStatus @default(INCOMPLETE)
-  currency           String             @default("usd")
-  amount             Decimal            @default(0) @db.Decimal(10, 2)
-  periodStart        DateTime?
-  periodEnd          DateTime?
-  cancelAt           DateTime?
-  graceUntil         DateTime?
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  id                  String             @id @default(cuid())
+  workspaceId         String
+  planId              String
+  provider            PaymentProvider
+  providerCustomerId  String?
+  providerSubId       String?
+  status              SubscriptionStatus @default(INCOMPLETE)
+  currency            String             @default("usd")
+  amount              Decimal            @default(0) @db.Decimal(10, 2)
+  interval            BillingInterval    @default(MONTH)
+  periodStart         DateTime?
+  periodEnd           DateTime?
+  cancelAt            DateTime?
+  cancelAtPeriodEnd   Boolean            @default(false)
+  graceUntil          DateTime?
+  /// Resolved features at purchase or last renewal; see lib/entitlements.ts.
+  entitlementSnapshot Json?
+  utm                 Json               @default("{}")
+  planPriceId         String?
+  /// The gateway plan id this subscriber pays on (older ids = grandfathered prices).
+  providerPlanId      String?
+  billingMode         BillingMode        @default(SUBSCRIPTION)
+  /// Downgrades wait for the cycle end; this is the plan they move to.
+  scheduledPlanId     String?
+  checkoutSessionId   String?
+  /// PAYMENT_LINK billing: the periodEnd the last renewal link was sent for.
+  renewalLinkFor      DateTime?
+  renewalLinkUrl      String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   plan      Plan      @relation(fields: [planId], references: [id])
@@ -684,6 +936,8 @@ model Payment {
   status         PaymentStatus   @default(PENDING)
   email          String?
   meta           Json            @default("{}")
+  refundedAmount Decimal         @default(0) @db.Decimal(10, 2)
+  refundReason   String?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
@@ -702,10 +956,15 @@ model Invoice {
   subscriptionId String?
   provider       PaymentProvider
   providerId     String
-  number         String?
+  /// Our sequential number per financial year, e.g. INV-2026-27-0001.
+  number         String?         @unique
+  paymentId      String?         @unique
   amount         Decimal         @db.Decimal(10, 2)
   currency       String          @default("usd")
   status         InvoiceStatus   @default(OPEN)
+  /// Buyer and line items frozen at issue time.
+  buyer          Json            @default("{}")
+  lines          Json            @default("[]")
   hostedUrl      String?
   pdfUrl         String?
   periodStart    DateTime?
@@ -850,4 +1109,83 @@ model RateLimit {
 
   @@unique([bucket, key, windowStart])
   @@index([expiresAt])
+}
+
+// ------------------------------ billing (V2) ------------------------------
+
+/// One attempt to buy. Holds the buyer's details until the webhook provisions
+/// the account, and drives the abandoned-checkout emails.
+model CheckoutSession {
+  id             String          @id @default(cuid())
+  email          String
+  planId         String
+  planPriceId    String
+  currency       String
+  interval       BillingInterval
+  amount         Decimal         @db.Decimal(10, 2)
+  billingMode    BillingMode     @default(SUBSCRIPTION)
+  provider       PaymentProvider
+  /// Gateway subscription id or order id.
+  providerRef    String?
+  status         CheckoutStatus  @default(STARTED)
+  /// businessName, domain, industrySlug, country, city, leadId, workspaceId
+  details        Json            @default("{}")
+  utm            Json            @default("{}")
+  workspaceId    String?
+  reminderCount  Int             @default(0)
+  lastReminderAt DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@unique([provider, providerRef])
+  @@index([status, createdAt])
+  @@index([email])
+}
+
+/// Latest result per workspace × promise (spec 13.6).
+model DeliveryCheck {
+  id             String         @id @default(cuid())
+  workspaceId    String
+  subscriptionId String?
+  /// e.g. weekly_scan, weekly_brief_email, content_pieces, access
+  metric         String
+  expected       Float          @default(0)
+  delivered      Float          @default(0)
+  status         DeliveryStatus
+  detail         String         @default("")
+  taskId         String?
+  checkedAt      DateTime       @default(now())
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, metric])
+  @@index([status, checkedAt])
+}
+
+/// Credits such as "audit fee back if you start Growth within 30 days".
+model Coupon {
+  id                     String    @id @default(cuid())
+  code                   String    @unique
+  workspaceId            String
+  kind                   String
+  amount                 Decimal   @db.Decimal(10, 2)
+  currency               String
+  sourcePaymentId        String?
+  expiresAt              DateTime
+  redeemedAt             DateTime?
+  redeemedSubscriptionId String?
+  createdAt              DateTime  @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, expiresAt])
+}
+
+/// Sequential invoice numbers per financial year (April–March).
+model InvoiceSequence {
+  fiscalYear String @id
+  last       Int    @default(0)
 }

@@ -1,5 +1,6 @@
 import createMDX from '@next/mdx';
 import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
 
 /** Headers that do not depend on a per-request nonce (CSP is set in middleware). */
 const SECURITY_HEADERS = [
@@ -43,5 +44,6 @@ const nextConfig: NextConfig = {
 };
 
 const withMDX = createMDX({});
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
-export default withMDX(nextConfig);
+export default withNextIntl(withMDX(nextConfig));

@@ -23,17 +23,19 @@ export async function fetchTopQueries(input: {
 
   const workspace = await prisma.workspace.findUnique({
     where: { id: input.workspaceId },
-    select: { domain: true, city: true, category: true },
+    select: { domain: true, city: true, country: true, industry: { select: { name: true } } },
   });
   if (!workspace) return [];
 
   if (tokens.mock) {
     // Deterministic stand-in so the UI is exercisable without a real property.
+    const industry = (workspace.industry?.name ?? 'business').toLowerCase();
+    const place = workspace.city ?? workspace.country;
     return [
-      { query: `${workspace.category} ${workspace.city}`, clicks: 84, impressions: 1920, position: 4.2 },
-      { query: `emergency ${workspace.category} near me`, clicks: 51, impressions: 1440, position: 6.8 },
-      { query: `${workspace.category} cost ${workspace.city}`, clicks: 33, impressions: 980, position: 8.1 },
-      { query: `best ${workspace.category} company`, clicks: 21, impressions: 760, position: 11.4 },
+      { query: `${industry} ${place}`, clicks: 84, impressions: 1920, position: 4.2 },
+      { query: `${industry} near me`, clicks: 51, impressions: 1440, position: 6.8 },
+      { query: `${industry} cost ${place}`, clicks: 33, impressions: 980, position: 8.1 },
+      { query: `best ${industry}`, clicks: 21, impressions: 760, position: 11.4 },
     ].slice(0, input.limit ?? 10);
   }
 

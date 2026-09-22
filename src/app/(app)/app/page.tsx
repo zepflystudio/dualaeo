@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/
 import { Button } from '@/components/ui/button';
 import { requireUser } from '@/lib/session';
 import { listAccessibleWorkspaces } from '@/lib/workspace';
+import { locationLine } from '@/lib/business';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +46,8 @@ export default async function AppHomePage() {
           <Card key={workspace.id}>
             <CardHeader>
               <CardDescription>
-                {workspace.city}, {workspace.state} · {workspace.category}
+                {locationLine(workspace)}
+                {workspace.industry ? ` · ${workspace.industry.name}` : ''}
               </CardDescription>
               <Link href={`/app/${workspace.id}`} className="font-medium hover:underline">
                 {workspace.name}

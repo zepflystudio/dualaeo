@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { disconnectPrisma, prisma } from '@/lib/db';
 import { stopBoss } from '@/jobs/boss';
-import { currencyForGateway, defaultGatewayFor, toPaymentProvider } from '@/lib/payments/gateways';
+import { defaultGatewayFor, toPaymentProvider } from '@/lib/payments/gateways';
 import { provisionPurchase } from '@/lib/payments/provision';
 import { startCheckout } from '@/lib/payments/checkout';
 import {
@@ -17,6 +17,7 @@ import {
 } from '@/lib/payments/webhooks';
 import { safeEqual } from '@/lib/crypto';
 import { describeDb, uniqueSuffix } from '../helpers/db';
+import { testIndustry } from '../helpers/plans';
 
 const suffix = uniqueSuffix();
 const EMAIL = `buyer-${suffix}@realbusiness.com`;
@@ -39,12 +40,11 @@ async function cleanup() {
 }
 
 describe('gateway routing', () => {
-  it('maps a gateway to its currency and payment provider', () => {
-    expect(currencyForGateway('STRIPE')).toBe('usd');
-    expect(currencyForGateway('RAZORPAY')).toBe('inr');
+  it('maps a gateway to its payment provider', () => {
     expect(toPaymentProvider('RAZORPAY')).toBe('RAZORPAY');
-    // A simulated purchase is recorded under Stripe with `meta.simulated`.
-    expect(toPaymentProvider('MOCK')).toBe('STRIPE');
+    expect(toPaymentProvider('STRIPE')).toBe('STRIPE');
+    // Simulated purchases get their own provider value (and `meta.simulated`).
+    expect(toPaymentProvider('MOCK')).toBe('MOCK');
   });
 });
 
@@ -102,8 +102,6 @@ describeDb('purchase provisioning', () => {
       businessName: `Buyer Roofing ${suffix}`,
       domain: DOMAIN,
       city: 'Austin',
-      state: 'TX',
-      category: 'roofing',
       provider: 'STRIPE',
       providerPaymentId: `pi_${suffix}`,
       providerSubscriptionId: `sub_${suffix}`,
@@ -169,8 +167,6 @@ describeDb('purchase provisioning', () => {
       businessName: `Audit Buyer ${suffix}`,
       domain: `audit-${suffix}.test.local`,
       city: 'Phoenix',
-      state: 'AZ',
-      category: 'hvac',
       provider: 'STRIPE',
       providerPaymentId: `pi_audit_${suffix}`,
       amount: 297,
@@ -192,14 +188,15 @@ describeDb('purchase provisioning', () => {
 
   it('attaches a converted lead to the new workspace', async () => {
     const leadEmail = `lead-${suffix}@realbusiness.com`;
+    const plumbing = await testIndustry('plumbing');
     const lead = await prisma.lead.create({
       data: {
         email: leadEmail,
         businessName: `Lead Plumbing ${suffix}`,
         domain: `lead-${suffix}.test.local`,
         city: 'Charlotte',
-        state: 'NC',
-        category: 'plumbing',
+        region: 'NC',
+        industryId: plumbing.id,
       },
     });
 
@@ -222,7 +219,8 @@ describeDb('purchase provisioning', () => {
     });
     // Business details come from the lead when the checkout form omits them.
     expect(workspace.city).toBe('Charlotte');
-    expect(workspace.category).toBe('plumbing');
+    expect(workspace.industryId).toBe(plumbing.id);
+    expect(workspace.isLocalBusiness).toBe(true);
   });
 
   it('simulates the whole purchase when no gateway is connected', async () => {
@@ -232,8 +230,6 @@ describeDb('purchase provisioning', () => {
       businessName: `Simulated ${suffix}`,
       domain: `sim-${suffix}.test.local`,
       city: 'Austin',
-      state: 'TX',
-      category: 'roofing',
     });
 
     expect(result.simulated).toBe(true);
@@ -302,8 +298,6 @@ describeDb('webhook handling', () => {
       businessName: `Dunning ${suffix}`,
       domain: `dunning-${suffix}.test.local`,
       city: 'Austin',
-      state: 'TX',
-      category: 'roofing',
       provider: 'STRIPE',
       providerPaymentId: `pi_dun_${suffix}`,
       providerSubscriptionId: `sub_dun_${suffix}`,
@@ -422,8 +416,9 @@ describeDb('payment routing settings', () => {
     await disconnectPrisma();
   });
 
-  it('defaults USD to Stripe and INR to Razorpay', async () => {
-    expect(await defaultGatewayFor('usd')).toBe('STRIPE');
-    expect(await defaultGatewayFor('inr')).toBe('RAZORPAY');
+  it('routes every launch currency to Razorpay by default', async () => {
+    for (const currency of ['usd', 'gbp', 'cad', 'aud', 'eur', 'aed']) {
+      expect(await defaultGatewayFor(currency)).toBe('RAZORPAY');
+    }
   });
 });

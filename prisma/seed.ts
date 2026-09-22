@@ -1,7 +1,14 @@
 import 'dotenv/config';
 import { prisma, disconnectPrisma } from '../src/lib/db';
 import { SETTING_KEYS } from '../src/lib/settings';
-import type { Prisma } from '../src/generated/prisma/client';
+import {
+  FEATURES,
+  INDUSTRIES,
+  MARKETS,
+  PLANS,
+  industryTemplates,
+  priceSeeds,
+} from './catalog';
 
 const SEED_ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'owner@example.com';
 
@@ -77,8 +84,8 @@ const DEMO_WORKSPACES = [
     name: 'Summit Roofing',
     domain: 'summitroofing.example.com',
     city: 'Austin',
-    state: 'TX',
-    category: 'roofing',
+    region: 'TX',
+    industry: 'roofing',
     brandNames: ['Summit Roofing', 'Summit Roofing & Exteriors'],
     planKey: 'growth',
     competitors: ['Lone Star Roofers', 'Texas Peak Roofing', 'Hill Country Exteriors'],
@@ -87,8 +94,8 @@ const DEMO_WORKSPACES = [
     name: 'BlueFlame HVAC',
     domain: 'blueflamehvac.example.com',
     city: 'Phoenix',
-    state: 'AZ',
-    category: 'hvac',
+    region: 'AZ',
+    industry: 'hvac',
     brandNames: ['BlueFlame HVAC', 'Blue Flame Heating & Air'],
     planKey: 'dominate',
     competitors: ['Desert Air Pros', 'Valley Comfort Systems', 'Sun City Cooling'],
@@ -97,22 +104,22 @@ const DEMO_WORKSPACES = [
     name: 'Rapid Response Plumbing',
     domain: 'rapidplumbing.example.com',
     city: 'Charlotte',
-    state: 'NC',
-    category: 'plumbing',
+    region: 'NC',
+    industry: 'plumbing',
     brandNames: ['Rapid Response Plumbing'],
     planKey: 'growth',
     competitors: ['Queen City Plumbers', 'Carolina Drain Co', 'Piedmont Pipeworks'],
   },
 ];
 
-const PROMPT_TEMPLATES = [
-  'best {category} company in {city} {state}',
-  'who should I call for emergency {category} in {city}',
-  'top rated {category} contractors near {city} {state}',
-  'affordable {category} repair {city}',
-  '{category} company with best reviews in {city}',
-  'who does same day {category} service in {city} {state}',
-];
+/** Demo prompts: the first six templates of the demo's industry, placed in its city. */
+function demoPrompts(demo: (typeof DEMO_WORKSPACES)[number]): string[] {
+  const industry = INDUSTRIES.find((row) => row.slug === demo.industry);
+  if (!industry) return [];
+  return industryTemplates(industry)
+    .slice(0, 6)
+    .map((template) => template.replaceAll('{place}', `${demo.city}, ${demo.region}`));
+}
 
 /** Deterministic pseudo-random so reseeding produces the same demo history. */
 function seededRandom(seed: number): () => number {
@@ -124,7 +131,11 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-async function seedUsers() {
+async function seedUsers(demo: boolean) {
+  // In production the owner comes only from SEED_ADMIN_EMAIL; never a placeholder address.
+  if (!process.env.SEED_ADMIN_EMAIL && process.env.NODE_ENV === 'production') {
+    return { admin: null, team: [] };
+  }
   const admin = await prisma.user.upsert({
     where: { email: SEED_ADMIN_EMAIL },
     create: {
@@ -136,7 +147,7 @@ async function seedUsers() {
     update: { role: 'SUPER_ADMIN' },
   });
 
-  const team = await Promise.all(
+  const team = !demo ? [] : await Promise.all(
     [
       { email: 'maya@team.example.com', name: 'Maya Chen' },
       { email: 'devon@team.example.com', name: 'Devon Ruiz' },
@@ -152,116 +163,121 @@ async function seedUsers() {
   return { admin, team };
 }
 
-async function seedPlans() {
-  const engines = await prisma.engine.findMany({ select: { id: true, key: true } });
-  const byKey = new Map(engines.map((e) => [e.key, e.id]));
-  const ids = (keys: string[]) => keys.map((k) => byKey.get(k)).filter((v): v is string => !!v);
-
-  const plans: Prisma.PlanCreateInput[] = [
-    {
-      key: 'free',
-      name: 'Free AI Visibility Check',
-      description: 'The free teaser: 5 buyer questions across 3 engines plus an on-site audit.',
-      priceUsd: 0,
-      priceInr: 0,
-      interval: 'ONE_TIME',
-      promptLimit: 5,
-      engineIds: ids(['chatgpt', 'perplexity', 'google_ai_overviews']),
-      scanFrequency: 'ONCE',
-      contentCredits: 0,
-      locations: 1,
-      sortOrder: 0,
-      features: [
-        '5 buyer questions × 3 AI engines',
-        'Visibility score and competitor names',
-        'On-site AI-readiness audit',
-        'Fix plan preview',
-      ],
-    },
-    {
-      key: 'audit',
-      name: 'Full Audit',
-      description: 'One-time deep audit: 50 prompts across 5 engines and a 90-day plan.',
-      priceUsd: 297,
-      priceInr: 24900,
-      interval: 'ONE_TIME',
-      promptLimit: 50,
-      engineIds: ids(['chatgpt', 'claude', 'gemini', 'perplexity', 'google_ai_overviews']),
-      scanFrequency: 'ONCE',
-      contentCredits: 0,
-      locations: 1,
-      sortOrder: 1,
-      features: [
-        '50 buyer prompts × 5 AI engines',
-        'Competitor gap analysis with cited sources',
-        'On-site AI-readiness audit',
-        '90-day fix plan (PDF + dashboard)',
-      ],
-    },
-    {
-      key: 'growth',
-      name: 'Growth',
-      description: 'Weekly tracking plus done-for-you fixes and content.',
-      priceUsd: 997,
-      priceInr: 82900,
-      interval: 'MONTHLY',
-      promptLimit: 50,
-      engineIds: ids(['chatgpt', 'claude', 'gemini', 'perplexity', 'google_ai_overviews']),
-      scanFrequency: 'WEEKLY',
-      contentCredits: 4,
-      locations: 1,
-      sortOrder: 2,
-      features: [
-        'Weekly tracking across 5 engines',
-        'Monday brief email',
-        'Schema, FAQ and llms.txt done for you',
-        '4 content pieces per month',
-        'Google Business Profile posts',
-        'Monthly report · 1 location',
-      ],
-    },
-    {
-      key: 'dominate',
-      name: 'Dominate',
-      description: 'Everything in Growth plus off-site work and 3 locations.',
-      priceUsd: 1997,
-      priceInr: 165900,
-      interval: 'MONTHLY',
-      promptLimit: 100,
-      engineIds: ids(['chatgpt', 'claude', 'gemini', 'perplexity', 'google_ai_overviews']),
-      scanFrequency: 'WEEKLY',
-      contentCredits: 8,
-      locations: 3,
-      sortOrder: 3,
-      features: [
-        'Everything in Growth',
-        'Off-site tasks: listings and citation outreach',
-        '8 content pieces per month',
-        '3 locations',
-      ],
-    },
-  ];
-
-  for (const plan of plans) {
-    await prisma.plan.upsert({
-      where: { key: plan.key },
-      create: plan,
-      update: {
-        name: plan.name,
-        description: plan.description,
-        priceUsd: plan.priceUsd,
-        priceInr: plan.priceInr,
-        interval: plan.interval,
-        promptLimit: plan.promptLimit,
-        engineIds: plan.engineIds,
-        scanFrequency: plan.scanFrequency,
-        contentCredits: plan.contentCredits,
-        locations: plan.locations,
-        features: plan.features,
-        sortOrder: plan.sortOrder,
-      },
+/**
+ * Plans, features and prices. Outside production (or with --reset-catalog) the
+ * seed resets them to the spec defaults; in production it only fills gaps, so
+ * re-running it never undoes an admin's edits.
+ */
+async function seedCatalog(reset: boolean) {
+  for (const [index, feature] of FEATURES.entries()) {
+    const data = {
+      name: feature.name,
+      description: feature.description ?? '',
+      kind: feature.kind,
+      unit: feature.unit ?? null,
+      group: feature.group,
+      metered: feature.metered ?? false,
+      deliveryMetric: feature.deliveryMetric ?? null,
+      sortOrder: (index + 1) * 10,
+    };
+    await prisma.feature.upsert({
+      where: { key: feature.key },
+      create: { key: feature.key, ...data },
+      update: reset ? data : {},
     });
   }
+
+  for (const seed of PLANS) {
+    const data = {
+      name: seed.name,
+      tagline: seed.tagline,
+      description: seed.description,
+      kind: seed.kind,
+      group: seed.group,
+      badge: seed.badge ?? null,
+      isPublic: seed.isPublic,
+      ctaLabel: seed.ctaLabel,
+      selfServe: seed.selfServe,
+      bookCall: seed.bookCall,
+      annualEnabled: seed.annualEnabled,
+      sortOrder: seed.sortOrder,
+      active: true,
+    };
+    const plan = await prisma.plan.upsert({
+      where: { key: seed.key },
+      create: { key: seed.key, ...data },
+      update: reset ? data : {},
+    });
+
+    for (const feature of FEATURES) {
+      const cell = seed.features[feature.key];
+      if (cell === undefined) {
+        if (reset) await prisma.planFeature.deleteMany({ where: { planId: plan.id, featureKey: feature.key } });
+        continue;
+      }
+      const value = {
+        enabled: cell !== false,
+        limitValue: typeof cell === 'number' ? cell : null,
+        textValue: typeof cell === 'string' ? cell : null,
+      };
+      await prisma.planFeature.upsert({
+        where: { planId_featureKey: { planId: plan.id, featureKey: feature.key } },
+        create: { planId: plan.id, featureKey: feature.key, ...value },
+        update: reset ? value : {},
+      });
+    }
+  }
+
+  const planIds = new Map(
+    (await prisma.plan.findMany({ select: { id: true, key: true } })).map((p) => [p.key, p.id]),
+  );
+  for (const price of priceSeeds()) {
+    const planId = planIds.get(price.planKey);
+    if (!planId) continue;
+    await prisma.planPrice.upsert({
+      where: { planId_currency_interval: { planId, currency: price.currency, interval: price.interval } },
+      create: { planId, currency: price.currency, interval: price.interval, amount: price.amount },
+      update: reset ? { amount: price.amount, active: true } : {},
+    });
+  }
+}
+
+async function seedMarkets() {
+  for (const market of MARKETS) {
+    const { cities, ...data } = market;
+    await prisma.market.upsert({ where: { code: market.code }, create: data, update: {} });
+    for (const [priority, city] of cities.entries()) {
+      await prisma.marketCity.upsert({
+        where: { marketCode_slug: { marketCode: market.code, slug: city.slug } },
+        create: { marketCode: market.code, ...city, priority: cities.length - priority },
+        update: {},
+      });
+    }
+  }
+}
+
+async function seedIndustries(reset: boolean) {
+  for (const [index, industry] of INDUSTRIES.entries()) {
+    const data = {
+      name: industry.name,
+      isLocal: industry.isLocal,
+      schemaTypes: industry.schemaTypes,
+      promptTemplates: industryTemplates(industry),
+      sortOrder: index + 1,
+    };
+    const existing = await prisma.industry.findUnique({ where: { slug: industry.slug } });
+    if (!existing) {
+      await prisma.industry.create({ data: { slug: industry.slug, ...data } });
+      continue;
+    }
+    // Legacy rows from the V2 migration have no templates yet; fill them in.
+    const isLegacy = Array.isArray(existing.promptTemplates) && existing.promptTemplates.length === 0;
+    if (reset || isLegacy) await prisma.industry.update({ where: { id: existing.id }, data });
+  }
+}
+
+async function seedSiteSetting() {
+  await prisma.siteSetting.upsert({ where: { id: 'default' }, create: { id: 'default' }, update: {} });
 }
 
 async function seedEngines() {
@@ -313,13 +329,20 @@ async function seedSpendCaps() {
 
 async function seedSettings() {
   const defaults: Array<[string, unknown]> = [
-    [SETTING_KEYS.defaultGatewayByCurrency, { usd: 'STRIPE', inr: 'RAZORPAY' }],
+    [SETTING_KEYS.defaultGatewayByCurrency, { default: 'RAZORPAY' }],
     [SETTING_KEYS.shopifyEnabled, false],
-    [SETTING_KEYS.freeCheckPromptCount, 5],
-    [SETTING_KEYS.freeCheckDailyLimitPerIp, 3],
-    [SETTING_KEYS.brandName, 'AEO Platform'],
-    [SETTING_KEYS.brandDomain, 'example.com'],
+    [SETTING_KEYS.freeCheckEngines, ['chatgpt', 'perplexity', 'google_ai_overviews']],
   ];
+  // V2 moved every currency to Razorpay; replace the V1 default only if nobody changed it.
+  const routing = await prisma.appSetting.findUnique({ where: { key: SETTING_KEYS.defaultGatewayByCurrency } });
+  const legacy = routing?.valueJson as Record<string, string> | undefined;
+  if (legacy && legacy.usd === 'STRIPE' && legacy.inr === 'RAZORPAY' && Object.keys(legacy).length === 2) {
+    await prisma.appSetting.update({
+      where: { key: SETTING_KEYS.defaultGatewayByCurrency },
+      data: { valueJson: { default: 'RAZORPAY' } },
+    });
+  }
+
   for (const [key, valueJson] of defaults) {
     await prisma.appSetting.upsert({
       where: { key },
@@ -330,12 +353,15 @@ async function seedSettings() {
 }
 
 async function seedDemoWorkspaces(teamUserIds: string[]) {
-  const plans = await prisma.plan.findMany({ select: { id: true, key: true, priceUsd: true } });
+  const plans = await prisma.plan.findMany({
+    select: { id: true, key: true, prices: { where: { currency: 'USD', interval: 'MONTH' } } },
+  });
   const planByKey = new Map(plans.map((p) => [p.key, p]));
   const engines = await prisma.engine.findMany({ orderBy: { sortOrder: 'asc' } });
 
   for (const [index, demo] of DEMO_WORKSPACES.entries()) {
     const plan = planByKey.get(demo.planKey);
+    const industry = await prisma.industry.findUnique({ where: { slug: demo.industry } });
     const existing = await prisma.workspace.findFirst({ where: { domain: demo.domain } });
     if (existing) continue;
 
@@ -351,19 +377,18 @@ async function seedDemoWorkspaces(teamUserIds: string[]) {
         name: demo.name,
         domain: demo.domain,
         brandNames: demo.brandNames,
+        country: 'US',
+        region: demo.region,
         city: demo.city,
-        state: demo.state,
-        category: demo.category,
+        isLocalBusiness: true,
+        industryId: industry?.id ?? null,
         planId: plan?.id ?? null,
         status: 'ACTIVE',
         assignedTeamUserId: teamUserIds[index % teamUserIds.length],
         memberships: { create: { userId: owner.id, role: 'OWNER' } },
         prompts: {
-          create: PROMPT_TEMPLATES.map((template) => ({
-            text: template
-              .replace('{category}', demo.category)
-              .replace('{city}', demo.city)
-              .replace('{state}', demo.state),
+          create: demoPrompts(demo).map((text) => ({
+            text,
             intent: 'hire',
             source: 'AUTO' as const,
           })),
@@ -378,7 +403,7 @@ async function seedDemoWorkspaces(teamUserIds: string[]) {
         spendCaps: {
           create: {
             scope: 'WORKSPACE_MONTHLY' as const,
-            limitUsd: Number(plan?.priceUsd ?? 997) * 0.25,
+            limitUsd: Number(plan?.prices[0]?.amount ?? 997) * 0.25,
             action: 'BLOCK' as const,
           },
         },
@@ -442,7 +467,7 @@ async function seedScanHistory(
             competitors: demo.competitors.slice(0, 2 + Math.floor(random() * 2)),
             citations: engine.key === 'perplexity' ? [`https://${demo.domain}/`] : [],
             excerpt: mentioned
-              ? `${demo.brandNames[0]} is frequently recommended for ${demo.category} work in ${demo.city}.`
+              ? `${demo.brandNames[0]} is frequently recommended for ${demo.industry} work in ${demo.city}.`
               : `Top picks in ${demo.city}: ${demo.competitors.slice(0, 3).join(', ')}.`,
             cacheKey: `seed:${run.id}:${engine.key}:${prompt.id}`,
             costUsd: cost,
@@ -479,7 +504,7 @@ async function seedScanHistory(
         robotsBlocks: week > 2 ? ['GPTBot disallowed in robots.txt'] : [],
         schemaFound: ['LocalBusiness', ...(week > 3 ? [] : ['FAQPage'])],
         llmsTxt: week <= 1,
-        headings: [`${demo.category} services in ${demo.city}`, 'Service area', 'Reviews'],
+        headings: [`${demo.industry} services in ${demo.city}`, 'Service area', 'Reviews'],
         findings:
           week > 2
             ? [
@@ -496,24 +521,35 @@ async function seedScanHistory(
 
 async function main() {
   console.log('Seeding…');
-  const { admin, team } = await seedUsers();
+  const production = process.env.NODE_ENV === 'production';
+  const reset = !production || process.argv.includes('--reset-catalog');
+  const demo = !production || process.argv.includes('--demo');
+
+  const { admin, team } = await seedUsers(demo);
   await seedEngines();
-  await seedPlans();
+  await seedCatalog(reset);
+  await seedMarkets();
+  await seedIndustries(reset);
+  await seedSiteSetting();
   await seedModelPrices();
   await seedSpendCaps();
   await seedSettings();
-  await seedDemoWorkspaces(team.map((t) => t.id));
+  if (demo) await seedDemoWorkspaces(team.map((t) => t.id));
 
   const counts = {
     users: await prisma.user.count(),
     plans: await prisma.plan.count(),
+    features: await prisma.planFeature.count(),
+    prices: await prisma.planPrice.count(),
+    markets: await prisma.market.count(),
+    industries: await prisma.industry.count(),
     engines: await prisma.engine.count(),
     workspaces: await prisma.workspace.count(),
     scanRuns: await prisma.scanRun.count(),
     scanResults: await prisma.scanResult.count(),
     costLogs: await prisma.costLog.count(),
   };
-  console.log(`Super admin: ${admin.email}`);
+  console.log(`Super admin: ${admin?.email ?? '(set SEED_ADMIN_EMAIL to create one)'}`);
   console.table(counts);
 }
 

@@ -1,9 +1,8 @@
 import Link from 'next/link';
-import { Check } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BRAND, FAQS, OFFER_LADDER, SAMPLE_REPORT } from '@/content/marketing';
+import { BRAND, FAQS, SAMPLE_REPORT } from '@/content/marketing';
 
 /** Big number with a 0–100 arc. Server-rendered SVG, no client JS. */
 export function ScoreDial({
@@ -121,48 +120,6 @@ export function SampleReport() {
   );
 }
 
-export function PricingCards({ ids = false }: { ids?: boolean }) {
-  return (
-    <div className="grid gap-6 lg:grid-cols-4">
-      {OFFER_LADDER.map((tier) => (
-        <Card
-          key={tier.key}
-          id={ids ? tier.key : undefined}
-          className={tier.highlight ? 'border-primary shadow-lg' : undefined}
-        >
-          <CardHeader>
-            {tier.highlight ? (
-              <Badge className="mb-2 w-fit">Most popular</Badge>
-            ) : null}
-            <CardTitle>{tier.name}</CardTitle>
-            <p className="mt-2">
-              <span className="text-3xl font-semibold tracking-tight">{tier.price}</span>
-              <span className="text-muted-foreground text-sm">{tier.cadence}</span>
-            </p>
-            <CardDescription className="mt-2">{tier.summary}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex h-full flex-col justify-between gap-6">
-            <ul className="space-y-2">
-              {tier.features.map((feature) => (
-                <li key={feature} className="flex gap-2 text-sm">
-                  <Check className="text-primary mt-0.5 size-4 shrink-0" />
-                  <span>{feature}</span>
-                </li>
-              ))}
-            </ul>
-            <Button
-              render={<Link href={tier.cta.href} />}
-              variant={tier.highlight ? 'default' : 'outline'}
-              className="w-full"
-            >
-              {tier.cta.label}
-            </Button>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  );
-}
 
 /** Native details/summary so the FAQ works without JavaScript and is crawlable. */
 export function FaqList({ items = FAQS }: { items?: { q: string; a: string }[] }) {

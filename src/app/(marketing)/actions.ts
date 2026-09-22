@@ -10,7 +10,6 @@ import { guardByIp, guardByKey } from '@/lib/guard';
 import { verifyTurnstile } from '@/lib/turnstile';
 import { sendTemplate } from '@/lib/email';
 import { appUrl } from '@/lib/env';
-import { CATEGORIES, US_STATES } from '@/content/marketing';
 
 export type FreeCheckActionResult =
   | { ok: true; leadId: string; status: 'started' | 'existing' | 'waitlisted'; message?: string }
@@ -28,9 +27,9 @@ const websiteSchema = z
 const freeCheckSchema = z.object({
   businessName: z.string().trim().min(2, 'Enter your business name.').max(120),
   website: websiteSchema,
-  city: z.string().trim().min(2, 'Enter your city.').max(80),
-  state: z.enum(US_STATES as [string, ...string[]], { message: 'Pick your state.' }),
-  category: z.enum(CATEGORIES as [string, ...string[]], { message: 'Pick your trade.' }),
+  industry: z.string().trim().min(2, 'Pick your industry.').max(80),
+  country: z.string().trim().regex(/^[A-Za-z]{2}$/, 'Pick your country.'),
+  city: z.string().trim().min(2, 'Enter your city.').max(80).optional(),
   email: z.email('Enter a valid email address.'),
   phone: z.string().trim().max(40).optional(),
   turnstileToken: z.string().optional(),
@@ -55,9 +54,9 @@ export async function startFreeCheckAction(input: unknown): Promise<FreeCheckAct
   const result = await startFreeCheck({
     businessName: parsed.data.businessName,
     website: parsed.data.website,
+    industrySlug: parsed.data.industry,
+    country: parsed.data.country.toUpperCase(),
     city: parsed.data.city,
-    state: parsed.data.state,
-    category: parsed.data.category,
     email: parsed.data.email,
     phone: parsed.data.phone,
     ip,

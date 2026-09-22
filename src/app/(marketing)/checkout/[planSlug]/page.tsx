@@ -1,11 +1,21 @@
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Section } from '@/components/marketing/site-chrome';
 import { BRAND } from '@/content/marketing';
+import { businessFormOptions } from '@/lib/business-options';
 import { prisma } from '@/lib/db';
+import { toCurrency, visitorCurrency } from '@/lib/markets';
 import { gatewayStatuses, defaultGatewayFor } from '@/lib/payments/gateways';
-import { CheckoutForm } from './checkout-form';
+import {
+  formatMoney,
+  intervalFor,
+  intervalSuffix,
+  planFeatureLabels,
+  resolvePlanPrice,
+} from '@/lib/plans';
+import { CheckoutForm } from '../checkout-form';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,35 +25,47 @@ export const metadata = {
 };
 
 export default async function CheckoutPage({
+  params,
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string; lead?: string }>;
+  params: Promise<{ planSlug: string }>;
+  searchParams: Promise<{ lead?: string; currency?: string; interval?: string }>;
 }) {
-  const { plan: planKey, lead: leadId } = await searchParams;
+  const { planSlug } = await params;
+  const { lead: leadId, currency: requestedCurrency, interval: requestedInterval } = await searchParams;
 
   const plan = await prisma.plan.findFirst({
-    where: { key: planKey ?? 'growth', active: true, priceUsd: { gt: 0 } },
+    where: { key: planSlug, active: true, kind: { not: 'FREE' } },
   });
   if (!plan) notFound();
 
-  const [gateways, preferred] = await Promise.all([gatewayStatuses(), defaultGatewayFor('usd')]);
-  const lead = leadId
-    ? await prisma.lead.findUnique({
-        where: { id: leadId },
-        select: {
-          id: true,
-          email: true,
-          businessName: true,
-          domain: true,
-          city: true,
-          state: true,
-          category: true,
-        },
-      })
-    : null;
+  const currency = toCurrency(requestedCurrency) ?? (await visitorCurrency());
+  const interval = intervalFor(plan, requestedInterval);
+  const price = await resolvePlanPrice(plan.id, currency, interval);
+  if (!price) notFound();
 
-  const features = Array.isArray(plan.features) ? (plan.features as string[]) : [];
-  const isSubscription = plan.interval !== 'ONE_TIME';
+  const [gateways, preferred, features, options, lead] = await Promise.all([
+    gatewayStatuses(),
+    defaultGatewayFor(price.currency),
+    planFeatureLabels(plan.id),
+    businessFormOptions(await headers()),
+    leadId
+      ? prisma.lead.findUnique({
+          where: { id: leadId },
+          select: {
+            id: true,
+            email: true,
+            businessName: true,
+            domain: true,
+            city: true,
+            country: true,
+            industry: { select: { slug: true } },
+          },
+        })
+      : null,
+  ]);
+
+  const isSubscription = plan.kind === 'RECURRING';
 
   return (
     <Section>
@@ -55,11 +77,9 @@ export default async function CheckoutPage({
           <h1 className="text-3xl font-semibold tracking-tight">{plan.name}</h1>
           <p className="mt-2">
             <span className="text-3xl font-semibold tracking-tight">
-              ${Number(plan.priceUsd).toLocaleString('en-US')}
+              {formatMoney(Number(price.amount), price.currency)}
             </span>
-            <span className="text-muted-foreground text-sm">
-              {isSubscription ? (plan.interval === 'YEARLY' ? '/year' : '/month') : ' one-time'}
-            </span>
+            <span className="text-muted-foreground text-sm">{intervalSuffix(price.interval)}</span>
           </p>
           <p className="text-muted-foreground mt-3 leading-relaxed">{plan.description}</p>
 
@@ -82,10 +102,25 @@ export default async function CheckoutPage({
           <CardContent>
             <CheckoutForm
               planKey={plan.key}
+              currency={price.currency}
+              interval={price.interval}
+              priceLabel={`${formatMoney(Number(price.amount), price.currency)}${intervalSuffix(price.interval)}`}
               gateways={gateways}
               preferredGateway={preferred}
-              priceInr={Number(plan.priceInr)}
-              lead={lead}
+              lead={
+                lead
+                  ? {
+                      id: lead.id,
+                      email: lead.email,
+                      businessName: lead.businessName,
+                      domain: lead.domain,
+                      city: lead.city,
+                      country: lead.country,
+                      industrySlug: lead.industry?.slug ?? null,
+                    }
+                  : null
+              }
+              {...options}
             />
           </CardContent>
         </Card>

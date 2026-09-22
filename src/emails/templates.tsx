@@ -292,6 +292,43 @@ export function PaymentFailedEmail({ step, billingUrl, ...base }: PaymentFailedP
   );
 }
 
+export type PaymentLinkProps = BaseProps & {
+  planName: string;
+  amount: string;
+  dueDate: string;
+  payUrl: string;
+};
+
+/** PAYMENT_LINK billing: the next period's link, sent 3 days before it is due. */
+export function PaymentLinkEmail({ planName, amount, dueDate, payUrl, ...base }: PaymentLinkProps) {
+  return (
+    <EmailShell preview={`Your ${planName} renewal is due ${dueDate}`} {...base}>
+      <Text style={styles.heading}>Your next period is due {dueDate}</Text>
+      <Text style={styles.paragraph}>
+        {planName} renews for <strong>{amount}</strong>. Pay with the secure link below and your
+        access carries on without a break.
+      </Text>
+      <Cta href={payUrl} label="Pay now" />
+    </EmailShell>
+  );
+}
+
+export type CheckoutReminderProps = BaseProps & { planName: string; resumeUrl: string };
+
+/** Sent once or twice when a checkout is started and not finished. */
+export function CheckoutReminderEmail({ planName, resumeUrl, ...base }: CheckoutReminderProps) {
+  return (
+    <EmailShell preview={`Your ${planName} checkout is waiting`} {...base}>
+      <Text style={styles.heading}>You were one step from starting {planName}</Text>
+      <Text style={styles.paragraph}>
+        Your details are saved. If something went wrong with the payment, reply to this email and
+        we will sort it out.
+      </Text>
+      <Cta href={resumeUrl} label="Finish checkout" />
+    </EmailShell>
+  );
+}
+
 // ───────────────────────── non-transactional ─────────────────────────
 
 export type MondayBriefProps = BaseProps & {
