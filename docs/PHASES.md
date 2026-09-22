@@ -1,4 +1,4 @@
-# Phases — one per session
+# Phases — build P0 → P16 in order, autonomously
 
 | # | Build | Read these spec files | Done when |
 |---|---|---|---|
@@ -7,13 +7,20 @@
 | P2 | `lib/ai/call.ts`, ModelPrice, CostLog, SpendCap, cache layer, admin pages for prices + caps | 04 | unit tests for cost math + cap blocking |
 | P3 | Engine adapters (OpenRouter, Perplexity Sonar, DataForSEO), prompt generator, parser, scorer, site audit, fix generator, pg-boss queues + cron + `worker.ts`, mock fixtures | 05, 09 (jobs table only) | mock weekly scan creates results, score, assets, tasks, cost rows |
 | P4 | Marketing site + SEO pages + free-check flow, leads, public profiles, email gate, limits, Turnstile | 06, 10 (copy rules) | free check works end to end in mock mode |
-| P5 | Stripe + Razorpay checkout, plans, idempotent webhooks, billing portal, dunning, audit purchase → full-audit job | 02 (payments part) | test-mode purchase creates subscription + workspace |
+| P5 | Razorpay checkout (Stripe adapter optional/off), plans, idempotent webhooks, billing page, dunning, audit purchase → full-audit job (P11 extends this) | 02 (payments part), 13 | test-mode purchase creates subscription + workspace |
 | P6 | Client dashboard + Team panel + task queue + asset state machine + timers | 07 | draft → team approve → client approve → published (mock WP) |
 | P7 | Super Admin: overview, usage & cost, revenue, clients, leads, team, plans, engines, emails, webhooks, jobs, audit log, impersonation, CSV export | 08 | numbers reconcile with CostLog sums in a test |
 | P8 | WordPress plugin (PHP), GSC + GBP OAuth + GBP posts, Shopify behind flag | 02 (integrations rows) | plugin zip builds; OAuth works against mocks |
 | P9 | React Email templates + sending, Sentry, PostHog, rate limits (Postgres), security headers/CSP, sanitize AI HTML, Dockerfile, Railway config, README, `docs/LAUNCH_CHECKLIST.md`, 5 Playwright E2E flows | 09 (emails), 10 | all gates + E2E green, Lighthouse ≥ 90 on `/` |
+| P10 | **V2 foundation:** `Market`, `MarketCity`, `Feature`, `PlanFeature`, `WorkspaceOverride`, `UsageCounter`, `SiteSetting` (brand RankInAISEO / rankinaiseo.com defaults); reseed 6 plans + features + prices (no INR); migrate old Plan limit columns into PlanFeature and replace every read with `lib/entitlements.ts`; visitor currency detection | 13 (13.1, 13.4, 13.5), 01 | entitlements matrix test passes; grep finds no reads of removed Plan columns |
+| P11 | **Payments + delivery:** `PaymentProvider` (razorpay, stripe-optional, mock); Razorpay plan sync, subscription checkout, audit order, webhooks, plan change, cancel, dunning, PAYMENT_LINK fallback, invoices PDF, refunds; dynamic pricing page + plan cards; admin Plans & Features editor; `delivery-check` job + Delivery Monitor; abandoned-checkout emails | 13, 02 | webhook fixture tests + subscribe→onboard→scan integration test pass |
+| P12 | **Free check + tools:** cheap free-check recipe (templates, shared 7-day cache, no LLM parsing), `safeFetch`, 5 free tools, inline checker component (works without JS), upsell blocks in report | 12 | mock free check logs ≤ $0.04; cache hit costs $0; safeFetch tests pass |
+| P13 | **SEO engine:** `ContentPage`, `ContentRevision`, `Redirect`, `Keyword`, `ContentCalendarItem`; templates per page type + shortcodes; metadata, JSON-LD builders, segmented sitemap, robots, llms.txt/llms-full.txt, IndexNow, redirects, 404/410, related links, author pages, data gate + `seed-scan` + `seo-data-gate` jobs, consent banner + GA4 + events + Measurement Protocol purchase, UTM first-touch, performance budget + `pnpm perf` | 11 | SEO unit tests pass; Lighthouse budget met on placeholder content |
+| P14 | **Launch content:** write every page in `docs/content/PAGE_BRIEFS.md` into `content/<type>/<slug>.md`, in batches of 6 pages, following `docs/content/WRITING_RULES.md`; run `node scripts/content-lint.mjs <files> --strict` after each batch and rewrite until it passes; self-review each page with the rubric; commit each batch; `pnpm content:sync` | docs/content/* (read WRITING_RULES.md fully before every batch) | all launch pages pass `--strict`; alternatives saved as NEEDS_REVIEW; legal pages marked for lawyer review |
+| P15 | **Admin growth tabs:** sidebar groups; Today (+ daily digest email), Launch, SEO (score, checklist, pages, keywords, calendar, research & brief, AI draft with lint loop, technical audit, GSC, redirects/IndexNow, playbook), Content CMS, Marketing (checklist, tasks, directories, backlinks, UTM, funnel, prospects, playbook), Leads & Pipeline (+ nurture), Goals, Settings, Security (TOTP 2FA); jobs `seo-audit`, `seo-opportunities`, `seo-brief`, `backlink-verify`, `lead-nurture`, `daily-digest`; seed from `docs/playbooks/*` | 14, docs/playbooks/README.md (then each seed file only when seeding it) | admin can tick a checklist item, brief + draft a calendar item (mock), see Today list |
+| P16 | **Hardening + cross-testing:** everything in spec 15 — security items, full unit suite, 10 E2E flows, perf, a11y, `docs/READINESS.md` | 15 | all gates + 10 E2E + perf + a11y green |
 
-E2E flows (P9): free check · buy audit · subscribe Growth · asset approve → publish · admin changes provider key and sees cost dashboard.
+E2E flows: P9 builds the first 5; P16 replaces them with the 10 flows in spec 15.
 
-## Final report (after P9)
-Print: what was built, gate + E2E results, how to run locally (`pnpm dev` + `pnpm worker`), and the top items from `docs/LAUNCH_CHECKLIST.md` the owner must do (real API keys in /admin/integrations, Stripe/Razorpay live mode, Resend domain, Railway deploy).
+## Final report (after P16)
+Print: what was built, gate + E2E results, how to run locally (`pnpm dev` + `pnpm worker`), page count + lint results, and the go-live steps from `docs/READINESS.md` (Railway deploy, domain, AI_MOCK=0, keys in /admin/integrations, Razorpay live + webhook, $1 test payment, GA4/GSC/Bing, seed scans).

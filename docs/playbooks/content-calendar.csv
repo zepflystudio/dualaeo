@@ -1,0 +1,53 @@
+day_offset,type,path,title,primary_keyword,angle,status
+4,BLOG,/blog/best-ai-visibility-tools,"Best AI visibility tools (honest comparison, incl. us)",ai visibility tools,Compare by who each is for; mark facts [VERIFY]; include free options,IDEA
+7,BLOG,/blog/google-business-profile-and-chatgpt,Does Google Business Profile affect ChatGPT answers?,does google business profile affect chatgpt,Show what our scans see; explain Bing Places too,IDEA
+11,INDUSTRY_CITY,/ai-seo-for/dentists/new-york,AI SEO for dentists in New York,ai seo for dentists new york,Publish only when data gate passes,IDEA
+14,BLOG,/blog/bing-places-and-chatgpt,Why Bing Places matters for ChatGPT search,bing places chatgpt,ChatGPT search uses Bing results; claim + match details,IDEA
+18,INDUSTRY,/ai-seo-for/orthodontists,AI SEO for orthodontists,ai seo for orthodontists,Invisalign/braces queries; parent decision-makers,IDEA
+21,BLOG,/blog/ai-seo-for-local-business,AI SEO for local businesses: the 10 checks,ai seo for local business,Checklist post; link every tool,IDEA
+25,INDUSTRY_CITY,/ai-seo-for/law-firms/chicago,AI SEO for law firms in Chicago,ai seo for law firms chicago,Data-gated,IDEA
+28,BLOG,/blog/reviews-and-ai-recommendations,How reviews shape AI recommendations,reviews chatgpt recommendations,Volume vs recency vs detail; never fake reviews,IDEA
+32,INDUSTRY,/ai-seo-for/veterinarians,AI SEO for veterinarians,ai seo for veterinarians,Emergency vet queries; pet owners ask late at night,IDEA
+35,BLOG,/blog/ai-crawlers-list,Every AI crawler and what it does (updated list),ai crawlers list,Maintained list; link crawler checker; update monthly,IDEA
+39,INDUSTRY_CITY,/ai-seo-for/med-spas/los-angeles,AI SEO for med spas in Los Angeles,ai seo med spa los angeles,Data-gated,IDEA
+42,SERVICE,/for-agencies,White-label AI SEO for agencies,white label aeo,Agency partner offer; reseller pricing via Book a call,IDEA
+46,INDUSTRY,/ai-seo-for/personal-injury-lawyers,AI SEO for personal injury lawyers,ai seo for personal injury lawyers,High-value; bar rules; case-type queries,IDEA
+49,BLOG,/blog/how-to-track-ai-visibility,How to track your AI visibility (without fooling yourself),how to track ai visibility,Answer variance; sample sizes; weekly cadence,IDEA
+53,INDUSTRY_CITY,/ai-seo-for/hvac-companies/houston,AI SEO for HVAC companies in Houston,hvac seo houston,Data-gated,IDEA
+56,INDUSTRY,/ai-seo-for/physical-therapists,AI SEO for physical therapists,ai seo for physical therapists,Condition queries; insurance; careful claims,IDEA
+60,BLOG,/blog/chatgpt-shopping-and-local-search,What ChatGPT shopping and local results mean for small businesses,chatgpt local search,Explain what is visible in answers today; verify features before publish,IDEA
+63,INDUSTRY,/ai-seo-for/financial-advisors,AI SEO for financial advisors,ai seo for financial advisors,Compliance-heavy; credentials; no performance claims,IDEA
+67,INDUSTRY_CITY,/ai-seo-for/roofers/dallas,AI SEO for roofers in Dallas,roofing seo dallas,Data-gated,IDEA
+70,COUNTRY,/ai-seo/new-zealand,AI SEO in New Zealand,ai seo new zealand,Phase 2 market; enable Market NZ first,IDEA
+74,BLOG,/blog/perplexity-sources-study,Which sources Perplexity cites for local businesses (our data),perplexity sources,Built from our scan data; linkable asset for PR,IDEA
+77,INDUSTRY,/ai-seo-for/electricians,AI SEO for electricians,electrician seo,Emergency + licensing,IDEA
+81,INDUSTRY,/ai-seo-for/pest-control,AI SEO for pest control companies,pest control seo,Seasonal + urgent queries,IDEA
+84,REPORT,/reports/ai-visibility-index,Monthly index update,ai visibility index,Refresh numbers; add one new finding; pitch to press,IDEA
+88,INDUSTRY_CITY,/ai-seo-for/dentists/london,AI SEO for dentists in London,dentist seo london,Data-gated; NHS vs private queries,IDEA
+91,COUNTRY,/ai-seo/ireland,AI SEO in Ireland,ai seo ireland,Phase 2 market,IDEA
+95,BLOG,/blog/ai-seo-checklist,The AI SEO checklist (printable),ai seo checklist,Downloadable PDF behind email = lead magnet,IDEA
+98,INDUSTRY,/ai-seo-for/moving-companies,AI SEO for moving companies,moving company seo,Trust signals; licensing (USDOT) in US,IDEA
+102,ALTERNATIVE,/alternatives/semrush-ai-toolkit,Semrush AI toolkit alternative,semrush ai visibility alternative,[VERIFY] facts; NEEDS_REVIEW,IDEA
+105,INDUSTRY,/ai-seo-for/solar-installers,AI SEO for solar installers,solar installer seo,High ticket; incentives questions; no savings claims without source,IDEA
+109,INDUSTRY_CITY,/ai-seo-for/accountants/toronto,AI SEO for accountants in Toronto,accountant seo toronto,Data-gated,IDEA
+112,BLOG,/blog/schema-mistakes,Schema mistakes that make AI ignore your business,schema mistakes,From our audit findings,IDEA
+116,COUNTRY,/ai-seo/united-arab-emirates,AI SEO in the UAE,ai seo dubai,Phase 2 market; Arabic + English queries,IDEA
+119,INDUSTRY,/ai-seo-for/ecommerce-brands,AI SEO for e-commerce brands,ai seo for ecommerce,Product queries; reviews; comparison listicles,IDEA
+123,INDUSTRY_CITY,/ai-seo-for/plumbers/sydney,AI SEO for plumbers in Sydney,plumber seo sydney,Data-gated; hipages,IDEA
+126,BLOG,/blog/agentic-seo,Agentic SEO: preparing for AI agents that book and buy,agentic seo,"Forms, labels, clear pricing; agent-readable pages",IDEA
+130,INDUSTRY,/ai-seo-for/restaurants,AI SEO for restaurants,restaurant ai recommendations,"Menu, hours, reservations; Yelp/OpenTable/TripAdvisor",IDEA
+133,ALTERNATIVE,/alternatives/ahrefs-brand-radar,Ahrefs Brand Radar alternative,ahrefs brand radar alternative,[VERIFY] facts; NEEDS_REVIEW,IDEA
+137,COUNTRY,/ai-seo/singapore,AI SEO in Singapore,ai seo singapore,Phase 2 market,IDEA
+140,BLOG,/blog/ai-overviews-for-local-queries,When Google shows AI Overviews for local searches,ai overviews local search,Use DataForSEO data we collect,IDEA
+144,INDUSTRY,/ai-seo-for/wedding-venues,AI SEO for wedding venues,wedding venue marketing,Long consideration; photos; reviews on The Knot/WeddingWire,IDEA
+147,INDUSTRY_CITY,/ai-seo-for/it-services/dallas,AI SEO for IT services in Dallas,managed it services dallas seo,Data-gated,IDEA
+151,BLOG,/blog/chatgpt-ads,ChatGPT ads: what we know and what to do now,chatgpt ads,Verify current status before writing; no speculation stated as fact,IDEA
+154,INDUSTRY,/ai-seo-for/insurance-agents,AI SEO for insurance agents,insurance agent marketing,Licensing; carrier questions,IDEA
+158,BLOG,/blog/multi-location-ai-visibility,AI visibility for multi-location businesses,multi location seo ai,"Location pages, consistent data; Dominate plan fit",IDEA
+161,INDUSTRY_CITY,/ai-seo-for/real-estate-agents/miami,AI SEO for real estate agents in Miami,realtor seo miami,Data-gated; Spanish queries,IDEA
+165,INDUSTRY,/ai-seo-for/marketing-agencies,AI SEO for marketing agencies,ai seo for agencies,Their own visibility + reselling (link /for-agencies),IDEA
+168,BLOG,/blog/what-to-put-on-your-about-page-for-ai,What AI tools look for on your About page,about page seo ai,E-E-A-T signals in plain words,IDEA
+172,REPORT,/reports/ai-visibility-index,Monthly index update,ai visibility index,Refresh; pitch,IDEA
+175,INDUSTRY,/ai-seo-for/home-cleaning,AI SEO for cleaning companies,cleaning business seo,"Trust, insurance, background checks",IDEA
+179,BLOG,/blog/case-study-template,How we measure an AI visibility improvement,ai seo results,Method only until a real client case study is approved,IDEA
+182,INDUSTRY_CITY,/ai-seo-for/chiropractors/melbourne,AI SEO for chiropractors in Melbourne,chiropractor seo melbourne,Data-gated,IDEA

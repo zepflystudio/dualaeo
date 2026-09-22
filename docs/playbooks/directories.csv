@@ -1,0 +1,31 @@
+name,url,category,pricing,priority,notes
+Product Hunt,https://www.producthunt.com,Launch platform,Free,High,Launch on a Tuesday-Thursday; prepare gallery + maker comment; stay online all day to reply
+Hacker News (Show HN),https://news.ycombinator.com/showhn.html,Launch platform,Free,Medium,Plain title; lead with the free tools; no marketing language
+Indie Hackers,https://www.indiehackers.com,Launch platform,Free,Medium,Product page + build-in-public post with real numbers
+BetaList,https://betalist.com,Launch platform,Free / paid expedite,Medium,Free queue can take weeks; submit in week 1
+Uneed,https://www.uneed.best,Launch platform,Free / paid,Medium,
+Fazier,https://fazier.com,Launch platform,Free / paid,Low,
+Microlaunch,https://microlaunch.net,Launch platform,Free,Low,
+Peerlist Launchpad,https://peerlist.io,Launch platform,Free,Low,Needs a Peerlist profile
+AlternativeTo,https://alternativeto.net,Software directory,Free,High,List as an alternative to Profound / Otterly / HubSpot AEO Grader
+SaaSHub,https://www.saashub.com,Software directory,Free,High,Add alternatives + compare pages
+G2,https://www.g2.com,Review site,Free listing,High,Slow; ask first real customers for reviews (never incentivize fake reviews)
+Capterra,https://www.capterra.com,Review site,Free listing / PPC,High,Gartner network also covers GetApp and Software Advice
+Slant,https://www.slant.co,Software directory,Free,Low,
+There's An AI For That,https://theresanaiforthat.com,AI directory,Paid,Medium,Check current submission price before paying
+Futurepedia,https://www.futurepedia.io,AI directory,Paid / free,Medium,
+Toolify,https://www.toolify.ai,AI directory,Paid,Low,
+Future Tools,https://www.futuretools.io,AI directory,Free (curated),Low,Submission not guaranteed
+TopAI.tools,https://topai.tools,AI directory,Free / paid,Low,
+Crunchbase,https://www.crunchbase.com,Company profile,Free,Medium,Entity consistency: same name/description everywhere
+LinkedIn company page,https://www.linkedin.com/company/setup/new/,Company profile,Free,High,Entity signal; post weekly
+Trustpilot,https://www.trustpilot.com,Reviews,Free,Medium,Only after real customers; invite via their official flow
+Clutch,https://clutch.co,Agency directory,Free / paid,High,For done-for-you service; needs client references
+GoodFirms,https://www.goodfirms.co,Agency directory,Free / paid,Medium,
+DesignRush,https://www.designrush.com,Agency directory,Free / paid,Low,
+Sortlist,https://www.sortlist.com,Agency directory,Free / paid,Low,Strong in UK/EU
+F6S,https://www.f6s.com,Startup directory,Free,Low,
+Wellfound (AngelList),https://wellfound.com,Startup directory,Free,Low,Company profile
+GitHub (open-source llms.txt helper),https://github.com,Developer,Free,Medium,Publish a small MIT tool (e.g. llms.txt CLI) linking back; genuine utility only
+Bing Places for Business,https://www.bingplaces.com,Entity / local,Free,Medium,Only if you list a real office address
+Google Business Profile,https://business.google.com,Entity / local,Free,Medium,"Only for a real, eligible address; follow Google guidelines"

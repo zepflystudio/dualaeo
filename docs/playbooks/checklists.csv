@@ -1,0 +1,34 @@
+tab,frequency,title,detail,auto_check_key
+SEO,DAILY,Check the SEO score and do the top to-do,Open SEO > Score and finish the first item on the auto list,
+SEO,DAILY,Review new technical issues,Fix any CRITICAL SeoIssue found by last night's audit,seo.no_open_critical
+SEO,DAILY,Move today's calendar item forward,Research/brief/draft/review/publish — whatever step is due today,content.today_item_advanced
+SEO,DAILY,Research the item due in 5 days,Run Research & brief so writing can start tomorrow,content.brief_ready_plus5
+SEO,DAILY,Ping IndexNow for anything published or updated,Automatic on publish; confirm the log shows success,indexnow.pinged_today
+SEO,DAILY,Glance at Search Console,Any new errors or sudden drops? Note it in the checklist,gsc.no_new_errors
+SEO,WEEKLY,Publish 2 pages from the calendar,Guides/blog/industry/city pages; human-reviewed + lint pass,content.published_this_week>=2
+SEO,WEEKLY,Refresh 1 older page,"Update facts, add new data, fix internal links; change dateModified only if content changed",content.refreshed_this_week>=1
+SEO,WEEKLY,Add internal links to new pages,Every new page gets ≥ 3 inbound links from related pages,seo.no_orphans
+SEO,WEEKLY,Check indexing of pages published in the last 14 days,Use Search Console panel; request indexing in GSC if missing,
+SEO,WEEKLY,Review Opportunities list,Accept or reject new IDEA items from seo-opportunities,
+SEO,WEEKLY,Run seed scans for next data-gated pages,So city/industry-city pages can go live,seo.seed_scans_this_week
+SEO,MONTHLY,Speed check,PageSpeed on home / industry / guide templates; fix regressions,seo.psi_ok
+SEO,MONTHLY,Update the AI Visibility Index report,Refresh data + 1 new finding; share with press list,
+SEO,MONTHLY,Keyword review,Update priorities from GSC positions; add new keywords,
+SEO,MONTHLY,Test our own AI visibility,Run a paid-level scan on our own brand for our top 20 prompts; log changes,
+MARKETING,LAUNCH,Directories weekend,Submit to every High + Medium row in Directories with a unique description,marketing.directories_live>=15
+MARKETING,LAUNCH,Product Hunt launch,"Prepare gallery, maker comment, first-hour replies",
+MARKETING,LAUNCH,Show HN post,Lead with free tools; answer every comment,
+MARKETING,LAUNCH,Founder LinkedIn launch post,Show a real scan of a well-known business type (anonymized); link free check,
+MARKETING,LAUNCH,Set up Google Search Console + Bing Webmaster + sitemap,Also verify IndexNow key,launch.search_consoles_ok
+MARKETING,LAUNCH,Email your existing network,Personal note to past clients/contacts abroad offering a free check,
+MARKETING,DAILY,Follow up hot leads,Today page > hot leads; send a personal reply or book a call,leads.hot_followed_today
+MARKETING,DAILY,Community answers (manual),Answer 2 real questions in r/SEO / r/smallbusiness / r/marketing or industry forums — no links unless asked,
+MARKETING,DAILY,Prospect batch,Import 20 prospects in one industry+city; run light scan; export for your outreach tool,
+MARKETING,WEEKLY,2 LinkedIn posts,One insight from our scan data + one how-to,
+MARKETING,WEEKLY,1 partnership conversation,Agencies / web designers who can resell (white-label),
+MARKETING,WEEKLY,Pitch 3 journalists or newsletters,Use AI Visibility Index findings; Qwoted / Featured / newsletter editors,
+MARKETING,WEEKLY,Review funnel,Marketing > Funnel: which source/page converts; double down on the best,
+MARKETING,WEEKLY,Ask new customers for a review,G2 / Capterra / Trustpilot — real customers only,
+MARKETING,MONTHLY,Check goals,"Goals tab: MRR, subs, checks, pages, directories, backlinks",
+MARKETING,MONTHLY,Price and offer test,"Try one change (e.g. annual discount message, Audit credit) and log result",
+MARKETING,MONTHLY,Backlink review,"Backlinks tab: lost links, new opportunities",

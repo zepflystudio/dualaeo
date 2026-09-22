@@ -1,0 +1,77 @@
+keyword,cluster,intent,market,trend,est_monthly_volume,data_quality,priority,target_path
+generative engine optimization,GEO / AEO category,Learn,US,Rising fast (+997% in 18 mo),"1,000-5,000",Trend verified (Ahrefs Jul 2026); volume estimate,Medium,/guides/what-is-generative-engine-optimization
+geo vs seo,GEO / AEO category,Learn / compare,US,Rising fast (+982% in 18 mo),"200-1,000",Trend verified (Ahrefs Jul 2026); volume estimate,Medium,/guides/geo-vs-aeo-vs-seo
+what is geo,GEO / AEO category,Learn,US,Rising,"500-2,000",Estimate,Low,/guides/what-is-generative-engine-optimization
+answer engine optimization,GEO / AEO category,Learn,US,Plateaued early 2026 (~half of GEO demand),"500-2,000",Relative size verified (Rankability); volume estimate,Medium,/guides/what-is-generative-engine-optimization
+aeo vs seo,GEO / AEO category,Learn / compare,US,Rising,100-500,Estimate,Medium,/guides/geo-vs-aeo-vs-seo
+aeo vs geo,GEO / AEO category,Learn / compare,US,Rising,100-500,Estimate,Low,/guides/geo-vs-aeo-vs-seo
+geo agency,Services,Hire,US,Rising,100-500,Estimate,High,/services/done-for-you-ai-seo
+aeo agency,Services,Hire,US,Rising,50-300,Estimate,High,/services/done-for-you-ai-seo
+aeo services,Services,Hire,US,Rising,50-300,Estimate,High,/services/done-for-you-ai-seo
+generative engine optimization services,Services,Hire,US,Rising,50-300,Estimate,High,/services/done-for-you-ai-seo
+aeo audit,Audit,Buy,US,Rising,50-200,Estimate,Very high,/ai-visibility-checker
+ai visibility audit,Audit,Buy,US,Rising,50-200,Estimate,Very high,/ai-visibility-checker
+ai seo audit,Audit,Buy,US,Rising,100-500,Estimate,High,/ai-visibility-checker
+ai visibility checker,Free tool,Try,US,Rising,100-500,Estimate,Very high,/ai-visibility-checker
+ai visibility tool,Tools,Compare,US,Rising,"200-1,000",Estimate,Medium,/blog/best-ai-visibility-tools
+aeo tools,Tools,Compare,US,Rising,"200-1,000",Estimate,Medium,/blog/best-ai-visibility-tools
+geo tools,Tools,Compare,US,Rising,100-500,Estimate,Low,/blog/best-ai-visibility-tools
+ai search tracking,Tools,Compare,US,Rising (+184%),50-300,Trend verified (Ahrefs); volume estimate,Medium,/services/ai-visibility-tracking
+ai rank tracking,Tools,Compare,US,Rising (+175%),50-300,Trend verified (Ahrefs); volume estimate,Medium,/services/ai-visibility-tracking
+chatgpt rank tracker,Tools,Compare,US,Rising,100-500,Estimate,Medium,/services/ai-visibility-tracking
+llms.txt,Technical,Learn / do,US,Rising,"1,000-5,000",Estimate,High,/tools/llms-txt-generator
+llms.txt generator,Technical / free tool,Try,US,Rising,"200-1,000",Estimate,Very high,/tools/llms-txt-generator
+schema markup for ai,Technical,Learn / do,US,Rising,50-300,Estimate,Medium,/guides/schema-markup-for-ai-search
+how to get recommended by chatgpt,Problem-aware,Learn,US,Rising,100-500,Estimate,Very high,/guides/how-to-get-recommended-by-chatgpt
+how to rank in chatgpt,Problem-aware,Learn,US,Rising,"200-1,000",Estimate,Very high,/guides/how-to-rank-in-chatgpt
+how to show up in chatgpt,Problem-aware,Learn,US,Rising,100-500,Estimate,High,/guides/how-to-rank-in-chatgpt
+how to rank on perplexity,Problem-aware,Learn,US,Rising,50-300,Estimate,High,/guides/how-to-rank-on-perplexity
+how to appear in google ai overviews,Problem-aware,Learn,US,Rising,"200-1,000",Estimate,High,/guides/how-to-appear-in-google-ai-overviews
+why does chatgpt recommend my competitor,Problem-aware,Learn,US,New,10-100,Estimate,High,/guides/why-chatgpt-recommends-your-competitor
+does google business profile affect chatgpt,Problem-aware (local),Learn,US,New,10-100,Estimate,High,/blog/google-business-profile-and-chatgpt
+ai overviews traffic drop,Zero-click pain,Learn,US,Rising (cluster +336%),50-300,Trend verified (Ahrefs cluster); volume estimate,Medium,/guides/ai-overviews-traffic-drop
+zero click search,Zero-click pain,Learn,US,Rising (cluster +336%),"500-2,000",Trend verified (Ahrefs cluster); volume estimate,Low,/guides/ai-overviews-traffic-drop
+ai seo for local business,Local niche,Learn / hire,US,Rising,50-300,Estimate,Very high,/blog/ai-seo-for-local-business
+ai seo for contractors,Local niche,Hire,US,Rising,10-100,Estimate,Very high,/ai-seo-for/roofers
+seo for roofers ai,Local niche,Hire,US,Rising,10-100,Estimate,Very high,/ai-seo-for/roofers
+roofing seo,Local niche (classic SEO),Hire,US,Stable,"1,000-5,000",Estimate,High (bridge keyword),/ai-seo-for/roofers
+hvac seo,Local niche (classic SEO),Hire,US,Stable,"1,000-5,000",Estimate,High (bridge keyword),/ai-seo-for/hvac-companies
+plumber seo,Local niche (classic SEO),Hire,US,Stable,"500-2,000",Estimate,High (bridge keyword),/ai-seo-for/plumbers
+contractor marketing,Local niche (classic SEO),Hire,US,Stable,"1,000-5,000",Estimate,Medium,/ai-seo-for/roofers
+white label aeo,Agency,Partner,US,New,10-100,Estimate,High (later phase),/for-agencies
+white label geo services,Agency,Partner,US,New,10-100,Estimate,High (later phase),/for-agencies
+profound alternative,Competitor,Switch,US,Rising,50-300,Estimate,High,/alternatives/profound
+peec ai alternative,Competitor,Switch,US,Rising,10-100,Estimate,Medium,/alternatives/peec-ai
+otterly ai alternative,Competitor,Switch,US,Rising,10-100,Estimate,Medium,/alternatives/otterly-ai
+hubspot aeo grader,Competitor,Compare,US,Rising,100-500,Estimate,Medium,/alternatives/hubspot-aeo-grader
+agentic seo,Adjacent (watch),Learn,US,Exploding (+5867%),100-500,Trend verified (Ahrefs); volume estimate,Low (watch),/blog/agentic-seo
+chatgpt ads,Adjacent (watch),Learn / buy,US,Rising,"1,000-5,000",Estimate,Low (watch),/blog/chatgpt-ads
+ai seo for dentists,Industry,Hire,US,Rising,50-300,Estimate,Very high,/ai-seo-for/dentists
+dental marketing ai,Industry,Hire,US,Rising,50-300,Estimate,High,/ai-seo-for/dentists
+ai seo for law firms,Industry,Hire,US,Rising,50-300,Estimate,Very high,/ai-seo-for/law-firms
+law firm seo,Industry (classic SEO bridge),Hire,US,Stable,"1,000-5,000",Estimate,High,/ai-seo-for/law-firms
+ai seo for med spas,Industry,Hire,US,Rising,10-100,Estimate,High,/ai-seo-for/med-spas
+med spa marketing,Industry (classic SEO bridge),Hire,US,Stable,"500-2,000",Estimate,High,/ai-seo-for/med-spas
+plastic surgeon marketing,Industry (classic SEO bridge),Hire,US,Stable,"200-1,000",Estimate,Medium,/ai-seo-for/plastic-surgeons
+chiropractor marketing,Industry (classic SEO bridge),Hire,US,Stable,"500-2,000",Estimate,Medium,/ai-seo-for/chiropractors
+cpa firm marketing,Industry (classic SEO bridge),Hire,US,Stable,"200-1,000",Estimate,Medium,/ai-seo-for/accountants
+real estate agent seo,Industry (classic SEO bridge),Hire,US,Stable,"500-2,000",Estimate,Medium,/ai-seo-for/real-estate-agents
+saas seo agency,Industry,Hire,US,Rising,"500-2,000",Estimate,High,/ai-seo-for/saas-companies
+get saas recommended by chatgpt,Industry,Learn / hire,US,New,10-100,Estimate,High,/ai-seo-for/saas-companies
+msp marketing,Industry (classic SEO bridge),Hire,US,Stable,"500-2,000",Estimate,Medium,/ai-seo-for/it-services
+ai seo agency uk,Location,Hire,GB,Rising,50-300,Estimate,High,/ai-seo/united-kingdom
+ai seo canada,Location,Hire,CA,Rising,10-100,Estimate,Medium,/ai-seo/canada
+ai seo australia,Location,Hire,AU,Rising,10-100,Estimate,Medium,/ai-seo/australia
+ai seo new york,Location,Hire,US,Rising,10-100,Estimate,Medium,/ai-seo/united-states/new-york
+ai seo london,Location,Hire,GB,Rising,10-100,Estimate,Medium,/ai-seo/united-kingdom/london
+ai crawler checker,Free tool,Try,US,Rising,50-300,Estimate,High,/tools/ai-crawler-checker
+check if gptbot is blocked,Free tool,Try,US,Rising,10-100,Estimate,High,/tools/ai-crawler-checker
+schema markup generator,Free tool,Try,US,Stable,"1,000-5,000",Estimate,High,/tools/schema-generator
+ai readiness checker,Free tool,Try,US,New,50-300,Estimate,High,/tools/ai-readiness-checker
+google ai overview checker,Free tool,Try,US,Rising,50-300,Estimate,High,/tools/ai-overview-checker
+chatgpt visibility checker,Free tool,Try,US,Rising,100-500,Estimate,Very high,/ai-visibility-checker
+does chatgpt recommend my business,Problem-aware,Try,US,New,10-100,Estimate,Very high,/ai-visibility-checker
+ai seo pricing,Commercial,Compare,US,Rising,50-300,Estimate,High,/pricing
+ai seo agency,Services,Hire,US,Rising,"500-2,000",Estimate,High,/services/done-for-you-ai-seo
+llms.txt example,Technical,Learn / do,US,Rising,"200-1,000",Estimate,High,/guides/llms-txt-guide
+ai visibility index,Data / PR,Learn,US,New,10-100,Estimate,Medium,/reports/ai-visibility-index

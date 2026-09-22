@@ -1,0 +1,175 @@
+# Used by scripts/content-lint.mjs. One phrase per line, case-insensitive, matched on word boundaries.
+# Lines under [error] fail --strict. Lines under [warn] lower the score.
+# Admin can edit the DB copy (setting `banned_phrases`); keep this file as the seed.
+
+[error]
+delve
+delves
+delving
+tapestry
+realm
+embark
+embarking
+leverage
+leveraging
+leveraged
+harness
+harnessing
+empower
+empowers
+empowering
+elevate
+elevates
+elevating
+unleash
+unlock the power
+unlock the potential
+unlock your
+seamless
+seamlessly
+robust
+cutting-edge
+cutting edge
+state-of-the-art
+game-changer
+game changer
+game-changing
+transformative
+revolutionize
+revolutionizes
+revolutionary
+supercharge
+skyrocket
+deep dive
+dive into
+dive in
+let's dive
+landscape
+ever-evolving
+ever-changing
+fast-paced
+digital age
+in today's
+in the world of
+look no further
+it's important to note
+it is important to note
+it's worth noting
+it is worth noting
+worth mentioning
+in conclusion
+in summary
+to sum up
+in a nutshell
+at the end of the day
+when it comes to
+a testament to
+plays a crucial role
+plays a vital role
+plays a pivotal role
+pivotal
+paramount
+myriad
+plethora
+stand out from the crowd
+stay ahead of the curve
+take your business to the next level
+next level
+unparalleled
+unprecedented
+best-in-class
+world-class
+industry-leading
+second to none
+one-stop shop
+holistic
+synergy
+synergies
+foster
+fostering
+streamline
+streamlines
+streamlining
+bustling
+vibrant
+meticulous
+meticulously
+intricate
+treasure trove
+beacon
+nestled
+boasts
+resonate
+resonates
+embrace
+navigate the
+navigating the
+the power of
+here's the thing
+the best part?
+spoiler
+let's be honest
+let that sink in
+buckle up
+without further ado
+rest assured
+hassle-free
+imagine a world
+picture this
+comprehensive guide
+ultimate guide
+whether you're a
+whether you are a
+not only
+guaranteed ranking
+guarantee
+guaranteed
+#1 on chatgpt
+number one on chatgpt
+
+[warn]
+crucial
+vital
+essential
+comprehensive
+journey
+ensure
+ensures
+utilize
+utilizes
+utilization
+furthermore
+moreover
+additionally
+ultimately
+notably
+importantly
+consequently
+various
+numerous
+a wide range of
+a variety of
+significantly
+effectively
+efficiently
+powerful
+valuable insights
+actionable insights
+in order to
+very
+really
+basically
+simply put
+genuinely
+honestly
+straightforward
+key takeaway
+key takeaways
+dynamic
+nuanced
+crafted
+curated
+optimal
+myriad of
+top-notch
+stunning
