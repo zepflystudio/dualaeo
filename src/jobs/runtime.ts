@@ -41,8 +41,9 @@ export async function startWorker(): Promise<void> {
     await boss.schedule(schedule.queue, schedule.cron, {}, { tz: 'UTC' });
   }
 
+  // One unmistakable line to look for in the Railway logs.
   console.log(
-    `[worker] ready — ${Object.keys(QUEUES).length} queues, ${SCHEDULES.length} cron schedules`,
+    `worker ready — ${Object.keys(QUEUES).length} queues, ${SCHEDULES.length} cron schedules`,
   );
 
   installShutdownHandlers();

@@ -5,6 +5,8 @@
     "dockerfilePath": "Dockerfile"
   },
   "deploy": {
+    "startCommand": "node server.js",
+    "preDeployCommand": "node_modules/.bin/prisma migrate deploy && node dist/seed.mjs && node dist/content-sync.mjs",
     "healthcheckPath": "/api/health",
     "healthcheckTimeout": 120,
     "restartPolicyType": "ON_FAILURE",

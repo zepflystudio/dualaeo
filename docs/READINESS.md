@@ -146,7 +146,9 @@ scans behind it.
 
 ## 6. Day-one checks after launch
 
-- `/api/health` returns 200 (point your uptime monitor at it).
+- `/api/health` returns 200 (point your uptime monitor at it). It is a pure
+  liveness probe and never touches the database; `/api/health/db` is the
+  readiness probe that reports the Postgres round-trip and 503s when it is down.
 - A free check completes end to end on the live site.
 - The Monday brief and the 08:00 daily digest arrive.
 - `/admin/usage` shows real provider spend and the caps are sensible.

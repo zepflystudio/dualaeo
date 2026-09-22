@@ -44,8 +44,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Docker sets HOSTNAME to the container id; Next would bind to that interface
 # only and Railway's proxy could not reach it. Listen on every interface.
 ENV HOSTNAME=0.0.0.0
-# Railway injects PORT at run time; server.js reads process.env.PORT.
-ENV PORT=3000
+# Railway injects PORT at run time; server.js reads process.env.PORT. 8080 is
+# only the fallback for `docker run` without -e PORT.
+ENV PORT=8080
 
 RUN addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 nextjs
@@ -77,10 +78,17 @@ COPY --from=builder --chown=nextjs:nodejs /app/docs/content/WRITING_RULES.md ./d
 COPY --from=builder --chown=nextjs:nodejs /app/docs/playbooks ./docs/playbooks
 
 USER nextjs
-EXPOSE 3000
+EXPOSE 8080
 
-# Web: migrate, seed the catalogue (production only fills gaps: plans, prices,
-# markets, industries — never demo data), sync launch pages that nobody has
-# edited in admin, then serve. Worker: override the start command with
-# `node dist/worker.mjs`. exec keeps node as the process that receives SIGTERM.
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/seed.mjs && node dist/content-sync.mjs && exec node server.js"]
+# One image, two services:
+#   web     start: node server.js
+#   worker  start: node dist/worker.mjs
+# Schema changes, the catalogue seed (production fills gaps only — plans,
+# prices, markets, industries, never demo data) and the launch-page sync belong
+# in the web service's pre-deploy command, so a migration failure stops the
+# deploy instead of crash-looping the server:
+#   node_modules/.bin/prisma migrate deploy && node dist/seed.mjs && node dist/content-sync.mjs
+#
+# The default CMD only serves. `exec` keeps node as PID 1's child so it is the
+# process that receives SIGTERM.
+CMD ["sh", "-c", "exec node server.js"]
