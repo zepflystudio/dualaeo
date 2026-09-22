@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { decrypt, decryptJson, encrypt, encryptJson, maskSecret, safeEqual } from '@/lib/crypto';
+import { decrypt, decryptJson, encrypt, encryptJson, maskSecret, safeEqual, scrubSecrets } from '@/lib/crypto';
 import { resetEnvCache } from '@/lib/env';
 
 beforeAll(() => {
@@ -52,5 +52,22 @@ describe('lib/crypto', () => {
     expect(safeEqual('abc', 'abc')).toBe(true);
     expect(safeEqual('abc', 'abd')).toBe(false);
     expect(safeEqual('abc', 'abcd')).toBe(false);
+  });
+});
+
+describe('scrubSecrets', () => {
+  it('removes anything that looks like a credential', () => {
+    const scrubbed = scrubSecrets(
+      'OpenRouter 401 for key sk-or-v1-abcdef0123456789abcdef; header Bearer abcdefghijklmnopqrstuvwxyz012345; url https://api.example.com/v1?api_key=topsecretvalue',
+    );
+    expect(scrubbed).not.toContain('sk-or-v1-abcdef0123456789abcdef');
+    expect(scrubbed).not.toContain('abcdefghijklmnopqrstuvwxyz012345');
+    expect(scrubbed).not.toContain('topsecretvalue');
+    expect(scrubbed).toContain('[redacted]');
+  });
+
+  it('leaves ordinary error text alone', () => {
+    const message = 'Request timed out after 30 seconds. Check the account status.';
+    expect(scrubSecrets(message)).toBe(message);
   });
 });

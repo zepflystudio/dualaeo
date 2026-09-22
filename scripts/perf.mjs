@@ -8,7 +8,7 @@
 import { chromium, devices } from '@playwright/test';
 
 const BASE = process.env.PERF_URL ?? 'http://localhost:3000';
-const PATHS = process.argv.slice(2).length ? process.argv.slice(2) : ['/', '/ai-seo-for/dentists', '/guides/what-is-aeo'];
+const PATHS = process.argv.slice(2).length ? process.argv.slice(2) : ['/', '/ai-seo-for/dentists', '/guides/geo-vs-aeo-vs-seo'];
 const BUDGET = { lcpMs: 2500, cls: 0.1, jsKb: 180, lighthouseMobile: 90 };
 
 async function measure(browser, path) {

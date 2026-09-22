@@ -26,8 +26,9 @@ test('a draft goes team → client → published', async ({ page }) => {
 
   await query(
     `insert into "Workspace"
-       (id, name, domain, "brandNames", city, state, category, status, "assignedTeamUserId", "updatedAt")
-     values ($1, $2, $3, ARRAY[$2], 'Austin', 'TX', 'roofing', 'ACTIVE', $4, now())`,
+       (id, name, domain, "brandNames", city, region, country, status, "planId", "assignedTeamUserId", "updatedAt")
+     values ($1, $2, $3, ARRAY[$2], 'Austin', 'TX', 'US', 'ACTIVE',
+             (select id from "Plan" where key = 'growth'), $4, now())`,
     [workspaceId, `Approve Flow ${suffix}`, `approve-${suffix}.example.com`, teamUserId],
   );
 

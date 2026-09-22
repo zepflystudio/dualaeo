@@ -13,6 +13,7 @@ import {
   getTotalCost,
   getWorkspaceEconomics,
   lastNDays,
+  toUsd,
 } from '@/lib/admin/metrics';
 import { roundUsd } from '@/lib/cost/pricing';
 import { disconnectPrisma, prisma } from '@/lib/db';
@@ -268,17 +269,16 @@ describeDb('admin numbers reconcile with CostLog', () => {
 
   it('computes MRR from active subscriptions only', async () => {
     const revenue = await getRevenueSummary();
+    // Subscriptions are sold in several currencies, so the expectation has to
+    // convert the same way the summary does — via the plan's own price list.
     const active = await prisma.subscription.findMany({
       where: { status: { in: ['ACTIVE', 'TRIALING'] } },
+      include: { plan: { select: { prices: { where: { active: true } } } } },
     });
 
     const expected = roundUsd(
       active.reduce(
-        (sum, subscription) =>
-          sum +
-          (subscription.interval === 'YEAR'
-            ? Number(subscription.amount) / 12
-            : Number(subscription.amount)),
+        (sum, subscription) => sum + toUsd(subscription) / (subscription.interval === 'YEAR' ? 12 : 1),
         0,
       ),
     );

@@ -20,12 +20,13 @@ test('a visitor runs the free AI visibility check end to end', async ({ page }) 
 
   // The progress screen polls until the worker finishes the scan.
   await expect(page).toHaveURL(/\/check\//, { timeout: 30_000 });
+
+  // The progress screen and the report share a heading, so wait for the report
+  // itself: the worker has to finish the scan before any of this appears.
+  await expect(page.getByText('Questions you win')).toBeVisible({ timeout: 120_000 });
   await expect(
     page.getByRole('heading', { name: new RegExp(`E2E Roofing ${suffix}`) }),
-  ).toBeVisible({ timeout: 90_000 });
-
-  // Teaser is visible, plan is locked behind the email gate.
-  await expect(page.getByText('Questions you win')).toBeVisible();
+  ).toBeVisible();
   await expect(page.getByText('Questions you lose')).toBeVisible();
   await expect(page.getByText('On-site AI readiness')).toBeVisible();
   await expect(page.getByText('Your fix plan is ready')).toBeVisible();

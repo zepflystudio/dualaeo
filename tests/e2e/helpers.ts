@@ -1,5 +1,20 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { one, query } from './db';
+
+/**
+ * Fills the checkout form. The City field only exists for local industries, so
+ * pick one first — exactly what a plumber or a clinic would do.
+ */
+export async function fillCheckout(
+  form: Locator,
+  details: { email: string; businessName: string; website: string; city: string },
+): Promise<void> {
+  await form.getByLabel('Work email').fill(details.email);
+  await form.getByLabel('Business name').fill(details.businessName);
+  await form.getByLabel('Website').fill(details.website);
+  await form.getByLabel('Industry').selectOption({ label: 'Clinic' });
+  await form.getByLabel('City').fill(details.city);
+}
 
 export function uniqueSuffix(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -13,9 +28,23 @@ export async function signInAs(page: Page, email: string, callbackURL = '/app'):
   // Signing in as someone else means signing out first, exactly as a person would.
   await page.context().clearCookies();
 
-  const response = await page.request.post('/api/auth/sign-in/magic-link', {
+  // Twenty tests signing in from one IP would trip the real sign-in throttle.
+  // It stays switched on in the app; the suite just clears its own counter.
+  // (tests/unit/free-check.test.ts covers the limiter itself.)
+  await query(`delete from "RateLimit" where bucket = 'auth:sign-in'`);
+
+  // Better Auth throttles /sign-in/* on its own (a few requests per 10 seconds).
+  // That limiter stays on; the suite waits it out the way a person would.
+  let response = await page.request.post('/api/auth/sign-in/magic-link', {
     data: { email, callbackURL },
   });
+  for (let attempt = 0; response.status() === 429 && attempt < 3; attempt += 1) {
+    const retryAfter = Number(response.headers()['x-retry-after'] ?? 0);
+    await page.waitForTimeout((retryAfter > 0 ? retryAfter : 60) * 1000 + 1000);
+    response = await page.request.post('/api/auth/sign-in/magic-link', {
+      data: { email, callbackURL },
+    });
+  }
   if (!response.ok()) {
     throw new Error(`Could not request a magic link for ${email}: ${response.status()}`);
   }

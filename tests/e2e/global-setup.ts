@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { closeDb, one } from './db';
+import { closeDb, one, query } from './db';
 
 /**
  * The E2E suite needs the seeded plans, engines and admin user. Failing loudly
@@ -18,6 +18,11 @@ export default async function globalSetup(): Promise<void> {
   if (Number(counts.plans) === 0 || Number(counts.engines) === 0 || Number(counts.admins) === 0) {
     throw new Error('Run `pnpm db:migrate && pnpm db:seed` before the E2E suite.');
   }
+
+  // Every test signs in, and they all share one IP. The sign-in throttle is real
+  // and stays real (its own unit tests cover it) — the suite just starts from a
+  // clean counter instead of inheriting the last run's.
+  await query('delete from "RateLimit"');
 
   await closeDb();
 }

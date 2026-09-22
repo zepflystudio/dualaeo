@@ -19,19 +19,9 @@ export default async function CheckerPage() {
   const siteKey = await turnstileSiteKey();
   const page = await getVisiblePage('/ai-visibility-checker');
   if (page) {
-    return (
-      <PageView
-        page={page}
-        hideChecker
-        afterLead={
-          <Card>
-            <CardContent className="pt-6">
-              <FreeCheckForm turnstileSiteKey={siteKey} />
-            </CardContent>
-          </Card>
-        }
-      />
-    );
+    // The CMS copy carries its own [[checker]] block; PageView falls back to one
+    // when it doesn't. Adding a second form here would duplicate the #free-check id.
+    return <PageView page={page} />;
   }
 
   return (

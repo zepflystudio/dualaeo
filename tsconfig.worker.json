@@ -1,0 +1,12 @@
+{
+  // `pnpm worker` runs the TypeScript sources through tsx (esbuild), which reads
+  // this file. Next.js needs "jsx": "preserve", but esbuild reads that as the
+  // classic runtime and emits bare React.createElement calls — the email
+  // templates then blow up with "React is not defined". The production bundle
+  // (scripts/build-worker.mjs) already forces the automatic runtime; this keeps
+  // dev and the E2E suite on the same footing.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx"
+  }
+}

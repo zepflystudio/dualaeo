@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { countRows, one } from './db';
-import { signInAs, uniqueSuffix } from './helpers';
+import { fillCheckout, signInAs, uniqueSuffix, waitForRows } from './helpers';
 
 /** Flow 2: buying the one-time $297 audit. */
 test('a visitor buys the full audit and gets a workspace', async ({ page }) => {
@@ -9,18 +9,15 @@ test('a visitor buys the full audit and gets a workspace', async ({ page }) => {
   const email = `audit-${suffix}@realbusiness.com`;
 
   await page.goto('/pricing');
-  await expect(page.getByRole('heading', { name: 'Straightforward pricing' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.getByRole('link', { name: 'Buy the audit' }).first().click();
 
-  await expect(page).toHaveURL(/\/checkout\?plan=audit/);
-  await expect(page.getByRole('heading', { name: 'Full Audit' })).toBeVisible();
+  await expect(page).toHaveURL(/\/checkout\/audit/);
+  await expect(page.getByTestId('checkout-form')).toBeVisible();
 
   const form = page.getByTestId('checkout-form');
-  await form.getByLabel('Work email').fill(email);
-  await form.getByLabel('Business name').fill(`Audit Buyer ${suffix}`);
-  await form.getByLabel('Website').fill(domain);
-  await form.getByLabel('City').fill('Phoenix');
-  await form.getByRole('button', { name: /Continue to payment/i }).click();
+  await fillCheckout(form, { email, businessName: `Audit Buyer ${suffix}`, website: domain, city: 'Phoenix' });
+  await form.getByRole('button', { name: /^Pay/ }).click();
 
   await expect(page).toHaveURL(/\/checkout\/success/, { timeout: 30_000 });
   await expect(page.getByRole('heading', { name: 'You are all set' })).toBeVisible();
@@ -41,6 +38,22 @@ test('a visitor buys the full audit and gets a workspace', async ({ page }) => {
 
   // A one-time audit does not create a subscription.
   expect(await countRows('Subscription', '"workspaceId" = $1', [workspace.id])).toBe(0);
+
+  // The full-audit job runs and the report becomes visible in the dashboard.
+  const audit = await waitForRows<{ id: string; status: string; score: string | null }>(
+    `select id, status, score::text as score from "ScanRun" where "workspaceId" = $1 and kind = 'AUDIT'`,
+    [workspace.id],
+    (rows) => rows.length === 1 && ['COMPLETED', 'PARTIAL'].includes(rows[0].status),
+    120_000,
+  );
+  expect(Number(audit[0].score)).toBeGreaterThanOrEqual(0);
+
+  await signInAs(page, email, `/app/${workspace.id}`);
+  await page.goto(`/app/${workspace.id}`);
+  await expect(page.getByRole('heading', { name: new RegExp(`Audit Buyer ${suffix}`) })).toBeVisible({ timeout: 30_000 });
+
+  // The audit fee is credited automatically when a done-for-you plan starts
+  // within 30 days; that path is covered by the payments unit tests.
 });
 
 /** Flow 3: subscribing to Growth. */
@@ -49,15 +62,12 @@ test('a visitor subscribes to Growth and lands in their dashboard', async ({ pag
   const domain = `growth-${suffix}.example.com`;
   const email = `growth-${suffix}@realbusiness.com`;
 
-  await page.goto('/checkout?plan=growth');
-  await expect(page.getByRole('heading', { name: 'Growth' })).toBeVisible();
+  await page.goto('/checkout/growth');
+  await expect(page.getByTestId('checkout-form')).toBeVisible();
 
   const form = page.getByTestId('checkout-form');
-  await form.getByLabel('Work email').fill(email);
-  await form.getByLabel('Business name').fill(`Growth Buyer ${suffix}`);
-  await form.getByLabel('Website').fill(domain);
-  await form.getByLabel('City').fill('Charlotte');
-  await form.getByRole('button', { name: /Continue to payment/i }).click();
+  await fillCheckout(form, { email, businessName: `Growth Buyer ${suffix}`, website: domain, city: 'Charlotte' });
+  await form.getByRole('button', { name: /^Pay/ }).click();
 
   await expect(page).toHaveURL(/\/checkout\/success/, { timeout: 30_000 });
 
