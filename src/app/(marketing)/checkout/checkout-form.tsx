@@ -61,7 +61,7 @@ async function openRazorpay(payload: Extract<CheckoutPayload, { kind: 'razorpay'
     ...(payload.image ? { image: payload.image } : {}),
     prefill: { email: payload.email },
     handler: async (response: RazorpayResponse) => {
-      await fetch('/api/checkout/verify', {
+      const verified = await fetch('/api/checkout/verify', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -69,8 +69,13 @@ async function openRazorpay(payload: Extract<CheckoutPayload, { kind: 'razorpay'
           paymentId: response.razorpay_payment_id,
           signature: response.razorpay_signature,
         }),
-      });
-      window.location.href = `/checkout/success?session=${encodeURIComponent(sessionId)}`;
+      })
+        .then((result) => result.json() as Promise<{ ok?: boolean; next?: string | null }>)
+        .catch(() => null);
+
+      // A paid buyer is signed in and sent to onboarding; they never meet the
+      // sign-in page. Without that link the success page waits for the webhook.
+      window.location.href = verified?.next ?? `/checkout/success?session=${encodeURIComponent(sessionId)}`;
     },
   });
   checkout.open();

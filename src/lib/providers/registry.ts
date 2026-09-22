@@ -157,7 +157,7 @@ export const PROVIDERS: ProviderDefinition[] = [
     testable: true,
     fields: [
       secret('apiKey', 'API key', 'RESEND_API_KEY', { placeholder: 're_...' }),
-      text('fromName', 'From name', 'RESEND_FROM_NAME', { placeholder: 'AEO Platform' }),
+      text('fromName', 'From name', 'RESEND_FROM_NAME', { placeholder: 'RankInAISEO' }),
       text('fromEmail', 'From email', 'RESEND_FROM_EMAIL', { placeholder: 'hello@example.com' }),
       text('replyTo', 'Reply-to', 'RESEND_REPLY_TO'),
     ],

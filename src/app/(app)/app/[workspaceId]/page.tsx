@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EngineBar, ScoreDial } from '@/components/marketing/pieces';
 import { ASSET_TYPE_LABEL, getDashboardOverview } from '@/lib/dashboard/queries';
+import { prisma } from '@/lib/db';
 import { allows, getEntitlements, limitOf, usage } from '@/lib/entitlements';
 import { requireUser } from '@/lib/session';
 import { resolveWorkspaceAccess } from '@/lib/workspace';
@@ -27,6 +28,15 @@ export default async function WorkspaceHomePage({
   const { notice } = await searchParams;
   const { workspace } = await resolveWorkspaceAccess({ id: user.id, role: user.role }, workspaceId);
   const overview = await getDashboardOverview(workspaceId);
+  // Before any scan has finished the cards have nothing to show, so say what is
+  // happening instead of rendering empty ones.
+  const pendingScan = overview.lastScanAt
+    ? null
+    : await prisma.scanRun.findFirst({
+        where: { workspaceId, status: { in: ['QUEUED', 'RUNNING'] } },
+        orderBy: { createdAt: 'desc' },
+        select: { status: true },
+      });
   const entitlements = await getEntitlements(workspaceId);
   const rescanLimit = limitOf(entitlements, 'on_demand_rescans');
   const rescansLeft = allows(entitlements, 'on_demand_rescans')
@@ -72,6 +82,28 @@ export default async function WorkspaceHomePage({
         }
       />
       {notice ? <p className="mb-6 rounded-lg border p-3 text-sm">{notice}</p> : null}
+
+      {pendingScan ? (
+        <Card className="mb-6" data-testid="first-scan-progress">
+          <CardHeader>
+            <CardTitle className="text-lg">
+              {pendingScan.status === 'RUNNING' ? 'Your first scan is running' : 'Your first scan is queued'}
+            </CardTitle>
+            <CardDescription>
+              We are putting {overview.promptsTotal > 0 ? `${overview.promptsTotal} ` : ''}real buyer questions to
+              each AI assistant and crawling your site. It usually takes a few minutes — this page updates by
+              itself, and we email you when the fix plan is ready.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ol className="text-muted-foreground space-y-2 text-sm">
+              <li>1. Writing the questions your customers actually ask.</li>
+              <li>2. Asking each assistant and recording who gets named.</li>
+              <li>3. Checking whether AI crawlers can read your site.</li>
+            </ol>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>

@@ -104,7 +104,7 @@ export default async function ConnectionDetailPage({
             <CardContent className="space-y-4 text-sm">
               <ol className="text-muted-foreground list-decimal space-y-2 pl-5">
                 <li>Download the plugin and upload it under Plugins → Add New → Upload.</li>
-                <li>Activate it, then open Settings → AEO Platform.</li>
+                <li>Activate it, then open Settings → RankInAISEO.</li>
                 <li>Copy the Site URL and Connection key shown there.</li>
                 <li>Paste both into the form beside this and press Connect.</li>
               </ol>

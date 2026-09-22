@@ -1,12 +1,12 @@
 <?php
 /**
- * Plugin Name:       AEO Platform
+ * Plugin Name:       RankInAISEO
  * Plugin URI:        https://example.com/
- * Description:       Publishes AI-visibility fixes (schema, FAQ blocks, llms.txt, pages and meta descriptions) that you have already approved in your AEO Platform dashboard.
+ * Description:       Publishes AI-visibility fixes (schema, FAQ blocks, llms.txt, pages and meta descriptions) that you have already approved in your RankInAISEO dashboard.
  * Version:           1.0.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
- * Author:            AEO Platform
+ * Author:            RankInAISEO
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       aeo-platform

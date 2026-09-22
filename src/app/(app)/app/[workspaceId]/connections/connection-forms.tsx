@@ -59,7 +59,7 @@ export function WordPressForm({
           id="connectionKey"
           name="connectionKey"
           type="password"
-          placeholder="Paste the key from Settings → AEO Platform"
+          placeholder="Paste the key from Settings → RankInAISEO"
           required
         />
         <p className="text-muted-foreground mt-2 text-xs">

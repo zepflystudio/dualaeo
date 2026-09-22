@@ -142,7 +142,14 @@ export async function beginCheckout(input: StartCheckoutInput): Promise<BeginChe
 
   if (gateway === 'MOCK') {
     await completeMockCheckout(session.id);
-    payload = { kind: 'redirect', url: `${appUrl()}/checkout/success?session=${session.id}&simulated=1` };
+    // Same landing as a real payment: signed in, on onboarding.
+    const { prepareCheckoutEntry, sendBackupSignInEmail } = await import('./entry');
+    const entry = await prepareCheckoutEntry(session.id).catch(() => null);
+    if (entry) await sendBackupSignInEmail(session.email);
+    payload = {
+      kind: 'redirect',
+      url: `${appUrl()}${entry?.url ?? `/checkout/success?session=${session.id}&simulated=1`}`,
+    };
   }
 
   return { sessionId: session.id, gateway, payload, simulated: gateway === 'MOCK' };

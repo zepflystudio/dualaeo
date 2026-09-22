@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getProviderConfig } from '@/lib/settings';
+import { getSiteSettings } from '@/lib/site-settings';
 import { getSessionUser, defaultHomeFor } from '@/lib/session';
 import { LoginForm } from './login-form';
 
@@ -19,12 +20,13 @@ export default async function LoginPage({
   const { next } = await searchParams;
   const google = await getProviderConfig('google_oauth').catch(() => ({}) as Record<string, string>);
   const googleEnabled = Boolean(google.clientId && google.clientSecret);
+  const site = await getSiteSettings();
 
   return (
     <div className="flex min-h-[70vh] items-center justify-center px-6 py-16">
       <div className="w-full max-w-sm">
         <Link href="/" className="text-muted-foreground mb-6 block text-sm hover:underline">
-          ← AEO Platform
+          ← {site.brandName}
         </Link>
         <Card>
           <CardHeader>

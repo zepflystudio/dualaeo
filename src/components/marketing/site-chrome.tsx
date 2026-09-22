@@ -2,40 +2,156 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Button } from '@/components/ui/button';
 import { BRAND } from '@/content/marketing';
+import { getSiteSettings } from '@/lib/site-settings';
 
-const NAV = [
-  { href: '/ai-visibility-checker', key: 'freeCheck' },
-  { href: '/how-it-works', key: 'howItWorks' },
-  { href: '/pricing', key: 'pricing' },
-  { href: '/blog', key: 'blog' },
-] as const;
+/** Everything in the header. Plain data so the nav stays a Server Component. */
+const TOOLS = [
+  { href: '/tools/ai-crawler-checker', label: 'AI crawler checker' },
+  { href: '/tools/ai-readiness-checker', label: 'AI readiness checker' },
+  { href: '/tools/ai-overview-checker', label: 'AI Overview checker' },
+  { href: '/tools/llms-txt-generator', label: 'llms.txt generator' },
+  { href: '/tools/schema-generator', label: 'Schema generator' },
+];
+
+const SOLUTIONS: { heading: string; links: { href: string; label: string }[] }[] = [
+  {
+    heading: 'By industry',
+    links: [
+      { href: '/ai-seo-for/dentists', label: 'Dentists' },
+      { href: '/ai-seo-for/plumbers', label: 'Plumbers' },
+      { href: '/ai-seo-for/law-firms', label: 'Law firms' },
+      { href: '/ai-seo-for/accountants', label: 'Accountants' },
+      { href: '/ai-seo-for/real-estate-agents', label: 'Real estate agents' },
+      { href: '/ai-seo-for/saas-companies', label: 'SaaS companies' },
+      { href: '/ai-seo-for', label: 'All industries' },
+    ],
+  },
+  {
+    heading: 'By location',
+    links: [
+      { href: '/ai-seo/united-states', label: 'United States' },
+      { href: '/ai-seo/united-kingdom', label: 'United Kingdom' },
+      { href: '/ai-seo/canada', label: 'Canada' },
+      { href: '/ai-seo/australia', label: 'Australia' },
+      { href: '/ai-seo', label: 'All locations' },
+    ],
+  },
+];
+
+const LEARN = [
+  { href: '/guides', label: 'Guides' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/alternatives', label: 'Alternatives' },
+  { href: '/reports/ai-visibility-index', label: 'AI visibility index' },
+];
+
+const linkClass =
+  'text-muted-foreground hover:bg-accent hover:text-foreground block rounded-md px-3 py-2 text-sm transition-colors';
+
+/**
+ * A menu built from <details>, so the header needs no client JS at all
+ * (spec 11.7). Clicking or keyboard-activating the summary opens it.
+ */
+function NavMenu({
+  label,
+  groups,
+}: {
+  label: string;
+  groups: { heading?: string; links: { href: string; label: string }[] }[];
+}) {
+  return (
+    <details className="group relative">
+      <summary className={`${linkClass} cursor-pointer list-none marker:content-none`}>{label}</summary>
+      <div className="bg-popover absolute left-0 z-50 mt-1 flex min-w-56 gap-6 rounded-lg border p-3 shadow-lg">
+        {groups.map((group, index) => (
+          <div key={group.heading ?? index}>
+            {group.heading ? (
+              <p className="text-muted-foreground px-3 pt-1 pb-2 text-xs font-medium tracking-wide uppercase">
+                {group.heading}
+              </p>
+            ) : null}
+            <ul>
+              {group.links.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className={`${linkClass} whitespace-nowrap`}>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
 
 export async function SiteHeader() {
   const t = await getTranslations('nav');
+  const site = await getSiteSettings();
   return (
     <header className="bg-background/90 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-40 border-b backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
         <Link href="/" className="text-lg font-semibold tracking-tight">
-          {BRAND.name}
+          {site.brandName}
         </Link>
-        <nav className="hidden flex-1 items-center gap-1 md:flex">
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="text-muted-foreground hover:bg-accent hover:text-foreground rounded-md px-3 py-2 text-sm transition-colors"
-            >
-              {t(item.key)}
-            </Link>
-          ))}
+
+        <nav aria-label="Main" className="hidden flex-1 items-center gap-1 lg:flex">
+          <Link href="/ai-visibility-checker" className={linkClass}>
+            {t('freeCheck')}
+          </Link>
+          <NavMenu label="Tools" groups={[{ links: TOOLS }]} />
+          <NavMenu label="Solutions" groups={SOLUTIONS} />
+          <NavMenu label="Learn" groups={[{ links: LEARN }]} />
+          <Link href="/pricing" className={linkClass}>
+            {t('pricing')}
+          </Link>
         </nav>
+
         <div className="ml-auto flex items-center gap-2">
-          <Button render={<Link href="/login" />} variant="ghost" size="sm">
+          <Button render={<Link href="/login" />} variant="ghost" size="sm" className="hidden sm:inline-flex">
             Sign in
           </Button>
           <Button render={<Link href="/ai-visibility-checker" />} size="sm">
             Free check
           </Button>
+
+          {/* Mobile drawer: the same groups, still no client JS. */}
+          <details className="lg:hidden">
+            <summary
+              aria-label="Menu"
+              className="hover:bg-accent flex size-11 cursor-pointer items-center justify-center rounded-md border text-sm list-none marker:content-none"
+            >
+              Menu
+            </summary>
+            <div className="bg-background fixed inset-x-0 top-16 bottom-0 z-50 overflow-y-auto border-t p-4">
+              <Link href="/ai-visibility-checker" className={linkClass}>
+                {t('freeCheck')}
+              </Link>
+              <Link href="/pricing" className={linkClass}>
+                {t('pricing')}
+              </Link>
+              {[{ heading: 'Tools', links: TOOLS }, ...SOLUTIONS, { heading: 'Learn', links: LEARN }].map((group) => (
+                <div key={group.heading} className="mt-4">
+                  <p className="text-muted-foreground px-3 pb-1 text-xs font-medium tracking-wide uppercase">
+                    {group.heading}
+                  </p>
+                  <ul>
+                    {group.links.map((link) => (
+                      <li key={link.href}>
+                        <Link href={link.href} className={linkClass}>
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              <Link href="/login" className={`${linkClass} mt-4`}>
+                Sign in
+              </Link>
+            </div>
+          </details>
         </div>
       </div>
     </header>
@@ -89,7 +205,8 @@ const FOOTER_GROUPS = [
   },
 ];
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const site = await getSiteSettings();
   return (
     <footer className="border-t">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
@@ -115,8 +232,18 @@ export function SiteFooter() {
         <p className="text-muted-foreground mt-10 max-w-3xl text-xs leading-relaxed">
           {BRAND.disclaimer}
         </p>
+        {/* Who you are actually buying from, from SiteSetting. */}
+        <address className="text-muted-foreground mt-6 text-xs not-italic leading-relaxed">
+          {site.legalEntity ? <span className="block">{site.legalEntity}</span> : null}
+          {site.address ? <span className="block">{site.address}</span> : null}
+          {site.supportEmail ? (
+            <a href={`mailto:${site.supportEmail}`} className="hover:text-foreground block">
+              {site.supportEmail}
+            </a>
+          ) : null}
+        </address>
         <p className="text-muted-foreground mt-4 text-xs">
-          © {new Date().getFullYear()} {BRAND.name}. All rights reserved.
+          © {new Date().getFullYear()} {site.brandName}. All rights reserved.
         </p>
       </div>
     </footer>

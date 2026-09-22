@@ -51,7 +51,7 @@ export const openRouterAdapter: EngineAdapter = {
               Authorization: `Bearer ${config.apiKey}`,
               'Content-Type': 'application/json',
               'HTTP-Referer': appUrl(),
-              'X-Title': 'AEO Platform',
+              'X-Title': 'RankInAISEO',
             },
             body: JSON.stringify({
               model: engine.model,

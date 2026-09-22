@@ -34,11 +34,13 @@ async function build() {
       : undefined;
 
   return betterAuth({
-    appName: 'AEO Platform',
+    appName: 'RankInAISEO',
     baseURL: appUrl(),
     secret: requireEnv('AUTH_SECRET'),
     database: prismaAdapter(prisma, { provider: 'postgresql' }),
-    emailAndPassword: { enabled: false },
+    // Buyers can set a password during onboarding so they never have to wait for
+    // an email link. Magic links stay the default way in.
+    emailAndPassword: { enabled: true, requireEmailVerification: false },
     session: {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,

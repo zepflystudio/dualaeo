@@ -47,9 +47,9 @@ export default async function CheckoutSuccessPage({
           </CardHeader>
           <CardContent className="space-y-6">
             <ol className="text-muted-foreground space-y-3 text-sm">
-              <li>1. Your first scan starts within a few minutes of activation.</li>
-              <li>2. We email you when the results and the fix plan are ready.</li>
-              <li>3. Sign in with the email you paid with to watch progress and approve work.</li>
+              <li>1. Set your business up — it takes about a minute.</li>
+              <li>2. Your first scan starts as soon as you finish.</li>
+              <li>3. We email you when the results and the fix plan are ready.</li>
             </ol>
 
             {params.simulated === '1' ? (
@@ -60,14 +60,7 @@ export default async function CheckoutSuccessPage({
             ) : null}
 
             <div className="flex flex-wrap gap-3">
-              {ready && session?.workspaceId ? (
-                <Button render={<Link href={`/app/${session.workspaceId}`} />}>Open my dashboard</Button>
-              ) : (
-                <Button render={<Link href="/app" />}>Open my dashboard</Button>
-              )}
-              <Button render={<Link href="/login" />} variant="outline">
-                Sign in
-              </Button>
+              {waiting ? null : <Button render={<Link href="/app/onboarding" />}>Continue to setup</Button>}
             </div>
           </CardContent>
         </Card>

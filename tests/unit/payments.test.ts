@@ -234,7 +234,9 @@ describeDb('purchase provisioning', () => {
 
     expect(result.simulated).toBe(true);
     expect(result.gateway).toBe('MOCK');
-    expect(result.redirectUrl).toContain('/checkout/success');
+    // A paid buyer is signed in and sent to onboarding, never to the sign-in page.
+    expect(result.redirectUrl).toContain('/api/auth/magic-link/verify');
+    expect(result.redirectUrl).toContain(encodeURIComponent('/app/onboarding'));
 
     const workspace = await prisma.workspace.findFirstOrThrow({
       where: { domain: `sim-${suffix}.test.local` },
