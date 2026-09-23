@@ -19,6 +19,8 @@ export type ShortcodeContext = {
   faq: FaqItem[];
   related: PageSummary[];
   params: ToolParams;
+  /** ?currency= and ?interval= so the plan cards follow the switcher. */
+  pricing?: { currency?: string | null; interval?: string | null; leadId?: string | null };
 };
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -183,7 +185,13 @@ export async function ShortcodeView({ code, context }: { code: Shortcode; contex
       // pages show a teaser in the visitor's detected currency.
       return (
         <div className="not-prose my-10">
-          <PricingSection path={context.page.path} showControls={context.page.path === '/pricing'} />
+          <PricingSection
+            path={context.page.path}
+            currency={context.pricing?.currency}
+            interval={context.pricing?.interval}
+            leadId={context.pricing?.leadId}
+            showControls={context.page.path === '/pricing'}
+          />
         </div>
       );
     case 'faq':

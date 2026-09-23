@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { one, query } from './db';
-import { fillCheckout, signInAs, uniqueSuffix, waitForRows } from './helpers';
+import { fillCheckout, settleOnUrl, signInAs, uniqueSuffix, waitForRows } from './helpers';
 
 /**
  * Flows 3, 4, 5 and 6: subscribe on Starter, see only Starter features, upgrade
@@ -22,7 +22,7 @@ test('starter subscribe, upgrade, dunning and cancel', async ({ page }) => {
   await fillCheckout(form, { email, businessName: `Starter Buyer ${suffix}`, website: domain, city: 'Leeds' });
   await form.getByRole('button', { name: /^Pay/ }).click();
 
-  await expect(page).toHaveURL(/\/checkout\/success/, { timeout: 45_000 });
+  await settleOnUrl(page, /\/app\/onboarding/);
 
   const workspaces = await waitForRows<{ id: string; status: string }>(
     'select id, status from "Workspace" where domain = $1',

@@ -24,5 +24,11 @@ export default async function globalSetup(): Promise<void> {
   // clean counter instead of inheriting the last run's.
   await query('delete from "RateLimit"');
 
+  // unstable_cache writes to .next/cache and survives a server restart, so a
+  // previous run's prices would still be served. Tests that change data with
+  // SQL never call revalidateTag, so the suite starts from a cold cache.
+  const { rm } = await import('node:fs/promises');
+  await rm('.next/cache/fetch-cache', { recursive: true, force: true }).catch(() => undefined);
+
   await closeDb();
 }

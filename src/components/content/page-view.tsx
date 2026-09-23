@@ -138,6 +138,7 @@ export async function PageView({
   params = {},
   afterLead,
   afterBody,
+  pricing,
   hideChecker = false,
 }: {
   page: LoadedPage;
@@ -146,6 +147,8 @@ export async function PageView({
   afterLead?: React.ReactNode;
   /** What a functional route puts after the body, before related links (a comparison table). */
   afterBody?: React.ReactNode;
+  /** Currency and interval from the query string, for the plan cards. */
+  pricing?: { currency?: string | null; interval?: string | null; leadId?: string | null };
   hideChecker?: boolean;
 }) {
   const site = await siteInfo();
@@ -158,7 +161,7 @@ export async function PageView({
   ]);
   const segments = toSegments(page.bodyMd, variablesOf(site));
   const used = new Set(segments.flatMap((segment) => (segment.kind === 'shortcode' ? [segment.code.name] : [])));
-  const context = { page, faq, related, params };
+  const context = { page, faq, related, params, pricing };
   const isArticle = page.type === 'GUIDE' || page.type === 'BLOG';
   const toolKey = TOOLS.find((entry) => entry.path === page.path)?.key ?? null;
   const [lead, ...rest] = segments;

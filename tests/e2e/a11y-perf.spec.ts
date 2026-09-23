@@ -40,7 +40,8 @@ test('the checker form works without JavaScript', async ({ browser }) => {
 
   const form = page.getByTestId('free-check-form');
   await expect(form).toBeVisible();
-  await expect(form.getByLabel('Business name')).toBeVisible();
+  // Step one asks for the website and nothing else.
+  await expect(form.getByLabel('Your website')).toBeVisible();
   // The form posts to a server action, so it submits with scripts disabled.
   await expect(form.locator('button[type="submit"]')).toBeVisible();
   await context.close();

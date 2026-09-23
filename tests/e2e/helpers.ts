@@ -49,13 +49,38 @@ export async function signInAs(page: Page, email: string, callbackURL = '/app'):
     throw new Error(`Could not request a magic link for ${email}: ${response.status()}`);
   }
 
+  // Scope to this address: checkout also issues a backup sign-in link, so the
+  // newest row overall is not always the one we just asked for.
   const verification = await one<{ identifier: string }>(
-    'select identifier from "Verification" order by "createdAt" desc limit 1',
+    `select identifier from "Verification"
+     where value::jsonb ->> 'email' = $1
+     order by "createdAt" desc limit 1`,
+    [email.toLowerCase().trim()],
   );
 
   await page.goto(
     `/api/auth/magic-link/verify?token=${verification.identifier}&callbackURL=${encodeURIComponent(callbackURL)}`,
   );
+}
+
+/**
+ * Better Auth rate-limits its own endpoints, and a whole suite signing in from
+ * one IP trips that. The limiter stays on; the page just waits it out, then
+ * reloads, the way a person would.
+ */
+export async function settleOnUrl(page: Page, pattern: RegExp, timeoutMs = 90_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (pattern.test(page.url())) return;
+    const body = await page.textContent('body').catch(() => '');
+    if (body && /too many requests/i.test(body)) {
+      await page.waitForTimeout(11_000);
+      await page.reload();
+      continue;
+    }
+    await page.waitForTimeout(500);
+  }
+  throw new Error(`Never reached ${pattern}. Last URL: ${page.url()}`);
 }
 
 export async function adminEmail(): Promise<string> {

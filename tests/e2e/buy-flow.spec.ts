@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { one } from './db';
-import { fillCheckout, uniqueSuffix } from './helpers';
+import { fillCheckout, settleOnUrl, uniqueSuffix } from './helpers';
 
 /**
  * The buy flow: paying signs you in and drops you on onboarding. A buyer must
@@ -19,7 +19,7 @@ test('paying signs the buyer in and lands them on onboarding', async ({ page }) 
   await form.getByRole('button', { name: /^Pay/ }).click();
 
   // Straight onto onboarding, already signed in.
-  await expect(page).toHaveURL(/\/app\/onboarding/, { timeout: 45_000 });
+  await settleOnUrl(page, /\/app\/onboarding/);
   await expect(page.getByRole('heading', { name: 'Set your workspace up' })).toBeVisible();
   await expect(page.getByTestId('onboarding-step-1')).toBeVisible();
 
@@ -41,7 +41,7 @@ test('finishing onboarding queues the first scan and the dashboard shows it', as
   const form = page.getByTestId('checkout-form');
   await fillCheckout(form, { email, businessName: `Onboard ${suffix}`, website: domain, city: 'Leeds' });
   await form.getByRole('button', { name: /^Pay/ }).click();
-  await expect(page).toHaveURL(/\/app\/onboarding/, { timeout: 45_000 });
+  await settleOnUrl(page, /\/app\/onboarding/);
 
   // 1. business
   await page.getByLabel('Business name').fill(`Onboard ${suffix}`);
@@ -64,13 +64,14 @@ test('finishing onboarding queues the first scan and the dashboard shows it', as
   await page.getByTestId('onboarding-finish').getByRole('button', { name: 'Start my first scan' }).click();
 
   await expect(page).toHaveURL(/\/app\/[^/?]+\?/, { timeout: 30_000 });
-  await expect(page.getByText('Your first scan is running').or(page.getByText('Your first scan is queued'))).toBeVisible({
-    timeout: 30_000,
-  });
+  // The card explains what is happening instead of showing empty scores.
+  await expect(page.getByTestId('first-scan-progress')).toBeVisible({ timeout: 30_000 });
 
+  // The scan adds competitors of its own, so look for the one we typed.
   const competitor = await one<{ name: string }>(
-    `select c.name from "Competitor" c join "Workspace" w on w.id = c."workspaceId" where w.domain = $1`,
-    [domain],
+    `select c.name from "Competitor" c join "Workspace" w on w.id = c."workspaceId"
+     where w.domain = $1 and c.name = $2`,
+    [domain, `Rival ${suffix}`],
   );
   expect(competitor.name).toBe(`Rival ${suffix}`);
 });

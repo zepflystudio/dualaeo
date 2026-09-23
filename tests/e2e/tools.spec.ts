@@ -18,7 +18,8 @@ for (const tool of TOOLS) {
     await form.getByLabel(tool.field, { exact: false }).first().fill(tool.value);
     await form.getByRole('button').first().click();
 
-    await expect(page.getByText(tool.expect).first()).toBeVisible({ timeout: 45_000 });
+    // Scope to the page body: the header nav lists the tools by name too.
+    await expect(page.locator('main').getByText(tool.expect).first()).toBeVisible({ timeout: 45_000 });
   });
 }
 

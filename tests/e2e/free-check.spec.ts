@@ -11,12 +11,18 @@ test('a visitor runs the free AI visibility check end to end', async ({ page }) 
   await page.goto('/ai-visibility-checker');
   await expect(page.getByRole('heading', { name: 'Free AI visibility check' })).toBeVisible();
 
+  // Step one: the website and nothing else.
   const form = page.getByTestId('free-check-form');
-  await form.getByLabel('Business name').fill(`E2E Roofing ${suffix}`);
-  await form.getByLabel('Website').fill(domain);
-  await form.getByLabel('City').fill('Austin');
-  await form.getByLabel('Work email').fill(email);
+  await form.getByLabel('Your website').fill(domain);
   await form.getByRole('button', { name: /Run my free/i }).click();
+
+  // Step two comes back prefilled from the page, and asks for no email.
+  const step2 = page.getByTestId('free-check-form');
+  await expect(step2.getByLabel('Business name')).toBeVisible({ timeout: 30_000 });
+  await expect(step2.getByLabel('Work email')).toHaveCount(0);
+  await step2.getByLabel('Business name').fill(`E2E Roofing ${suffix}`);
+  await step2.getByLabel('City').fill('Austin');
+  await step2.getByRole('button', { name: /Run my free/i }).click();
 
   // The progress screen polls until the worker finishes the scan.
   await expect(page).toHaveURL(/\/check\//, { timeout: 30_000 });
@@ -40,6 +46,14 @@ test('a visitor runs the free AI visibility check end to end', async ({ page }) 
   // The PDF stays locked until the email is confirmed.
   const locked = await page.request.get(`/api/check/${leadId}/report.pdf`);
   expect(locked.status()).toBe(403);
+
+  // The email is asked for here, at the gate, not before the results.
+  await page.getByLabel('Where should we send it?').fill(email);
+  await page.getByRole('button', { name: /Email me the full plan/i }).click();
+  await expect(page.getByText(email, { exact: false }).first()).toBeVisible({ timeout: 30_000 });
+
+  const stored = await query<{ email: string }>('select email from "Lead" where id = $1', [leadId]);
+  expect(stored[0].email).toBe(email);
 
   await query('update "Lead" set "emailVerifiedAt" = now() where id = $1', [leadId]);
 

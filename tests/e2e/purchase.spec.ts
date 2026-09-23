@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { countRows, one } from './db';
-import { fillCheckout, signInAs, uniqueSuffix, waitForRows } from './helpers';
+import { fillCheckout, settleOnUrl, signInAs, uniqueSuffix, waitForRows } from './helpers';
 
 /** Flow 2: buying the one-time $297 audit. */
 test('a visitor buys the full audit and gets a workspace', async ({ page }) => {
@@ -19,8 +19,8 @@ test('a visitor buys the full audit and gets a workspace', async ({ page }) => {
   await fillCheckout(form, { email, businessName: `Audit Buyer ${suffix}`, website: domain, city: 'Phoenix' });
   await form.getByRole('button', { name: /^Pay/ }).click();
 
-  await expect(page).toHaveURL(/\/checkout\/success/, { timeout: 30_000 });
-  await expect(page.getByRole('heading', { name: 'You are all set' })).toBeVisible();
+  // Paying signs the buyer in and drops them on onboarding (spec 13.3).
+  await settleOnUrl(page, /\/app\/onboarding/);
 
   const workspace = await one<{ id: string; status: string }>(
     'select id, status from "Workspace" where domain = $1',
@@ -69,7 +69,7 @@ test('a visitor subscribes to Growth and lands in their dashboard', async ({ pag
   await fillCheckout(form, { email, businessName: `Growth Buyer ${suffix}`, website: domain, city: 'Charlotte' });
   await form.getByRole('button', { name: /^Pay/ }).click();
 
-  await expect(page).toHaveURL(/\/checkout\/success/, { timeout: 30_000 });
+  await settleOnUrl(page, /\/app\/onboarding/);
 
   const workspace = await one<{ id: string; planKey: string }>(
     `select w.id, p.key as "planKey"
@@ -87,10 +87,8 @@ test('a visitor subscribes to Growth and lands in their dashboard', async ({ pag
   expect(Number(subscription.amount)).toBe(997);
   expect(await countRows('Membership', '"workspaceId" = $1', [workspace.id])).toBe(1);
 
-  // The new owner can sign in and see their own billing page.
-  await signInAs(page, email, `/app/${workspace.id}`);
+  // Paying already signed them in, so they walk straight to their billing page.
   await page.goto(`/app/${workspace.id}/billing`);
-
-  await expect(page.getByRole('heading', { name: 'Billing' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Billing', exact: true })).toBeVisible();
   await expect(page.getByText('Growth').first()).toBeVisible();
 });

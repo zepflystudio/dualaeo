@@ -26,8 +26,14 @@ test('an admin changes a plan price and feature without touching existing subscr
   );
 
   // The public pricing page reflects DB prices, never hard-coded ones.
-  await page.goto('/pricing?currency=GBP');
-  await expect(page.getByText(new RegExp(`£\\s?${newAmount}`))).toBeVisible({ timeout: 20_000 });
+  // Prices are cached under the "pricing" tag and revalidated when an admin
+  // saves. This test writes SQL straight to the table, so it reloads until the
+  // cache catches up rather than pretending the page is uncached.
+  const shown = page.getByText(new RegExp('£[ ]?' + newAmount)).first();
+  await expect(async () => {
+    await page.goto('/pricing?currency=GBP');
+    await expect(shown).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
 
   // Existing subscribers keep their own amount until the admin applies the change.
   const subscriber = await one<{ count: string }>(

@@ -62,7 +62,12 @@ export default async function PricingPage({
     return (
       // The body already places the plan cards with [[pricing-table]], so the
       // route only adds the one comparison table, after the body.
-      <PageView page={page} hideChecker afterBody={<ComparisonTable comparison={comparison} />} />
+      <PageView
+        page={page}
+        hideChecker
+        pricing={{ currency, interval, leadId: lead }}
+        afterBody={<ComparisonTable comparison={comparison} />}
+      />
     );
   }
 
