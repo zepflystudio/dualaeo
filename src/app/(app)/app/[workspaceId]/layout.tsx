@@ -1,4 +1,15 @@
 import Link from 'next/link';
+import {
+  CheckSquare,
+  CreditCard,
+  FileText,
+  LayoutDashboard,
+  MessageSquare,
+  Plug,
+  Settings,
+  Users,
+  Wrench,
+} from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/layout/app-shell';
 import { requireUser } from '@/lib/session';
@@ -27,15 +38,15 @@ export default async function WorkspaceLayout({
   }
 
   const nav = [
-    { href: `/app/${workspaceId}`, label: 'Home' },
-    { href: `/app/${workspaceId}/questions`, label: 'Questions' },
-    { href: `/app/${workspaceId}/competitors`, label: 'Competitors' },
-    { href: `/app/${workspaceId}/fixes`, label: 'What we fixed' },
-    { href: `/app/${workspaceId}/approvals`, label: 'Approvals' },
-    { href: `/app/${workspaceId}/reports`, label: 'Reports' },
-    { href: `/app/${workspaceId}/connections`, label: 'Connections' },
-    { href: `/app/${workspaceId}/billing`, label: 'Billing' },
-    { href: `/app/${workspaceId}/settings`, label: 'Settings' },
+    { href: `/app/${workspaceId}`, label: 'Home', icon: LayoutDashboard },
+    { href: `/app/${workspaceId}/questions`, label: 'Questions', icon: MessageSquare },
+    { href: `/app/${workspaceId}/competitors`, label: 'Competitors', icon: Users },
+    { href: `/app/${workspaceId}/fixes`, label: 'What we fixed', icon: Wrench },
+    { href: `/app/${workspaceId}/approvals`, label: 'Approvals', icon: CheckSquare },
+    { href: `/app/${workspaceId}/reports`, label: 'Reports', icon: FileText },
+    { href: `/app/${workspaceId}/connections`, label: 'Connections', icon: Plug },
+    { href: `/app/${workspaceId}/billing`, label: 'Billing', icon: CreditCard },
+    { href: `/app/${workspaceId}/settings`, label: 'Settings', icon: Settings },
   ];
 
   // Dunning banner (spec 13.3): shown on every page until the payment goes through.

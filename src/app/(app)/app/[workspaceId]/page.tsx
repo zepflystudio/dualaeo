@@ -106,7 +106,7 @@ export default async function WorkspaceHomePage({
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card>
+        <Card className="shadow-sm shadow-black/5">
           <CardHeader className="pb-2">
             <CardDescription>AI visibility score</CardDescription>
           </CardHeader>
@@ -123,7 +123,7 @@ export default async function WorkspaceHomePage({
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-2 shadow-sm shadow-black/5">
           <CardHeader>
             <CardTitle className="text-lg">By assistant</CardTitle>
             <CardDescription>
@@ -143,7 +143,7 @@ export default async function WorkspaceHomePage({
       </div>
 
       {overview.trend.length > 1 ? (
-        <Card className="mt-6">
+        <Card className="mt-6 shadow-sm shadow-black/5">
           <CardHeader>
             <CardTitle className="text-lg">Score over time</CardTitle>
           </CardHeader>
@@ -215,7 +215,7 @@ export default async function WorkspaceHomePage({
       </div>
 
       {overview.auditFindings.length > 0 ? (
-        <Card className="mt-6">
+        <Card className="mt-6 shadow-sm shadow-black/5">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
