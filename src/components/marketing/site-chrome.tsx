@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ChevronDown, Menu } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { Button } from '@/components/ui/button';
 import { BRAND } from '@/content/marketing';
@@ -51,7 +52,7 @@ const linkClass =
 
 /**
  * A menu built from <details>, so the header needs no client JS at all
- * (spec 11.7). Clicking or keyboard-activating the summary opens it.
+ * (spec 11.7). The panel fades and lifts in with CSS only.
  */
 function NavMenu({
   label,
@@ -61,9 +62,12 @@ function NavMenu({
   groups: { heading?: string; links: { href: string; label: string }[] }[];
 }) {
   return (
-    <details className="group relative">
-      <summary className={`${linkClass} cursor-pointer list-none marker:content-none`}>{label}</summary>
-      <div className="bg-popover absolute left-0 z-50 mt-1 flex min-w-56 gap-6 rounded-lg border p-3 shadow-lg">
+    <details className="group relative [&_summary::-webkit-details-marker]:hidden">
+      <summary className={`${linkClass} cursor-pointer list-none gap-1 select-none`}>
+        {label}
+        <ChevronDown className="size-3.5 transition-transform duration-200 group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="bg-popover animate-menu-in absolute left-0 z-50 mt-2 flex min-w-56 gap-6 rounded-xl border p-3 shadow-lg shadow-black/5">
         {groups.map((group, index) => (
           <div key={group.heading ?? index}>
             {group.heading ? (
@@ -91,13 +95,14 @@ export async function SiteHeader() {
   const t = await getTranslations('nav');
   const site = await getSiteSettings();
   return (
-    <header className="bg-background/90 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-40 border-b backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
-        <Link href="/" className="flex min-h-11 items-center text-lg font-semibold tracking-tight">
-          {site.brandName}
+    <div className="sticky top-0 z-40 px-4 pt-3 sm:px-6">
+      <header className="bg-background/80 supports-[backdrop-filter]:bg-background/65 mx-auto flex h-16 max-w-6xl items-center gap-2 rounded-full border px-3 shadow-sm shadow-black/5 backdrop-blur sm:px-5">
+        <Link href="/" className="flex min-h-11 items-center gap-2" aria-label={site.brandName}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={site.branding.logo} alt={site.brandName} width={168} height={32} className="h-8 w-auto" />
         </Link>
 
-        <nav aria-label="Main" className="hidden flex-1 items-center gap-1 lg:flex">
+        <nav aria-label="Main" className="hidden flex-1 items-center gap-0.5 lg:flex">
           <Link href="/ai-visibility-checker" className={linkClass}>
             {t('freeCheck')}
           </Link>
@@ -111,21 +116,21 @@ export async function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-2">
           <Button render={<Link href="/login" />} variant="ghost" size="sm" className="hidden sm:inline-flex">
-            Sign in
+            Log in
           </Button>
-          <Button render={<Link href="/ai-visibility-checker" />} size="sm">
-            Free check
+          <Button render={<Link href="/signup" />} size="sm" className="rounded-full">
+            Sign up free
           </Button>
 
-          {/* Mobile drawer: the same groups, still no client JS. */}
-          <details className="lg:hidden">
+          {/* Mobile drawer: the same items, still no client JS. */}
+          <details className="lg:hidden [&_summary::-webkit-details-marker]:hidden">
             <summary
               aria-label="Menu"
-              className="hover:bg-accent flex size-11 cursor-pointer items-center justify-center rounded-md border text-sm list-none marker:content-none"
+              className="hover:bg-accent flex size-11 cursor-pointer list-none items-center justify-center rounded-full border select-none"
             >
-              Menu
+              <Menu className="size-5" aria-hidden />
             </summary>
-            <div className="bg-background fixed inset-x-0 top-16 bottom-0 z-50 overflow-y-auto border-t p-4">
+            <div className="bg-background animate-menu-in fixed inset-x-0 top-20 bottom-0 z-50 overflow-y-auto border-t p-4">
               <Link href="/ai-visibility-checker" className={linkClass}>
                 {t('freeCheck')}
               </Link>
@@ -148,14 +153,19 @@ export async function SiteHeader() {
                   </ul>
                 </div>
               ))}
-              <Link href="/login" className={`${linkClass} mt-4`}>
-                Sign in
-              </Link>
+              <div className="mt-6 grid gap-2">
+                <Button render={<Link href="/login" />} variant="outline" className="w-full">
+                  Log in
+                </Button>
+                <Button render={<Link href="/signup" />} className="w-full">
+                  Sign up free
+                </Button>
+              </div>
             </div>
           </details>
         </div>
-      </div>
-    </header>
+      </header>
+    </div>
   );
 }
 

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { SiteFooter, SiteHeader } from '@/components/marketing/site-chrome';
 import { ConsentBanner } from '@/components/consent-banner';
+import { Reveal } from '@/components/marketing/reveal';
 import { organization, serializeJsonLd, website } from '@/lib/seo/jsonld';
 import { siteInfo } from '@/lib/seo/site';
 
@@ -32,6 +33,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
         </Link>
       </div>
       <ConsentBanner />
+      <Reveal />
     </div>
   );
 }

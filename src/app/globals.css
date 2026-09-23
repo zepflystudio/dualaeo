@@ -143,3 +143,77 @@
     contain-intrinsic-size: auto 600px;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Motion. CSS only: no animation library, and every one of these respects
+   prefers-reduced-motion below.
+   --------------------------------------------------------------------------- */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-menu-in {
+  animation: menu-in 160ms ease-out;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Paired with the IntersectionObserver island: hidden until it scrolls in. */
+[data-reveal] {
+  opacity: 0;
+}
+
+[data-reveal='shown'] {
+  animation: fade-up 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes score-sweep {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-menu-in,
+  .animate-pulse-soft,
+  [data-reveal='shown'] {
+    animation: none;
+  }
+
+  [data-reveal] {
+    opacity: 1;
+  }
+}
