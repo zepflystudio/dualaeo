@@ -286,6 +286,9 @@ model User {
   /// Public author page /authors/[authorSlug] (guides and blog posts need one).
   authorSlug     String?   @unique
   jobTitle       String?
+  /// Collected at sign-up, with the country code included.
+  phone          String?
+  country        String?
   bio            String?
   linkedinUrl    String?
   /// First-touch attribution (utm_*, referrer, landing, country).
@@ -643,6 +646,8 @@ model SiteSetting {
   defaultAuthorId String?
   /// { freeCheck, tools: { [key]: boolean }, stripe }
   flags           Json      @default("{}")
+  /// Editable image paths: { logo, logoMark, hero, report, ogImage }
+  branding        Json      @default("{}")
   updatedAt       DateTime  @updatedAt
 }
 

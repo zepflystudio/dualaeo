@@ -32,9 +32,7 @@ export default async function LoginPage({
         <Card>
           <CardHeader>
             <CardTitle>Sign in to {site.brandName}</CardTitle>
-            <CardDescription>
-              We email you a link — no password to remember or lose.
-            </CardDescription>
+            <CardDescription>Use your password, Google, or an email link.</CardDescription>
           </CardHeader>
           <CardContent>
             <LoginForm googleEnabled={googleEnabled} next={next ?? null} />

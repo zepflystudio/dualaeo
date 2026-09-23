@@ -2,9 +2,38 @@ import { cache } from 'react';
 import { prisma } from '@/lib/db';
 import type { SiteSettingModel } from '@/generated/prisma/models';
 
-export type SiteSettings = Omit<SiteSettingModel, 'updatedAt' | 'flags'> & {
+export type SiteSettings = Omit<SiteSettingModel, 'updatedAt' | 'flags' | 'branding'> & {
   flags: SiteFlags;
+  branding: Branding;
 };
+
+/** Image paths, all editable in Super Admin → Settings → Branding. */
+export type Branding = {
+  logo: string;
+  logoMark: string;
+  hero: string;
+  report: string;
+  ogImage: string;
+};
+
+export const BRANDING_DEFAULTS: Branding = {
+  logo: '/brand/logo.svg',
+  logoMark: '/brand/mark.svg',
+  hero: '/images/dashboard.png',
+  report: '/images/report.png',
+  ogImage: '',
+};
+
+function readBranding(value: unknown): Branding {
+  const record = value && typeof value === 'object' ? (value as Partial<Branding>) : {};
+  return {
+    logo: record.logo || BRANDING_DEFAULTS.logo,
+    logoMark: record.logoMark || BRANDING_DEFAULTS.logoMark,
+    hero: record.hero || BRANDING_DEFAULTS.hero,
+    report: record.report || BRANDING_DEFAULTS.report,
+    ogImage: record.ogImage ?? BRANDING_DEFAULTS.ogImage,
+  };
+}
 
 export type SiteFlags = {
   freeCheck: boolean;
@@ -29,6 +58,7 @@ export const SITE_DEFAULTS: SiteSettings = {
   launchDate: null,
   defaultAuthorId: null,
   flags: { freeCheck: true, stripe: false, tools: {} },
+  branding: BRANDING_DEFAULTS,
 };
 
 function readFlags(value: unknown): SiteFlags {
@@ -46,7 +76,9 @@ const TTL_MS = 60_000;
 async function load(): Promise<SiteSettings> {
   if (memo && Date.now() - memo.at < TTL_MS) return memo.value;
   const row = await prisma.siteSetting.findUnique({ where: { id: 'default' } });
-  const value: SiteSettings = row ? { ...row, flags: readFlags(row.flags) } : SITE_DEFAULTS;
+  const value: SiteSettings = row
+    ? { ...row, flags: readFlags(row.flags), branding: readBranding(row.branding) }
+    : SITE_DEFAULTS;
   memo = { value, at: Date.now() };
   return value;
 }
@@ -55,7 +87,10 @@ async function load(): Promise<SiteSettings> {
 export const getSiteSettings = cache(load);
 
 export async function updateSiteSettings(
-  data: Partial<Omit<SiteSettings, 'id' | 'flags'>> & { flags?: SiteFlags },
+  data: Partial<Omit<SiteSettings, 'id' | 'flags' | 'branding'>> & {
+    flags?: SiteFlags;
+    branding?: Branding;
+  },
 ): Promise<SiteSettings> {
   const row = await prisma.siteSetting.upsert({
     where: { id: 'default' },
@@ -63,7 +98,7 @@ export async function updateSiteSettings(
     update: data,
   });
   memo = undefined;
-  return { ...row, flags: readFlags(row.flags) };
+  return { ...row, flags: readFlags(row.flags), branding: readBranding(row.branding) };
 }
 
 /** Absolute URL on the primary domain, for canonicals and sitemaps. */

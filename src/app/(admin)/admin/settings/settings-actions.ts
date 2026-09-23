@@ -183,3 +183,34 @@ export async function rotateKeyAction(input: unknown): Promise<ActionResult> {
     return { ok: false, message: error instanceof Error ? error.message : 'Rotation failed.' };
   }
 }
+
+const brandingSchema = z.object({
+  logo: z.string().trim().max(300),
+  logoMark: z.string().trim().max(300),
+  hero: z.string().trim().max(300),
+  report: z.string().trim().max(300),
+  ogImage: z.string().trim().max(300),
+});
+
+/** Every image on the marketing site is a path you can swap here. */
+export async function saveBrandingAction(input: unknown): Promise<ActionResult> {
+  const admin = await requireRole(['SUPER_ADMIN']);
+  const parsed = brandingSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check the form.' };
+
+  const { BRANDING_DEFAULTS } = await import('@/lib/site-settings');
+  await updateSiteSettings({
+    branding: {
+      logo: parsed.data.logo || BRANDING_DEFAULTS.logo,
+      logoMark: parsed.data.logoMark || BRANDING_DEFAULTS.logoMark,
+      hero: parsed.data.hero || BRANDING_DEFAULTS.hero,
+      report: parsed.data.report || BRANDING_DEFAULTS.report,
+      ogImage: parsed.data.ogImage,
+    },
+  });
+
+  await writeAuditLog({ actorId: admin.id, action: 'settings.branding', entity: 'setting', entityId: 'default' });
+  revalidatePath('/admin/settings');
+  revalidatePath('/', 'layout');
+  return { ok: true, message: 'Branding saved.' };
+}

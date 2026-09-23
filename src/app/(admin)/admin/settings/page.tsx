@@ -12,7 +12,7 @@ import { getSiteSettings } from '@/lib/site-settings';
 import { TOOLS } from '@/lib/tools/registry';
 import { requireRole } from '@/lib/session';
 import { saveEditableDocAction } from '../growth-actions';
-import { saveSiteSettingsAction, saveToolFlagsAction } from './settings-actions';
+import { saveBrandingAction, saveSiteSettingsAction, saveToolFlagsAction } from './settings-actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Settings' };
@@ -38,6 +38,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       stripe: formData.get('stripe') === 'on',
     });
   }
+  async function saveBranding(formData: FormData) {
+    'use server';
+    await saveBrandingAction(Object.fromEntries(formData));
+  }
   async function saveTools(formData: FormData) {
     'use server';
     const tools = Object.fromEntries(TOOLS.map((tool) => [tool.key, formData.get(tool.key) === 'on']));
@@ -52,6 +56,43 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader title="Settings" description="Brand, company, markets, feature flags and the editable docs." />
       <TabIntro>These values appear on invoices, legal pages and every page that uses {'{{brand}}'} variables.</TabIntro>
+
+      <Card className="mb-6">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Branding images</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground mb-4 text-sm">
+            Every logo and visual on the marketing site. Paths are relative to /public, or a full
+            URL. Leave one empty to fall back to the shipped file.
+          </p>
+          <form action={saveBranding} className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="logo">Logo (header, full wordmark)</Label>
+              <Input id="logo" name="logo" defaultValue={settings.branding.logo} />
+            </div>
+            <div>
+              <Label htmlFor="logoMark">Logo mark (square)</Label>
+              <Input id="logoMark" name="logoMark" defaultValue={settings.branding.logoMark} />
+            </div>
+            <div>
+              <Label htmlFor="hero">Hero visual (dashboard)</Label>
+              <Input id="hero" name="hero" defaultValue={settings.branding.hero} />
+            </div>
+            <div>
+              <Label htmlFor="report">Report visual</Label>
+              <Input id="report" name="report" defaultValue={settings.branding.report} />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="ogImage">Social share image (optional)</Label>
+              <Input id="ogImage" name="ogImage" defaultValue={settings.branding.ogImage} />
+            </div>
+            <div className="sm:col-span-2">
+              <Button type="submit" size="sm">Save branding</Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
