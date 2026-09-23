@@ -33,7 +33,9 @@ export function UrlCheckForm({
         inputMode="url"
         autoComplete="url"
         placeholder="yourbusiness.com"
-        className="h-12 flex-1 rounded-full px-5"
+        // flex-1 only once the row layout kicks in: in the mobile column the
+        // main axis is vertical, so flex-1 would collapse the input's height.
+        className="h-12 w-full rounded-full px-5 sm:flex-1"
       />
       <Button type="submit" size="lg" className="h-12 rounded-full px-6 active:translate-y-px">
         {buttonLabel}

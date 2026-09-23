@@ -200,7 +200,7 @@ export default async function HomePage() {
       </Section>
 
       {/* ----------------------------------------------------------- benefits */}
-      <Section className="!py-12" deferPaint>
+      <Section className="!py-12">
         <SectionHeading title="What you get" />
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {BENEFITS.map((benefit, index) => (
@@ -223,13 +223,13 @@ export default async function HomePage() {
       </Section>
 
       {/* -------------------------------------------------------------- plans */}
-      <Section className="!py-12" deferPaint>
+      <Section className="!py-12">
         <SectionHeading title="Plans" />
         <PricingSection path="/" />
       </Section>
 
       {/* --------------------------------------------------------- industries */}
-      <Section className="!py-12" deferPaint>
+      <Section className="!py-12">
         <SectionHeading title="Built for your trade" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {industries.map((industry, index) => (
@@ -256,7 +256,7 @@ export default async function HomePage() {
       </Section>
 
       {/* ---------------------------------------------------------------- FAQ */}
-      <Section className="!py-12" deferPaint>
+      <Section className="!py-12">
         <SectionHeading title="Questions people ask" />
         <FaqList items={FAQS.slice(0, 4)} />
       </Section>

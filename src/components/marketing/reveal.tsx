@@ -13,10 +13,7 @@ export function Reveal() {
     if (nodes.length === 0) return;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || typeof IntersectionObserver === 'undefined') {
-      for (const node of nodes) node.dataset.reveal = 'shown';
-      return;
-    }
+    if (reduced || typeof IntersectionObserver === 'undefined') return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -32,7 +29,9 @@ export function Reveal() {
       { rootMargin: '0px 0px -10% 0px', threshold: 0.1 },
     );
 
-    for (const node of nodes) observer.observe(node);
+    for (const node of nodes) {
+      if (node.dataset.reveal !== 'shown') observer.observe(node);
+    }
     return () => observer.disconnect();
   }, []);
 

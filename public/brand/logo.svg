@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 208 40" width="208" height="40" role="img" aria-label="RankInAISEO">
   <rect width="40" height="40" rx="11" fill="#0f172a"/>
   <path d="M11 27V13.5A1.5 1.5 0 0 1 12.5 12H21a5.5 5.5 0 0 1 2.1 10.58L27 27h-4.2l-3.4-4.2H15V27h-4Z" fill="#fff"/>
-  <circle cx="29.5" cy="14.5" r="3.5" fill="#22d3ee"/>
-  <text x="52" y="26" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="18" font-weight="600" fill="#0f172a">RankIn<tspan fill="#0891b2">AISEO</tspan></text>
+  <circle cx="29.5" cy="14.5" r="3.5" fill="#7c5cff"/>
+  <text x="52" y="26" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="18" font-weight="600" fill="#0f172a">RankIn<tspan fill="#6d4aff">AISEO</tspan></text>
 </svg>

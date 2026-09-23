@@ -1,11 +1,14 @@
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { PageHeader } from '@/components/layout/app-shell';
-import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { requireUser } from '@/lib/session';
 import { listAccessibleWorkspaces } from '@/lib/workspace';
 import { locationLine } from '@/lib/business';
+import { prisma } from '@/lib/db';
+import { UrlCheckForm } from '@/components/marketing/url-check-form';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,21 +20,63 @@ export default async function AppHomePage() {
   if (workspaces.length === 1) redirect(`/app/${workspaces[0].id}`);
 
   if (workspaces.length === 0) {
+    // Someone who signed up from a tool or a free check has no workspace yet.
+    // Show them the check they already ran, and one box to start a new one.
+    const leads = await prisma.lead.findMany({
+      where: { email: user.email },
+      orderBy: { createdAt: 'desc' },
+      take: 3,
+      select: { id: true, businessName: true, domain: true, createdAt: true },
+    });
+
     return (
       <>
-        <PageHeader title="Welcome" description="No workspace is linked to this account yet." />
-        <Card>
-          <CardContent className="space-y-4 pt-6">
-            <p className="text-muted-foreground text-sm">
-              If you just paid, give us a minute — the workspace appears as soon as the payment
-              settles. Otherwise, start with a free check.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Button render={<Link href="/ai-visibility-checker" />}>Run a free check</Button>
-              <Button render={<Link href="/pricing" />} variant="outline">
-                See plans
-              </Button>
-            </div>
+        <PageHeader
+          title={`Welcome, ${user.name || user.email.split('@')[0]}`}
+          description="Run a check on your site to open your dashboard."
+        />
+
+        {leads.length > 0 ? (
+          <Card className="mb-6 shadow-sm shadow-black/5">
+            <CardHeader>
+              <CardTitle className="text-lg">Your reports</CardTitle>
+              <CardDescription>The checks you have already run.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2">
+                {leads.map((lead) => (
+                  <li key={lead.id}>
+                    <Link
+                      href={`/check/${lead.id}`}
+                      className="hover:border-primary flex items-center justify-between gap-3 rounded-xl border p-4 transition-colors"
+                    >
+                      <span>
+                        <span className="font-medium">{lead.businessName || lead.domain}</span>
+                        <span className="text-muted-foreground block text-xs">
+                          {lead.domain} · {lead.createdAt.toISOString().slice(0, 10)}
+                        </span>
+                      </span>
+                      <ArrowRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        <Card className="shadow-sm shadow-black/5">
+          <CardHeader>
+            <CardTitle className="text-lg">Check a site</CardTitle>
+            <CardDescription>
+              About a minute. If you just paid, the workspace appears as soon as the payment settles.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <UrlCheckForm returnTo="/ai-visibility-checker" />
+            <Button render={<Link href="/pricing" />} variant="ghost" size="sm">
+              See the plans
+            </Button>
           </CardContent>
         </Card>
       </>

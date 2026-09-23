@@ -16,6 +16,8 @@ import { checkAiOverview } from '@/lib/tools/aio';
 import { buildSchema, checkAiCrawlers, checkAiReadiness, generateLlmsTxt, ToolInputError } from '@/lib/tools/checks';
 import { toolByKey, type ToolKey } from '@/lib/tools/registry';
 import { CopyButton } from './copy-button';
+import { CheckList, ScoreHeader } from './result-shell';
+import { AuthDialog } from '@/components/auth/auth-dialog';
 import { trackEvent } from '@/lib/analytics/events';
 import { getSessionUser } from '@/lib/session';
 
@@ -201,22 +203,17 @@ async function ReadinessTool({ params }: { params: ToolParams }) {
       <DomainForm path={tool.path} value={url} button="Check readiness" />
       <ErrorNote message={outcome.error} />
       {result ? (
-        <div className="space-y-4">
-          <p className="text-2xl font-semibold tabular-nums">
-            {result.score}/100 <span className="text-muted-foreground text-sm font-normal">AI readiness for {result.domain}</span>
-          </p>
-          {!result.reachable ? <p className="text-sm">We could not load the homepage, so most checks below could not pass.</p> : null}
-          <ul className="space-y-2">
-            {result.checks.map((check) => (
-              <li key={check.label} className="rounded-lg border p-3 text-sm">
-                <span className="flex items-center gap-2">
-                  <Badge variant={check.passed ? 'secondary' : 'destructive'}>{check.passed ? 'Pass' : 'Fix'}</Badge>
-                  <span className="font-medium">{check.label}</span>
-                </span>
-                {check.passed ? null : <span className="text-muted-foreground mt-1 block">{check.fix}</span>}
-              </li>
-            ))}
-          </ul>
+        <div className="space-y-5">
+          <ScoreHeader
+            score={result.score}
+            label={`AI readiness for ${result.domain}`}
+            note={
+              result.reachable
+                ? `${result.checks.filter((check) => check.passed).length} of ${result.checks.length} checks pass.`
+                : 'We could not load the homepage, so most checks below could not pass.'
+            }
+          />
+          <CheckList checks={result.checks} />
           <EmailMe tool="readiness" target={result.domain} resultPath={`${tool.path}?url=${encodeURIComponent(result.domain)}`} emailed={params.emailed} />
         </div>
       ) : null}
@@ -377,7 +374,7 @@ const WIDGETS: Record<ToolKey, (props: { params: ToolParams }) => Promise<React.
 
 /** A free tool, rendered on the server. Admins can switch any tool off in site settings. */
 /** Shown in place of the result when a visitor presses run without an account. */
-function LoginToRun({ tool, params }: { tool: ToolKey; params: ToolParams }) {
+function LoginToRun({ tool, params, googleEnabled }: { tool: ToolKey; params: ToolParams; googleEnabled: boolean }) {
   const query = new URLSearchParams(
     Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1])),
   ).toString();
@@ -392,10 +389,22 @@ function LoginToRun({ tool, params }: { tool: ToolKey; params: ToolParams }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-3">
-        <Button render={<Link href={`/signup?next=${encodeURIComponent(next)}`} />}>Sign up free</Button>
-        <Button render={<Link href={`/login?next=${encodeURIComponent(next)}`} />} variant="outline">
-          Log in
-        </Button>
+        <AuthDialog
+          callbackURL={next}
+          googleEnabled={googleEnabled}
+          defaultMode="signup"
+          trigger={<Button className="active:translate-y-px">Sign up free</Button>}
+        />
+        <AuthDialog
+          callbackURL={next}
+          googleEnabled={googleEnabled}
+          defaultMode="login"
+          trigger={
+            <Button variant="outline" className="active:translate-y-px">
+              Log in
+            </Button>
+          }
+        />
       </CardContent>
     </Card>
   );
@@ -410,6 +419,8 @@ export async function ToolWidget({ tool, params }: { tool: ToolKey; params: Tool
   // The page and its copy stay public; running it is where we ask for an account.
   const submitted = Object.values(params).some((value) => Boolean(value && value.trim()));
   const user = await getSessionUser();
+  const google = await getProviderConfig('google_oauth').catch(() => ({}) as Record<string, string>);
+  const googleEnabled = Boolean(google.clientId && google.clientSecret);
   const Widget = WIDGETS[tool];
 
   return (
@@ -417,7 +428,7 @@ export async function ToolWidget({ tool, params }: { tool: ToolKey; params: Tool
       {submitted && !user ? (
         <div className="space-y-6">
           <Widget params={{}} />
-          <LoginToRun tool={tool} params={params} />
+          <LoginToRun tool={tool} params={params} googleEnabled={googleEnabled} />
         </div>
       ) : (
         <Widget params={params} />

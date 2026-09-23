@@ -31,7 +31,9 @@ function audit() {
       if (box.width === 0 || box.height === 0) return false;
       const style = getComputedStyle(el);
       if (style.position === 'fixed' && style.visibility === 'hidden') return false;
-      return box.height < 44 && el.closest('nav, header, footer, form') !== null;
+      // The footer is a dense link index: 36px there, 44px everywhere else.
+      const inFooter = el.closest('footer') !== null;
+      return box.height < (inFooter ? 36 : 44) && el.closest('nav, header, footer, form') !== null;
     })
     .slice(0, 12)
     .map((el) => `${el.tagName.toLowerCase()} "${(el.textContent || '').trim().slice(0, 28)}" ${Math.round(el.getBoundingClientRect().height)}px`);

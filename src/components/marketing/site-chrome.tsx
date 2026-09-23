@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { ChevronDown, Menu } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
-import { Button } from '@/components/ui/button';
 import { BRAND } from '@/content/marketing';
 import { getSiteSettings } from '@/lib/site-settings';
 import { listPublished } from '@/lib/content/pages';
+import { defaultHomeFor, getSessionUser } from '@/lib/session';
+import { HeaderNav } from './header-nav';
 
 /** Everything in the header. Plain data so the nav stays a Server Component. */
 const TOOLS = [
@@ -47,124 +47,31 @@ const LEARN = [
   { href: '/reports/ai-visibility-index', label: 'AI visibility index' },
 ];
 
-/** min-h-11 keeps every nav target at the 44px a thumb needs. */
-const linkClass =
-  'text-muted-foreground hover:bg-accent hover:text-foreground flex min-h-11 items-center rounded-md px-3 text-sm transition-colors';
-
-/**
- * A menu built from <details>, so the header needs no client JS at all
- * (spec 11.7). The panel fades and lifts in with CSS only.
- */
-function NavMenu({
-  label,
-  groups,
-}: {
-  label: string;
-  groups: { heading?: string; links: { href: string; label: string }[] }[];
-}) {
-  return (
-    <details className="group relative [&_summary::-webkit-details-marker]:hidden">
-      <summary className={`${linkClass} cursor-pointer list-none gap-1 select-none`}>
-        {label}
-        <ChevronDown className="size-3.5 transition-transform duration-200 group-open:rotate-180" aria-hidden />
-      </summary>
-      <div className="bg-popover animate-menu-in absolute left-0 z-50 mt-2 flex min-w-56 gap-6 rounded-xl border p-3 shadow-lg shadow-black/5">
-        {groups.map((group, index) => (
-          <div key={group.heading ?? index}>
-            {group.heading ? (
-              <p className="text-muted-foreground px-3 pt-1 pb-2 text-xs font-medium tracking-wide uppercase">
-                {group.heading}
-              </p>
-            ) : null}
-            <ul>
-              {group.links.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className={`${linkClass} whitespace-nowrap`}>
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </details>
-  );
-}
-
 export async function SiteHeader() {
   const t = await getTranslations('nav');
-  const site = await getSiteSettings();
+  const [site, user] = await Promise.all([getSiteSettings(), getSessionUser().catch(() => null)]);
+
+  const menus = [
+    { id: 'tools', label: 'Tools', groups: [{ links: TOOLS }] },
+    { id: 'solutions', label: 'Solutions', groups: SOLUTIONS },
+    { id: 'learn', label: 'Learn', groups: [{ links: LEARN }] },
+  ];
+
   return (
     <div className="sticky top-0 z-40 px-4 pt-3 sm:px-6">
-      <header className="bg-background/80 supports-[backdrop-filter]:bg-background/65 mx-auto flex h-16 max-w-6xl items-center gap-2 rounded-full border px-3 shadow-sm shadow-black/5 backdrop-blur sm:px-5">
+      <header className="bg-background/70 supports-[backdrop-filter]:bg-background/55 mx-auto flex h-16 max-w-6xl items-center gap-2 rounded-full border px-3 shadow-lg shadow-black/5 backdrop-blur-xl sm:px-5">
         <Link href="/" className="flex min-h-11 items-center gap-2" aria-label={site.brandName}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={site.branding.logo} alt={site.brandName} width={168} height={32} className="h-8 w-auto" />
         </Link>
 
-        <nav aria-label="Main" className="hidden flex-1 items-center gap-0.5 lg:flex">
-          <Link href="/ai-visibility-checker" className={linkClass}>
-            {t('freeCheck')}
-          </Link>
-          <NavMenu label="Tools" groups={[{ links: TOOLS }]} />
-          <NavMenu label="Solutions" groups={SOLUTIONS} />
-          <NavMenu label="Learn" groups={[{ links: LEARN }]} />
-          <Link href="/pricing" className={linkClass}>
-            {t('pricing')}
-          </Link>
-        </nav>
-
-        <div className="ml-auto flex items-center gap-2">
-          <Button render={<Link href="/login" />} variant="ghost" size="sm" className="hidden sm:inline-flex">
-            Log in
-          </Button>
-          <Button render={<Link href="/signup" />} size="sm" className="rounded-full">
-            Sign up free
-          </Button>
-
-          {/* Mobile drawer: the same items, still no client JS. */}
-          <details className="lg:hidden [&_summary::-webkit-details-marker]:hidden">
-            <summary
-              aria-label="Menu"
-              className="hover:bg-accent flex size-11 cursor-pointer list-none items-center justify-center rounded-full border select-none"
-            >
-              <Menu className="size-5" aria-hidden />
-            </summary>
-            <div className="bg-background animate-menu-in fixed inset-x-0 top-20 bottom-0 z-50 overflow-y-auto border-t p-4">
-              <Link href="/ai-visibility-checker" className={linkClass}>
-                {t('freeCheck')}
-              </Link>
-              <Link href="/pricing" className={linkClass}>
-                {t('pricing')}
-              </Link>
-              {[{ heading: 'Tools', links: TOOLS }, ...SOLUTIONS, { heading: 'Learn', links: LEARN }].map((group) => (
-                <div key={group.heading} className="mt-4">
-                  <p className="text-muted-foreground px-3 pb-1 text-xs font-medium tracking-wide uppercase">
-                    {group.heading}
-                  </p>
-                  <ul>
-                    {group.links.map((link) => (
-                      <li key={link.href}>
-                        <Link href={link.href} className={linkClass}>
-                          {link.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-              <div className="mt-6 grid gap-2">
-                <Button render={<Link href="/login" />} variant="outline" className="w-full">
-                  Log in
-                </Button>
-                <Button render={<Link href="/signup" />} className="w-full">
-                  Sign up free
-                </Button>
-              </div>
-            </div>
-          </details>
-        </div>
+        <HeaderNav
+          menus={menus}
+          freeCheckLabel={t('freeCheck')}
+          pricingLabel={t('pricing')}
+          signedIn={Boolean(user)}
+          appHref={user ? defaultHomeFor(user.role) : '/app'}
+        />
       </header>
     </div>
   );
@@ -198,7 +105,10 @@ const FOOTER_LEGAL = [
   { href: '/cookie-settings', label: 'Cookie settings' },
 ];
 
-const footerLink = 'text-muted-foreground hover:text-foreground block py-0.5 text-xs leading-5 transition-colors';
+/* Small type as asked, but still a 36px row so a thumb can hit it. A full
+   44px per link would make a five-column footer of ~40 links enormous. */
+const footerLink =
+  'text-muted-foreground hover:text-foreground flex min-h-9 items-center text-xs leading-5 transition-colors';
 
 function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   if (links.length === 0) return null;
@@ -240,7 +150,11 @@ export async function SiteFooter() {
 
         <nav aria-label="Company" className="mt-8 flex flex-wrap gap-x-4 gap-y-1 border-t pt-4">
           {FOOTER_LEGAL.map((link) => (
-            <Link key={link.href} href={link.href} className="text-muted-foreground hover:text-foreground text-xs">
+            <Link
+              key={link.href}
+              href={link.href}
+              className="text-muted-foreground hover:text-foreground flex min-h-9 items-center text-xs"
+            >
               {link.label}
             </Link>
           ))}
@@ -253,7 +167,7 @@ export async function SiteFooter() {
           {site.legalEntity ? <span>{site.legalEntity}</span> : null}
           {site.address ? <span>{site.address}</span> : null}
           {site.supportEmail ? (
-            <a href={`mailto:${site.supportEmail}`} className="hover:text-foreground">
+            <a href={`mailto:${site.supportEmail}`} className="hover:text-foreground inline-flex min-h-9 items-center">
               {site.supportEmail}
             </a>
           ) : null}
