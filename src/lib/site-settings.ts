@@ -75,7 +75,13 @@ const TTL_MS = 60_000;
 
 async function load(): Promise<SiteSettings> {
   if (memo && Date.now() - memo.at < TTL_MS) return memo.value;
-  const row = await prisma.siteSetting.findUnique({ where: { id: 'default' } });
+  // Every page renders the header and footer from this row. A database that is
+  // unreachable, or a column a migration has not added yet, must degrade to the
+  // defaults rather than take the whole site down with a 500.
+  const row = await prisma.siteSetting.findUnique({ where: { id: 'default' } }).catch((error: unknown) => {
+    console.error('[site-settings] falling back to defaults', error);
+    return null;
+  });
   const value: SiteSettings = row
     ? { ...row, flags: readFlags(row.flags), branding: readBranding(row.branding) }
     : SITE_DEFAULTS;

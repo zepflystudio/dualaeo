@@ -84,12 +84,10 @@ EXPOSE 8080
 # One image, two services:
 #   web     start: node server.js
 #   worker  start: node dist/worker.mjs
-# Schema changes, the catalogue seed (production fills gaps only — plans,
-# prices, markets, industries, never demo data) and the launch-page sync belong
-# in the web service's pre-deploy command, so a migration failure stops the
-# deploy instead of crash-looping the server:
-#   sh /app/scripts/predeploy.sh
-#
-# The default CMD only serves. `exec` keeps node as PID 1's child so it is the
-# process that receives SIGTERM.
-CMD ["sh", "-c", "exec node server.js"]
+# The seed and the launch-page sync stay in the web service's pre-deploy
+# command (sh /app/scripts/predeploy.sh). Migrations run here as well, because
+# the schema must never lag behind the code that was just built — serving a
+# 500 on every page is worse than a boot that stops. `migrate deploy` is
+# idempotent, so later boots just print "No pending migrations".
+# `exec` keeps node as PID 1's child so it receives SIGTERM.
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node server.js"]
