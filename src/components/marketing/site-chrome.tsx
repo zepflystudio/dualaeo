@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { Button } from '@/components/ui/button';
 import { BRAND } from '@/content/marketing';
 import { getSiteSettings } from '@/lib/site-settings';
+import { listPublished } from '@/lib/content/pages';
 
 /** Everything in the header. Plain data so the nav stays a Server Component. */
 const TOOLS = [
@@ -169,93 +170,94 @@ export async function SiteHeader() {
   );
 }
 
-const FOOTER_GROUPS = [
-  {
-    title: 'Product',
-    links: [
-      { href: '/ai-visibility-checker', label: 'Free AI visibility check' },
-      { href: '/pricing', label: 'Pricing' },
-      { href: '/how-it-works', label: 'How it works' },
-      { href: '/services/ai-seo-audit', label: 'AI SEO audit' },
-      { href: '/services/done-for-you-ai-seo', label: 'Done-for-you AI SEO' },
-    ],
-  },
-  {
-    title: 'Free tools',
-    links: [
-      { href: '/tools/ai-crawler-checker', label: 'AI crawler checker' },
-      { href: '/tools/llms-txt-generator', label: 'llms.txt generator' },
-      { href: '/tools/schema-generator', label: 'Schema generator' },
-      { href: '/tools/ai-readiness-checker', label: 'AI readiness checker' },
-      { href: '/tools/ai-overview-checker', label: 'AI Overview checker' },
-    ],
-  },
-  {
-    title: 'Learn',
-    links: [
-      { href: '/guides', label: 'Guides' },
-      { href: '/ai-seo-for', label: 'By industry' },
-      { href: '/ai-seo', label: 'By location' },
-      { href: '/alternatives', label: 'Alternatives' },
-      { href: '/reports/ai-visibility-index', label: 'AI visibility index' },
-    ],
-  },
-  {
-    title: 'Company',
-    links: [
-      { href: '/about', label: 'About' },
-      { href: '/contact', label: 'Contact' },
-      { href: '/privacy', label: 'Privacy' },
-      { href: '/terms', label: 'Terms' },
-      { href: '/refund-policy', label: 'Refund policy' },
-      { href: '/delivery-policy', label: 'Delivery policy' },
-      { href: '/cookie-policy', label: 'Cookie policy' },
-      { href: '/disclaimer', label: 'Disclaimer' },
-      { href: '/cookie-settings', label: 'Cookie settings' },
-    ],
-  },
+/** Static columns; the industry and location columns come from the database. */
+const FOOTER_PRODUCT = [
+  { href: '/ai-visibility-checker', label: 'Free AI visibility check' },
+  { href: '/pricing', label: 'Pricing' },
+  { href: '/how-it-works', label: 'How it works' },
+  { href: '/services/ai-seo-audit', label: 'AI SEO audit' },
+  { href: '/services/done-for-you-ai-seo', label: 'Done-for-you AI SEO' },
 ];
 
-export async function SiteFooter() {
-  const site = await getSiteSettings();
+const FOOTER_LEARN = [
+  { href: '/guides', label: 'Guides' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/alternatives', label: 'Alternatives' },
+  { href: '/reports/ai-visibility-index', label: 'AI visibility index' },
+];
+
+const FOOTER_LEGAL = [
+  { href: '/about', label: 'About' },
+  { href: '/contact', label: 'Contact' },
+  { href: '/privacy', label: 'Privacy' },
+  { href: '/terms', label: 'Terms' },
+  { href: '/refund-policy', label: 'Refunds' },
+  { href: '/delivery-policy', label: 'Delivery' },
+  { href: '/cookie-policy', label: 'Cookies' },
+  { href: '/disclaimer', label: 'Disclaimer' },
+  { href: '/cookie-settings', label: 'Cookie settings' },
+];
+
+const footerLink = 'text-muted-foreground hover:text-foreground block py-0.5 text-xs leading-5 transition-colors';
+
+function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
+  if (links.length === 0) return null;
   return (
-    <footer className="border-t">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {FOOTER_GROUPS.map((group) => (
-            <div key={group.title}>
-              <h2 className="mb-3 text-sm font-medium">{group.title}</h2>
-              <ul className="space-y-2">
-                {group.links.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="text-muted-foreground hover:text-foreground flex min-h-11 items-center text-sm"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+    <div>
+      <h2 className="mb-2 text-xs font-semibold tracking-wide uppercase">{title}</h2>
+      <ul>
+        {links.map((link) => (
+          <li key={link.href}>
+            <Link href={link.href} className={footerLink}>
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export async function SiteFooter() {
+  const [site, pages] = await Promise.all([
+    getSiteSettings(),
+    listPublished(['TOOL', 'INDUSTRY', 'COUNTRY', 'CITY', 'INDUSTRY_CITY'], { indexableOnly: true }).catch(() => []),
+  ]);
+
+  const by = (type: string) => pages.filter((page) => page.type === type).map((page) => ({ href: page.path, label: page.title }));
+  const locations = [...by('COUNTRY'), ...by('CITY'), ...by('INDUSTRY_CITY')];
+
+  return (
+    <footer className="mt-auto border-t">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-5">
+          <FooterColumn title="Product" links={FOOTER_PRODUCT} />
+          <FooterColumn title="Free tools" links={by('TOOL')} />
+          <FooterColumn title="By industry" links={by('INDUSTRY')} />
+          <FooterColumn title="By location" links={locations} />
+          <FooterColumn title="Learn" links={FOOTER_LEARN} />
         </div>
-        <p className="text-muted-foreground mt-10 max-w-3xl text-xs leading-relaxed">
-          {BRAND.disclaimer}
-        </p>
-        {/* Who you are actually buying from, from SiteSetting. */}
-        <address className="text-muted-foreground mt-6 text-xs not-italic leading-relaxed">
-          {site.legalEntity ? <span className="block">{site.legalEntity}</span> : null}
-          {site.address ? <span className="block">{site.address}</span> : null}
+
+        <nav aria-label="Company" className="mt-8 flex flex-wrap gap-x-4 gap-y-1 border-t pt-4">
+          {FOOTER_LEGAL.map((link) => (
+            <Link key={link.href} href={link.href} className="text-muted-foreground hover:text-foreground text-xs">
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+
+        <p className="text-muted-foreground mt-4 max-w-3xl text-xs leading-relaxed">{BRAND.disclaimer}</p>
+
+        <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          <span>© {new Date().getFullYear()} {site.brandName}.</span>
+          {site.legalEntity ? <span>{site.legalEntity}</span> : null}
+          {site.address ? <span>{site.address}</span> : null}
           {site.supportEmail ? (
-            <a href={`mailto:${site.supportEmail}`} className="hover:text-foreground inline-flex min-h-11 items-center">
+            <a href={`mailto:${site.supportEmail}`} className="hover:text-foreground">
               {site.supportEmail}
             </a>
           ) : null}
-        </address>
-        <p className="text-muted-foreground mt-4 text-xs">
-          © {new Date().getFullYear()} {site.brandName}. All rights reserved.
-        </p>
+        </div>
       </div>
     </footer>
   );

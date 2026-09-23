@@ -25,7 +25,8 @@
     "content:sync": "tsx scripts/content-sync.ts",
     "perf": "node scripts/perf.mjs",
     "dev:all": "concurrently -n web,worker -c blue,magenta \"pnpm dev\" \"pnpm worker\"",
-    "admin:create": "node scripts/admin-create.mjs"
+    "admin:create": "node scripts/admin-create.mjs",
+    "shots": "node scripts/product-shots.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

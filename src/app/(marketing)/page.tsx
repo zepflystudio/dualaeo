@@ -1,159 +1,279 @@
 import Link from 'next/link';
-import { Card, CardContent } from '@/components/ui/card';
-import { FreeCheckForm } from '@/components/marketing/free-check-form';
-import { CtaBanner, FaqList, SampleReport, Steps } from '@/components/marketing/pieces';
+import {
+  ArrowRight,
+  Bot,
+  FileSearch,
+  Gauge,
+  ListChecks,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { FaqList } from '@/components/marketing/pieces';
 import { Section, SectionHeading } from '@/components/marketing/site-chrome';
-import { BRAND, HOW_IT_WORKS } from '@/content/marketing';
-import { turnstileSiteKey } from '@/lib/turnstile';
+import { EngineMarks } from '@/components/marketing/engine-marks';
+import { UrlCheckForm } from '@/components/marketing/url-check-form';
 import { PricingSection } from '@/components/pricing/pricing-section';
-import { PageView } from '@/components/content/page-view';
-import { cmsMetadata, getVisiblePage } from '@/lib/content/core';
+import { FAQS } from '@/content/marketing';
+import { getSiteSettings } from '@/lib/site-settings';
+import { prisma } from '@/lib/db';
+import { cmsMetadata } from '@/lib/content/core';
+
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata() {
   return cmsMetadata('/', {
-    title: 'Get recommended by ChatGPT, Perplexity and Google',
+    title: 'Get recommended by ChatGPT, Gemini and Perplexity',
     description:
-      'See whether AI assistants recommend your business, who they name instead, and what to fix. Free check, no credit card, about a minute.',
+      'See what AI assistants tell your customers about your business today, who they recommend instead, and exactly what to change. Free check, no card.',
   });
 }
 
-const PROOF = [
+const STEPS = [
   {
-    stat: '5 engines',
-    label: 'ChatGPT, Claude, Gemini, Perplexity and Google AI Overviews, checked weekly.',
+    icon: Search,
+    title: 'We ask what your buyers ask',
+    body: 'Real questions for your trade and city, put to five assistants.',
   },
   {
-    stat: '~80% automated',
-    label: 'The scanning and drafting is software. A human reviews every word before it ships.',
+    icon: Gauge,
+    title: 'You get a score and the gaps',
+    body: 'Where you are named, where a competitor is named instead.',
   },
   {
-    stat: '0 forum spam',
-    label: 'We never post to Reddit, Quora or community forums on your behalf. Ever.',
+    icon: ListChecks,
+    title: 'We fix what moves it',
+    body: 'Schema, answers and pages. You approve before anything ships.',
   },
 ];
 
+const BENEFITS = [
+  {
+    icon: Bot,
+    title: 'Five assistants, weekly',
+    body: 'ChatGPT, Claude, Gemini, Perplexity and Google AI Overviews.',
+  },
+  {
+    icon: Users,
+    title: 'Competitors, named',
+    body: 'See who gets recommended in your place, question by question.',
+  },
+  {
+    icon: FileSearch,
+    title: 'On-site AI readiness',
+    body: 'Crawler access, schema, llms.txt and headings, checked and fixed.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'A person checks every word',
+    body: 'Nothing publishes without your approval. No forum spam, ever.',
+  },
+];
+
+const REPORT_POINTS = [
+  'Your score and the trend since last week',
+  'The questions you win and the ones you lose',
+  'Who gets recommended instead of you',
+  'The ranked fix list, with the exact schema to add',
+];
+
+/** A flat inline illustration, so the section is not a wall of text. */
+function AnswerIllustration() {
+  return (
+    <svg viewBox="0 0 320 180" role="img" aria-label="An assistant naming three businesses" className="h-auto w-full">
+      <rect x="0" y="0" width="320" height="180" rx="16" className="fill-muted" />
+      <rect x="20" y="24" width="180" height="10" rx="5" className="fill-foreground/15" />
+      <rect x="20" y="44" width="120" height="10" rx="5" className="fill-foreground/10" />
+      <rect x="20" y="76" width="280" height="28" rx="8" className="fill-background" />
+      <circle cx="36" cy="90" r="6" className="fill-primary" />
+      <rect x="50" y="85" width="90" height="10" rx="5" className="fill-foreground/25" />
+      <rect x="20" y="112" width="280" height="28" rx="8" className="fill-background" />
+      <circle cx="36" cy="126" r="6" className="fill-foreground/20" />
+      <rect x="50" y="121" width="120" height="10" rx="5" className="fill-foreground/15" />
+      <rect x="20" y="148" width="280" height="12" rx="6" className="fill-foreground/5" />
+    </svg>
+  );
+}
+
 export default async function HomePage() {
-  const page = await getVisiblePage('/');
-  if (page) return <PageView page={page} />;
-  const siteKey = await turnstileSiteKey();
+  const [site, industries] = await Promise.all([
+    getSiteSettings(),
+    prisma.contentPage.findMany({
+      where: { type: 'INDUSTRY', status: 'PUBLISHED', indexable: true },
+      orderBy: { title: 'asc' },
+      take: 6,
+      select: { path: true, title: true, summary: true },
+    }),
+  ]);
 
   return (
     <>
-      <Section className="!pt-12 sm:!pt-16">
-        <div className="grid items-start gap-12 lg:grid-cols-[1.1fr_1fr]">
+      {/* ---------------------------------------------------------------- hero */}
+      <Section className="!pt-10 !pb-12 sm:!pt-14">
+        <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr]">
           <div>
-            <p className="text-primary mb-4 text-sm font-medium tracking-wide uppercase">
-              AI visibility for home-service businesses
-            </p>
             <h1 className="balance text-4xl font-semibold tracking-tight sm:text-5xl">
-              When a homeowner asks AI who to call, does it say your name?
+              When AI recommends a business like yours, does it say your name?
             </h1>
-            <p className="text-muted-foreground mt-6 text-lg leading-relaxed">
-              Your customers ask ChatGPT and Gemini before they ask a neighbour. We show you what
-              those assistants say about your business today, who they recommend instead, and
-              exactly what to change.
+            <p className="text-muted-foreground mt-5 text-lg">
+              Check your visibility across five AI assistants in about a minute. Free, no card.
             </p>
-            <ul className="text-muted-foreground mt-6 space-y-2 text-sm">
-              <li>• 5 real buyer questions × 3 AI engines, free</li>
-              <li>• Your score, your competitors, one real AI quote</li>
-              <li>• On-site audit: crawlers, schema, llms.txt, headings</li>
-            </ul>
+            <div className="mt-7 max-w-lg">
+              <UrlCheckForm />
+            </div>
+            <EngineMarks className="mt-9" />
           </div>
 
-          <Card className="lg:sticky lg:top-24">
-            <CardContent className="pt-6">
-              <h2 className="mb-1 text-lg font-medium">Run your free check</h2>
-              <p className="text-muted-foreground mb-6 text-sm">
-                About a minute. We email the full report.
-              </p>
-              <FreeCheckForm turnstileSiteKey={siteKey} compact returnTo="/" />
-            </CardContent>
-          </Card>
+          <div data-reveal className="relative">
+            <div className="bg-primary/10 absolute -inset-4 -z-10 rounded-3xl blur-2xl" aria-hidden />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={site.branding.hero}
+              alt="The dashboard: an AI visibility score, a breakdown by assistant and the score over time"
+              width={1440}
+              height={900}
+              className="rounded-2xl border shadow-xl shadow-black/10"
+            />
+            <p className="text-muted-foreground mt-3 text-center text-xs">
+              The real dashboard, filled with a sample workspace.
+            </p>
+          </div>
         </div>
       </Section>
 
-      <Section className="!py-8">
-        <div className="grid gap-6 sm:grid-cols-3">
-          {PROOF.map((item) => (
-            <div key={item.stat} className="rounded-lg border p-5">
-              <p className="text-2xl font-semibold tracking-tight">{item.stat}</p>
-              <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{item.label}</p>
-            </div>
+      {/* ------------------------------------------------------- how it works */}
+      <Section className="!py-12">
+        <SectionHeading title="How it works" />
+        <div className="grid gap-6 md:grid-cols-3">
+          {STEPS.map((step, index) => (
+            <Card
+              key={step.title}
+              data-reveal
+              data-reveal-delay={index * 80}
+              className="shadow-sm shadow-black/5 transition-transform duration-200 hover:-translate-y-0.5"
+            >
+              <CardHeader>
+                <span className="bg-primary/10 text-primary mb-3 flex size-11 items-center justify-center rounded-xl">
+                  <step.icon className="size-5" aria-hidden />
+                </span>
+                <CardTitle className="text-lg">
+                  {index + 1}. {step.title}
+                </CardTitle>
+                <CardDescription>{step.body}</CardDescription>
+              </CardHeader>
+            </Card>
           ))}
         </div>
       </Section>
 
-      <Section>
-        <SectionHeading
-          eyebrow="What you get"
-          title="What AI says about you"
-          description="This is the shape of the report. Your version uses your business, your city and your real competitors."
-        />
-        <SampleReport />
-      </Section>
-
-      <Section deferPaint>
-        <SectionHeading
-          eyebrow="How it works"
-          title="Four steps, and you approve everything"
-          description="We are a service, not a dashboard you have to learn. The software does the measuring; people do the judgement."
-        />
-        <Steps steps={HOW_IT_WORKS} />
-      </Section>
-
-      <Section deferPaint>
-        <SectionHeading
-          eyebrow="Pricing"
-          title="Start free. Upgrade when it is worth it."
-          description="Every limit below — prompts, engines, content pieces, locations — is set per plan and shown in your dashboard."
-        />
-        <PricingSection showControls={false} />
-      </Section>
-
-      <Section deferPaint>
-        <SectionHeading
-          eyebrow="Proof"
-          title="What we will and will not claim"
-          description="AI answers are probabilistic. Anyone promising you a fixed position is guessing."
-        />
-        <div className="grid gap-6 md:grid-cols-2">
-          <Card>
-            <CardContent className="pt-6">
-              <h3 className="mb-3 font-medium">What we measure</h3>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                How often each assistant names you for the questions your buyers actually ask, where
-                you sit in the list, which sources it cites, and how that moves week to week. That
-                number is the product.
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-6">
-              <h3 className="mb-3 font-medium">What we never promise</h3>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                A guaranteed position, a fixed timeline, or influence over how a model ranks
-                anything. {BRAND.disclaimer}
-              </p>
-            </CardContent>
-          </Card>
+      {/* ------------------------------------------------ what the report shows */}
+      <Section className="!py-12">
+        <div className="grid items-center gap-10 lg:grid-cols-2">
+          <div data-reveal>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={site.branding.report}
+              alt="A report: the questions won and lost, competitors named instead, and the fix list"
+              width={1440}
+              height={900}
+              className="rounded-2xl border shadow-lg shadow-black/10"
+            />
+          </div>
+          <div>
+            <h2 className="text-3xl font-semibold tracking-tight">What your report shows</h2>
+            <ul className="mt-6 space-y-3">
+              {REPORT_POINTS.map((point) => (
+                <li key={point} className="flex items-start gap-3">
+                  <Sparkles className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 max-w-sm">
+              <AnswerIllustration />
+            </div>
+          </div>
         </div>
-        <p className="text-muted-foreground mt-6 text-sm">
-          Case studies are in progress — we would rather show you your own numbers than someone
-          else&rsquo;s.{' '}
-          <Link href="/ai-visibility-checker" className="underline">
-            Run the free check
-          </Link>
-          .
-        </p>
       </Section>
 
-      <Section deferPaint>
-        <SectionHeading eyebrow="FAQ" title="Questions people actually ask us" />
-        <FaqList />
+      {/* ----------------------------------------------------------- benefits */}
+      <Section className="!py-12" deferPaint>
+        <SectionHeading title="What you get" />
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {BENEFITS.map((benefit, index) => (
+            <Card
+              key={benefit.title}
+              data-reveal
+              data-reveal-delay={index * 60}
+              className="h-full shadow-sm shadow-black/5 transition-transform duration-200 hover:-translate-y-0.5"
+            >
+              <CardHeader>
+                <span className="bg-primary/10 text-primary mb-3 flex size-11 items-center justify-center rounded-xl">
+                  <benefit.icon className="size-5" aria-hidden />
+                </span>
+                <CardTitle className="text-base">{benefit.title}</CardTitle>
+                <CardDescription>{benefit.body}</CardDescription>
+              </CardHeader>
+            </Card>
+          ))}
+        </div>
       </Section>
 
-      <Section deferPaint>
-        <CtaBanner />
+      {/* -------------------------------------------------------------- plans */}
+      <Section className="!py-12" deferPaint>
+        <SectionHeading title="Plans" />
+        <PricingSection path="/" />
+      </Section>
+
+      {/* --------------------------------------------------------- industries */}
+      <Section className="!py-12" deferPaint>
+        <SectionHeading title="Built for your trade" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {industries.map((industry, index) => (
+            <Link
+              key={industry.path}
+              href={industry.path}
+              data-reveal
+              data-reveal-delay={index * 50}
+              className="hover:border-primary group flex h-full flex-col rounded-xl border p-5 shadow-sm shadow-black/5 transition-all duration-200 hover:-translate-y-0.5"
+            >
+              <span className="flex items-center justify-between gap-3 font-medium">
+                {industry.title}
+                <ArrowRight
+                  className="text-muted-foreground group-hover:text-primary size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </span>
+              {industry.summary ? (
+                <span className="text-muted-foreground mt-2 line-clamp-2 text-sm">{industry.summary}</span>
+              ) : null}
+            </Link>
+          ))}
+        </div>
+      </Section>
+
+      {/* ---------------------------------------------------------------- FAQ */}
+      <Section className="!py-12" deferPaint>
+        <SectionHeading title="Questions people ask" />
+        <FaqList items={FAQS.slice(0, 4)} />
+      </Section>
+
+      {/* ----------------------------------------------------------- CTA band */}
+      <Section className="!pt-4 !pb-16">
+        <div className="bg-muted/50 rounded-2xl border px-6 py-12 text-center">
+          <h2 className="balance text-2xl font-semibold tracking-tight sm:text-3xl">
+            See what AI says about you
+          </h2>
+          <div className="mx-auto mt-6 max-w-lg">
+            <UrlCheckForm returnTo="/" />
+          </div>
+          <Button render={<Link href="/pricing" />} variant="ghost" size="sm" className="mt-4">
+            Or see the plans
+          </Button>
+        </div>
       </Section>
     </>
   );

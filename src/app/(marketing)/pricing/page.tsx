@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { CtaBanner, FaqList } from '@/components/marketing/pieces';
 import { Section, SectionHeading } from '@/components/marketing/site-chrome';
 import { PricingSection } from '@/components/pricing/pricing-section';
@@ -8,9 +9,15 @@ import { cmsMetadata, getVisiblePage } from '@/lib/content/core';
 import { trackEvent } from '@/lib/analytics/events';
 import { recordLeadEvent } from '@/lib/leads/events';
 
+/** Collapsed by default: the cards carry the decision, this is the detail. */
 function ComparisonTable({ comparison }: { comparison: Awaited<ReturnType<typeof getComparison>> }) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <details className="group rounded-xl border [&_summary::-webkit-details-marker]:hidden">
+      <summary className="hover:bg-accent/50 flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 font-medium select-none">
+        Compare all features
+        <ChevronDown className="size-4 transition-transform duration-200 group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="animate-menu-in overflow-x-auto border-t">
       <table className="w-full text-sm">
         <caption className="sr-only">What each plan includes</caption>
         <thead className="bg-muted/50">
@@ -36,7 +43,8 @@ function ComparisonTable({ comparison }: { comparison: Awaited<ReturnType<typeof
           ))}
         </tbody>
       </table>
-    </div>
+      </div>
+    </details>
   );
 }
 

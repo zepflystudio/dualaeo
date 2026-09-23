@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Check } from 'lucide-react';
+import { Check, Gauge, Rocket, Sparkles, Trophy, Wand2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,6 +13,15 @@ function money(amount: number, currency: string): string {
     maximumFractionDigits: 2,
   }).format(amount);
 }
+
+/** One icon per plan, picked from the plan key so the DB stays in charge. */
+const PLAN_ICON: Record<string, typeof Gauge> = {
+  starter: Gauge,
+  pro: Rocket,
+  growth: Sparkles,
+  dominate: Trophy,
+  audit: Wand2,
+};
 
 function suffix(interval: string): string {
   if (interval === 'MONTH') return '/month';
@@ -28,7 +37,7 @@ export function PlanCards({
   plans,
   bookingUrl,
   leadId,
-  maxFeatures = 8,
+  maxFeatures = 5,
   hrefFor,
 }: {
   plans: PricingCard[];
@@ -57,9 +66,17 @@ export function PlanCards({
           <Card
             key={plan.key}
             id={plan.key}
-            className={`flex h-full flex-col${featured ? ' border-primary shadow-lg order-first sm:order-none' : ''}`}
+            className={`flex h-full flex-col shadow-sm shadow-black/5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md${featured ? ' border-primary shadow-lg order-first sm:order-none' : ''}`}
           >
             <CardHeader>
+              {(() => {
+                const Icon = PLAN_ICON[plan.key] ?? Gauge;
+                return (
+                  <span className="bg-primary/10 text-primary mb-3 flex size-10 items-center justify-center rounded-xl">
+                    <Icon className="size-5" aria-hidden />
+                  </span>
+                );
+              })()}
               {plan.badge ? <Badge className="mb-2 w-fit">{plan.badge}</Badge> : null}
               <CardTitle>{plan.name}</CardTitle>
               {plan.price ? (
@@ -77,7 +94,7 @@ export function PlanCards({
               ) : (
                 <p className="text-muted-foreground mt-2 text-sm">Price on request</p>
               )}
-              <CardDescription className="mt-2">{plan.tagline || plan.description}</CardDescription>
+              <CardDescription className="mt-2 line-clamp-2">{plan.tagline || plan.description}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-1 flex-col justify-between gap-6">
               <ul className="space-y-2">
@@ -134,8 +151,11 @@ export function AuditCard({
   if (leadId) params.set('lead', leadId);
 
   return (
-    <Card id={plan.key} className="border-primary/40">
+    <Card id={plan.key} className="border-primary/40 shadow-sm shadow-black/5">
       <CardHeader>
+        <span className="bg-primary/10 text-primary mb-3 flex size-10 items-center justify-center rounded-xl">
+          <Wand2 className="size-5" aria-hidden />
+        </span>
         <Badge className="mb-2 w-fit">Start here</Badge>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <CardTitle className="text-2xl">{plan.name}</CardTitle>
