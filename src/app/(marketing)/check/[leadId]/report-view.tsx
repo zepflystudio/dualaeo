@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EngineBar, ScoreDial } from '@/components/marketing/pieces';
 import type { FreeCheckReport, LockedPlanItem } from '@/lib/free-check/report';
-import { UnlockForm } from './unlock-form';
 
 const SEVERITY_TONE: Record<string, string> = {
   high: 'text-destructive',
@@ -16,11 +15,11 @@ const SEVERITY_TONE: Record<string, string> = {
 export function CheckReport({
   report,
   plan,
-  email,
+  leadId,
 }: {
   report: FreeCheckReport;
   plan: LockedPlanItem[];
-  email: string;
+  leadId: string;
 }) {
   const won = report.prompts.filter((prompt) => prompt.won);
   const lost = report.prompts.filter((prompt) => !prompt.won);
@@ -235,8 +234,7 @@ export function CheckReport({
               <Lock className="size-4" /> Your fix plan is ready
             </CardTitle>
             <CardDescription>
-              {plan.length || 'Several'} ranked fixes, the JSON-LD you are missing, and the PDF —
-              unlocked by confirming your email.
+              {plan.length || 'Several'} ranked fixes, the JSON-LD you are missing, and the PDF.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -245,7 +243,31 @@ export function CheckReport({
               <li>· FAQ answers written for the questions you are losing</li>
               <li>· A downloadable PDF you can hand to your web developer</li>
             </ul>
-            <UnlockForm leadId={report.leadId} email={email} />
+            {/* A blurred taste of the detail, then the account gate. */}
+            <div className="relative mb-6 overflow-hidden rounded-lg border">
+              <ul className="text-muted-foreground space-y-2 p-4 text-sm blur-[5px] select-none" aria-hidden>
+                <li>· Allow GPTBot and OAI-SearchBot in robots.txt</li>
+                <li>· Add LocalBusiness schema with your service area</li>
+                <li>· Answer the three questions you lose, in your own words</li>
+                <li>· Publish llms.txt so assistants can read your pages</li>
+              </ul>
+              <div className="from-background absolute inset-0 bg-gradient-to-t to-transparent" aria-hidden />
+            </div>
+            <div className="space-y-3">
+              <Button
+                size="lg"
+                className="w-full"
+                render={<Link href={`/signup?next=${encodeURIComponent(`/check/${leadId}`)}`} />}
+              >
+                Create a free account to see it
+              </Button>
+              <p className="text-muted-foreground text-center text-xs">
+                Already have one?{' '}
+                <Link href={`/login?next=${encodeURIComponent(`/check/${leadId}`)}`} className="underline">
+                  Log in
+                </Link>
+              </p>
+            </div>
           </CardContent>
         </Card>
       )}

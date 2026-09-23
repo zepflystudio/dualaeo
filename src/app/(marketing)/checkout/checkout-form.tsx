@@ -136,6 +136,9 @@ export function CheckoutForm({
         gateway: available.length > 0 ? gateway : null,
         email: form.get('email'),
         businessName: form.get('businessName'),
+        fullName: form.get('fullName'),
+        phone: form.get('phone'),
+        address: form.get('address'),
         website: form.get('website'),
         industry: form.get('industry'),
         country: form.get('country'),
@@ -163,6 +166,12 @@ export function CheckoutForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-4" data-testid="checkout-form">
+      <div>
+        <Label htmlFor="fullName" className="mb-2">
+          Your name
+        </Label>
+        <Input id="fullName" name="fullName" required autoComplete="name" />
+      </div>
       <div>
         <Label htmlFor="email" className="mb-2">
           Work email
@@ -227,6 +236,19 @@ export function CheckoutForm({
           <Input id="city" name="city" required defaultValue={lead?.city ?? ''} />
         </div>
       ) : null}
+
+      <div>
+        <Label htmlFor="phone" className="mb-2">
+          Mobile number
+        </Label>
+        <Input id="phone" name="phone" type="tel" inputMode="tel" required autoComplete="tel" />
+      </div>
+      <div>
+        <Label htmlFor="address" className="mb-2">
+          Billing address
+        </Label>
+        <Input id="address" name="address" required autoComplete="street-address" />
+      </div>
 
       {available.length > 1 ? (
         <fieldset>

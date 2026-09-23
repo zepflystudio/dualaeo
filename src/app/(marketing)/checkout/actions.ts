@@ -30,6 +30,10 @@ const checkoutSchema = z.object({
   industry: z.string().trim().min(2, 'Pick your industry.').max(80),
   country: z.string().trim().regex(/^[A-Za-z]{2}$/, 'Pick your country.'),
   city: z.string().trim().min(2, 'Enter your city.').max(80).optional(),
+  // Billing details, kept on the checkout session for the invoice.
+  fullName: z.string().trim().min(2, 'Enter your name.').max(120),
+  phone: z.string().trim().min(6, 'Enter your mobile number.').max(30),
+  address: z.string().trim().min(4, 'Enter your billing address.').max(300),
   leadId: z.string().trim().max(60).nullish(),
   utm: z.record(z.string(), z.string().max(200)).optional(),
 });
@@ -52,6 +56,9 @@ export async function startCheckoutAction(input: unknown): Promise<CheckoutActio
       gateway: parsed.data.gateway ?? null,
       email: parsed.data.email,
       businessName: parsed.data.businessName,
+      fullName: parsed.data.fullName,
+      phone: parsed.data.phone,
+      address: parsed.data.address,
       domain: normalizeDomain(parsed.data.website),
       industrySlug: parsed.data.industry,
       country: parsed.data.country.toUpperCase(),

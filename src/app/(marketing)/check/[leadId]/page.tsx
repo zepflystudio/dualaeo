@@ -5,6 +5,8 @@ import { Section } from '@/components/marketing/site-chrome';
 import { ReportUpsell } from '@/components/pricing/report-upsell';
 import { prisma } from '@/lib/db';
 import { buildFreeCheckReport, buildLockedPlan, getFreeCheckStatus } from '@/lib/free-check/report';
+import { getSessionUser } from '@/lib/session';
+import { PricingSection } from '@/components/pricing/pricing-section';
 import { CheckProgress } from './progress';
 import { CheckReport } from './report-view';
 
@@ -63,12 +65,35 @@ export default async function CheckPage({ params }: { params: Promise<{ leadId: 
   const report = await buildFreeCheckReport(leadId);
   if (!report) notFound();
 
-  const plan = report.unlocked ? await buildLockedPlan(leadId) : [];
+  // An account is what unlocks the detail. Someone signed in has already given
+  // us their name, number and email, so the lead is theirs from here on.
+  const user = await getSessionUser();
+  if (user && !report.unlocked) {
+    await prisma.lead.update({
+      where: { id: leadId },
+      data: { email: user.email, emailVerifiedAt: new Date() },
+    });
+  }
+  const unlocked = report.unlocked || Boolean(user);
+  const plan = unlocked ? await buildLockedPlan(leadId) : [];
 
   return (
     <Section>
-      <CheckReport report={report} plan={plan} email={lead.email} />
-      <ReportUpsell leadId={leadId} />
+      <CheckReport report={{ ...report, unlocked }} plan={plan} leadId={leadId} />
+
+      {unlocked ? (
+        <div className="mt-12">
+          <div className="mb-6">
+            <h2 className="text-2xl font-semibold tracking-tight">Upgrade to keep tracking</h2>
+            <p className="text-muted-foreground mt-2">
+              This report is today. A plan re-checks every week and fixes what it finds.
+            </p>
+          </div>
+          <PricingSection path={`/check/${leadId}`} leadId={leadId} showControls={false} />
+        </div>
+      ) : (
+        <ReportUpsell leadId={leadId} />
+      )}
     </Section>
   );
 }

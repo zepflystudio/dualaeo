@@ -17,6 +17,7 @@ import { buildSchema, checkAiCrawlers, checkAiReadiness, generateLlmsTxt, ToolIn
 import { toolByKey, type ToolKey } from '@/lib/tools/registry';
 import { CopyButton } from './copy-button';
 import { trackEvent } from '@/lib/analytics/events';
+import { getSessionUser } from '@/lib/session';
 
 export type ToolParams = Record<string, string | undefined>;
 
@@ -375,15 +376,52 @@ const WIDGETS: Record<ToolKey, (props: { params: ToolParams }) => Promise<React.
 };
 
 /** A free tool, rendered on the server. Admins can switch any tool off in site settings. */
+/** Shown in place of the result when a visitor presses run without an account. */
+function LoginToRun({ tool, params }: { tool: ToolKey; params: ToolParams }) {
+  const query = new URLSearchParams(
+    Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1])),
+  ).toString();
+  const next = `${toolByKey(tool)?.path ?? '/tools'}${query ? `?${query}` : ''}`;
+
+  return (
+    <Card className="border-primary/40">
+      <CardHeader>
+        <CardTitle className="text-lg">Log in to run this tool</CardTitle>
+        <CardDescription>
+          Free to create. We keep your results so you can come back to them.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-3">
+        <Button render={<Link href={`/signup?next=${encodeURIComponent(next)}`} />}>Sign up free</Button>
+        <Button render={<Link href={`/login?next=${encodeURIComponent(next)}`} />} variant="outline">
+          Log in
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
 export async function ToolWidget({ tool, params }: { tool: ToolKey; params: ToolParams }) {
   const settings = await getSiteSettings().catch(() => null);
   if (settings?.flags.tools[tool] === false) {
     return <p className="text-muted-foreground rounded-lg border p-4 text-sm">This tool is switched off for now. The free check still works.</p>;
   }
+
+  // The page and its copy stay public; running it is where we ask for an account.
+  const submitted = Object.values(params).some((value) => Boolean(value && value.trim()));
+  const user = await getSessionUser();
   const Widget = WIDGETS[tool];
+
   return (
     <div className="space-y-10">
-      <Widget params={params} />
+      {submitted && !user ? (
+        <div className="space-y-6">
+          <Widget params={{}} />
+          <LoginToRun tool={tool} params={params} />
+        </div>
+      ) : (
+        <Widget params={params} />
+      )}
       <FreeCheckCta />
     </div>
   );

@@ -72,8 +72,30 @@ export function CheckProgress({
 
       <Card className="mt-8">
         <CardContent className="pt-6">
+          {/* A dial that fills as the scan lands, so the wait has something to watch. */}
+          <div className="mb-6 flex justify-center">
+            <div className="relative size-32">
+              <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden>
+                <circle cx="60" cy="60" r="52" fill="none" strokeWidth="10" className="stroke-muted" />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  fill="none"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  className="stroke-primary transition-[stroke-dashoffset] duration-700 ease-out"
+                  strokeDasharray={2 * Math.PI * 52}
+                  strokeDashoffset={2 * Math.PI * 52 * (1 - status.progress / 100)}
+                />
+              </svg>
+              <span className="absolute inset-0 flex items-center justify-center text-2xl font-semibold tabular-nums">
+                {Math.round(status.progress)}%
+              </span>
+            </div>
+          </div>
           <Progress value={status.progress} />
-          <p className="text-muted-foreground mt-3 text-sm" aria-live="polite">
+          <p className="text-muted-foreground animate-pulse-soft mt-3 text-sm" aria-live="polite">
             {STAGES[stageIndex]}…
           </p>
           <ul className="mt-6 space-y-2 text-sm">

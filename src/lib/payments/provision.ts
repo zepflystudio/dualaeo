@@ -26,6 +26,10 @@ export type PurchaseDetails = {
   city?: string;
   leadId?: string | null;
   workspaceId?: string | null;
+  /** Billing details collected at checkout, kept for the invoice. */
+  fullName?: string;
+  phone?: string;
+  address?: string;
   utm?: Record<string, string>;
 };
 
