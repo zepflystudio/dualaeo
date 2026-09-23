@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { PageHeader } from '@/components/layout/app-shell';
+import { AccountFrame } from '@/components/layout/account-frame';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -63,7 +64,7 @@ export default async function OnboardingPage({
   // Nothing to set up until the payment has created a workspace.
   if (!workspace) {
     return (
-      <>
+      <AccountFrame>
         <PageHeader title="Activating your account…" description="This takes a few seconds after a payment." />
         <meta httpEquiv="refresh" content="4" />
         <Card>
@@ -74,7 +75,7 @@ export default async function OnboardingPage({
             </p>
           </CardContent>
         </Card>
-      </>
+      </AccountFrame>
     );
   }
 
@@ -100,7 +101,7 @@ export default async function OnboardingPage({
   }).slice(0, 5);
 
   return (
-    <>
+    <AccountFrame>
       <PageHeader
         title="Set your workspace up"
         description="Four short steps. This is what your scans are measured against."
@@ -269,6 +270,6 @@ export default async function OnboardingPage({
           </Card>
         </div>
       ) : null}
-    </>
+    </AccountFrame>
   );
 }

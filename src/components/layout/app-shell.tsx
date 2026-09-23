@@ -62,6 +62,8 @@ export async function AppShell({
           <aside className="hidden w-52 shrink-0 lg:block">{sidebar}</aside>
           <div className="min-w-0 flex-1">{children}</div>
         </div>
+      ) : nav.length === 0 ? (
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</div>
       ) : (
         <div className="mx-auto flex max-w-7xl gap-8 px-4 py-8 sm:px-6">
           {/* The same nav as a left rail once there is room for it. */}

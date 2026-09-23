@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { PageHeader } from '@/components/layout/app-shell';
+import { AccountFrame } from '@/components/layout/account-frame';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { requireUser } from '@/lib/session';
@@ -30,7 +31,7 @@ export default async function AppHomePage() {
     });
 
     return (
-      <>
+      <AccountFrame>
         <PageHeader
           title={`Welcome, ${user.name || user.email.split('@')[0]}`}
           description="Run a check on your site to open your dashboard."
@@ -79,12 +80,12 @@ export default async function AppHomePage() {
             </Button>
           </CardContent>
         </Card>
-      </>
+      </AccountFrame>
     );
   }
 
   return (
-    <>
+    <AccountFrame>
       <PageHeader title="Your workspaces" description="Pick the business you want to look at." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {workspaces.map((workspace) => (
@@ -102,6 +103,6 @@ export default async function AppHomePage() {
           </Card>
         ))}
       </div>
-    </>
+    </AccountFrame>
   );
 }
