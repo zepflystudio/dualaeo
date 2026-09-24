@@ -57,15 +57,39 @@
     "h1": 1
   },
   {
-    "path": "/app/onboarding",
+    "path": "/tools/ai-crawler-checker",
     "size": "mobile",
     "status": 200,
-    "file": ".uiux/app-onboarding-mobile.png",
+    "file": ".uiux/tools-ai-crawler-checker-mobile.png",
     "overflow": 0,
     "wide": [],
     "small": [],
     "clipped": [],
-    "checkerForms": 0,
+    "checkerForms": 1,
+    "h1": 1
+  },
+  {
+    "path": "/services/ai-seo-audit",
+    "size": "mobile",
+    "status": 200,
+    "file": ".uiux/services-ai-seo-audit-mobile.png",
+    "overflow": 0,
+    "wide": [],
+    "small": [],
+    "clipped": [],
+    "checkerForms": 1,
+    "h1": 1
+  },
+  {
+    "path": "/about",
+    "size": "mobile",
+    "status": 200,
+    "file": ".uiux/about-mobile.png",
+    "overflow": 0,
+    "wide": [],
+    "small": [],
+    "clipped": [],
+    "checkerForms": 1,
     "h1": 1
   },
   {
@@ -129,15 +153,39 @@
     "h1": 1
   },
   {
-    "path": "/app/onboarding",
+    "path": "/tools/ai-crawler-checker",
     "size": "desktop",
     "status": 200,
-    "file": ".uiux/app-onboarding-desktop.png",
+    "file": ".uiux/tools-ai-crawler-checker-desktop.png",
     "overflow": 0,
     "wide": [],
     "small": [],
     "clipped": [],
-    "checkerForms": 0,
+    "checkerForms": 1,
+    "h1": 1
+  },
+  {
+    "path": "/services/ai-seo-audit",
+    "size": "desktop",
+    "status": 200,
+    "file": ".uiux/services-ai-seo-audit-desktop.png",
+    "overflow": 0,
+    "wide": [],
+    "small": [],
+    "clipped": [],
+    "checkerForms": 1,
+    "h1": 1
+  },
+  {
+    "path": "/about",
+    "size": "desktop",
+    "status": 200,
+    "file": ".uiux/about-desktop.png",
+    "overflow": 0,
+    "wide": [],
+    "small": [],
+    "clipped": [],
+    "checkerForms": 1,
     "h1": 1
   },
   {

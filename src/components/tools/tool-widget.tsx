@@ -23,7 +23,6 @@ import { getSessionUser } from '@/lib/session';
 
 export type ToolParams = Record<string, string | undefined>;
 
-const inputClass = 'max-w-md';
 
 /** Runs a tool if the form was submitted (GET, so it works without JavaScript). */
 async function run<T>(key: ToolKey, work: () => Promise<T>): Promise<{ result?: T; error?: string }> {
@@ -89,16 +88,50 @@ function ErrorNote({ message }: { message?: string }) {
   return message ? <p className="border-destructive/40 bg-destructive/10 rounded-lg border p-3 text-sm">{message}</p> : null;
 }
 
-function DomainForm({ path, field = 'url', value, button }: { path: string; field?: string; value?: string; button: string }) {
+/**
+ * The one thing a visitor has to do on a tool page. One line, a big field and
+ * a button that presses — not a form to fill in.
+ */
+function DomainForm({
+  path,
+  field = 'url',
+  value,
+  button,
+  label = 'Your website',
+  placeholder = 'yourbusiness.com',
+  note = 'Free. No account needed to start.',
+}: {
+  path: string;
+  field?: string;
+  value?: string;
+  button: string;
+  label?: string;
+  placeholder?: string;
+  note?: string;
+}) {
   return (
-    <form action={path} method="get" className="flex flex-wrap items-end gap-2">
-      <div>
-        <Label htmlFor={`${path}-${field}`} className="mb-1">
-          Website
-        </Label>
-        <Input id={`${path}-${field}`} name={field} required defaultValue={value ?? ''} placeholder="example.com" className={inputClass} />
+    <form
+      action={path}
+      method="get"
+      className="bg-card rounded-2xl border p-4 shadow-sm shadow-black/5 sm:p-5"
+    >
+      <Label htmlFor={`${path}-${field}`} className="mb-2 text-sm font-medium">
+        {label}
+      </Label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Input
+          id={`${path}-${field}`}
+          name={field}
+          required
+          defaultValue={value ?? ''}
+          placeholder={placeholder}
+          className="h-12 w-full rounded-xl px-4 sm:flex-1"
+        />
+        <Button type="submit" size="lg" className="h-12 rounded-xl px-6 active:translate-y-px">
+          {button}
+        </Button>
       </div>
-      <Button type="submit">{button}</Button>
+      <p className="text-muted-foreground mt-2 text-xs">{note}</p>
     </form>
   );
 }

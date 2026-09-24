@@ -6,7 +6,7 @@ import { chromium } from '@playwright/test';
 
 const BASE = process.argv[2] ?? process.env.UIUX_BASE_URL ?? 'http://localhost:3000';
 const OUT = '.uiux';
-const PATHS = ['/', '/pricing', '/ai-visibility-checker', '/ai-seo-for/dentists', '/app/onboarding', '/login'];
+const PATHS = ['/', '/pricing', '/ai-visibility-checker', '/ai-seo-for/dentists', '/tools/ai-crawler-checker', '/services/ai-seo-audit', '/about', '/login'];
 const SIZES = [
   { name: 'mobile', width: 390, height: 844 },
   { name: 'desktop', width: 1440, height: 900 },

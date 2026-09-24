@@ -20,6 +20,7 @@ import {
 } from '@/lib/seo/jsonld';
 import { siteInfo } from '@/lib/seo/site';
 import { TOOLS } from '@/lib/tools/registry';
+import { PageArt } from '@/components/marketing/page-art';
 import type { ContentType } from '@/generated/prisma/enums';
 import { Checker, DataBlock, Related, ShortcodeView } from './shortcodes';
 import { FaqList } from '@/components/marketing/pieces';
@@ -173,10 +174,54 @@ export async function PageView({
       <ShortcodeView key={index} code={segment.code as Shortcode} context={context} />
     );
 
+  // Guides and blog posts stay a single reading column. Everything people land
+  // on to buy — tools, services, industries, locations — opens on a two-column
+  // hero with the point on the left and a picture of it on the right.
+  const wideHero = !isArticle && page.type !== 'LEGAL' && page.type !== 'HUB';
+
   return (
     <Section>
+      {wideHero ? (
+        <div className="mx-auto mb-12 grid max-w-6xl items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+          <div>
+            {crumbs.length > 1 ? (
+              <nav aria-label="Breadcrumb" className="text-muted-foreground mb-5 text-sm">
+                <ol className="flex flex-wrap gap-1">
+                  {crumbs.map((crumb, index) => (
+                    <li key={crumb.path} className="flex items-center gap-1">
+                      {index > 0 ? <span aria-hidden>›</span> : null}
+                      {index === crumbs.length - 1 ? (
+                        <span aria-current="page">{crumb.name}</span>
+                      ) : (
+                        <Link href={crumb.path} className="inline-flex min-h-11 items-center hover:underline">
+                          {crumb.name}
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            ) : null}
+            <h1 className="balance text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
+              {page.h1 || page.title}
+            </h1>
+            {page.summary ? (
+              <p className="text-muted-foreground mt-5 text-lg leading-relaxed">{page.summary}</p>
+            ) : null}
+            {page.type === 'TOOL' && toolKey && !used.has('tool') ? (
+              <div className="mt-7">
+                <ToolWidget tool={toolKey} params={params} />
+              </div>
+            ) : null}
+          </div>
+          <div data-reveal className="text-primary hidden lg:block">
+            <PageArt type={page.type} />
+          </div>
+        </div>
+      ) : null}
+
       <article className="mx-auto max-w-3xl">
-        {crumbs.length > 1 ? (
+        {!wideHero && crumbs.length > 1 ? (
           <nav aria-label="Breadcrumb" className="text-muted-foreground mb-6 text-sm">
             <ol className="flex flex-wrap gap-1">
               {crumbs.map((crumb, index) => (
@@ -195,7 +240,9 @@ export async function PageView({
           </nav>
         ) : null}
 
-        <h1 className="balance text-3xl font-semibold tracking-tight sm:text-4xl">{page.h1 || page.title}</h1>
+        {wideHero ? null : (
+          <h1 className="balance text-3xl font-semibold tracking-tight sm:text-4xl">{page.h1 || page.title}</h1>
+        )}
         {isArticle ? (
           <p className="text-muted-foreground mt-3 text-sm">
             {page.author ? (
@@ -217,7 +264,7 @@ export async function PageView({
 
         <div className="prose prose-neutral dark:prose-invert mt-6 max-w-none">
           {lead ? renderSegment(lead, 0) : null}
-          {page.type === 'TOOL' && toolKey && !used.has('tool') ? (
+          {page.type === 'TOOL' && toolKey && !used.has('tool') && !wideHero ? (
             <div className="not-prose my-8">
               <ToolWidget tool={toolKey} params={params} />
             </div>
