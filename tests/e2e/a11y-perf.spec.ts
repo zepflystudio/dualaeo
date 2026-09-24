@@ -44,5 +44,7 @@ test('the checker form works without JavaScript', async ({ browser }) => {
   await expect(form.getByLabel('Your website')).toBeVisible();
   // The form posts to a server action, so it submits with scripts disabled.
   await expect(form.locator('button[type="submit"]')).toBeVisible();
+  // The rest of the fields are revealed by the noscript stylesheet, not duplicated.
+  await expect(form.getByLabel('Industry')).toBeVisible();
   await context.close();
 });

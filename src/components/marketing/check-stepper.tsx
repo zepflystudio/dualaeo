@@ -32,7 +32,7 @@ export function CheckStepper({
 
   return (
     <>
-      <div className={step === 1 ? 'space-y-4' : 'hidden'}>
+      <div className={step === 1 ? 'check-step1 space-y-4' : 'check-step1 hidden'}>
         <div>
           <Label htmlFor="website" className="mb-2">
             Your website
@@ -52,7 +52,7 @@ export function CheckStepper({
         <Button
           type="button"
           size="lg"
-          className="w-full active:translate-y-px"
+          className="check-continue w-full active:translate-y-px"
           disabled={!looksLikeSite}
           onClick={() => setStep(2)}
         >
@@ -63,11 +63,11 @@ export function CheckStepper({
         </p>
       </div>
 
-      <div className={step === 2 ? 'animate-menu-in space-y-4' : 'hidden'}>
+      <div className={step === 2 ? 'check-step2 animate-menu-in space-y-4' : 'check-step2 hidden'}>
         <button
           type="button"
           onClick={() => setStep(1)}
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm"
+          className="check-back text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm"
         >
           <ArrowLeft className="size-4" aria-hidden />
           {website || 'Change website'}
@@ -85,20 +85,11 @@ export function CheckStepper({
         </p>
       </div>
 
-      {/* Without JavaScript the stepper never mounts, so show everything. */}
+      {/* Without JavaScript the Continue button cannot do anything, so show both
+          halves as one plain form. No field is duplicated: the same inputs are
+          simply un-hidden, which keeps one website box and one submit. */}
       <noscript>
-        <div className="space-y-4">
-          <div>
-            <Label htmlFor="website-nojs" className="mb-2">
-              Your website
-            </Label>
-            <Input id="website-nojs" name="website" required placeholder="yourbusiness.com" />
-          </div>
-          <div className={compact ? 'space-y-4' : 'grid gap-4 sm:grid-cols-2'}>{details}</div>
-          <Button type="submit" size="lg" className="w-full">
-            Run my free AI visibility check
-          </Button>
-        </div>
+        <style>{`.check-step2{display:block !important}.check-continue,.check-back{display:none !important}`}</style>
       </noscript>
     </>
   );

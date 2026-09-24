@@ -9,11 +9,15 @@ export async function fillCheckout(
   form: Locator,
   details: { email: string; businessName: string; website: string; city: string },
 ): Promise<void> {
+  await form.getByLabel('Your name').fill(details.businessName);
   await form.getByLabel('Work email').fill(details.email);
   await form.getByLabel('Business name').fill(details.businessName);
   await form.getByLabel('Website').fill(details.website);
   await form.getByLabel('Industry').selectOption({ label: 'Clinic' });
   await form.getByLabel('City').fill(details.city);
+  // Billing details, collected at checkout for the invoice.
+  await form.getByLabel('Mobile number').fill('+1 5551234567');
+  await form.getByLabel('Billing address').fill('1 Test Street, Denver');
 }
 
 export function uniqueSuffix(): string {

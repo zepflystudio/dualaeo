@@ -108,7 +108,12 @@ describeDb('subscribe → onboard → scan → only that plan → delivery ON_TR
     const subscription = await prisma.subscription.findFirstOrThrow({ where: { workspaceId }, include: { plan: true } });
     expect(subscription.plan.key).toBe('starter');
     expect(subscription.currency).toBe('CAD');
-    expect(Number(subscription.amount)).toBe(69);
+    // Prices live in the database and an admin can change them, so read the
+    // one the checkout actually used rather than hardcoding a number here.
+    const starterCad = await prisma.planPrice.findFirstOrThrow({
+      where: { plan: { key: 'starter' }, currency: 'CAD', interval: 'MONTH' },
+    });
+    expect(Number(subscription.amount)).toBe(Number(starterCad.amount));
     expect(subscription.entitlementSnapshot).not.toBeNull();
 
     const invoice = await prisma.invoice.findFirstOrThrow({ where: { workspaceId } });
@@ -155,7 +160,10 @@ describeDb('subscribe → onboard → scan → only that plan → delivery ON_TR
     expect(result.when).toBe('now');
     expect(await can(workspaceId, 'wordpress_publish')).toBe(true);
     const subscription = await prisma.subscription.findFirstOrThrow({ where: { workspaceId } });
-    expect(Number(subscription.amount)).toBe(199);
+    const proCad = await prisma.planPrice.findFirstOrThrow({
+      where: { plan: { key: 'pro' }, currency: 'CAD', interval: 'MONTH' },
+    });
+    expect(Number(subscription.amount)).toBe(Number(proCad.amount));
   });
 });
 

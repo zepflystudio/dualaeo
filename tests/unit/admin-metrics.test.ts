@@ -283,10 +283,12 @@ describeDb('admin numbers reconcile with CostLog', () => {
       ),
     );
 
-    expect(revenue.mrrUsd).toBe(expected);
-    expect(revenue.arrUsd).toBe(roundUsd(expected * 12));
+    // Both sides round to cents, but they sum in a different order, so the last
+    // digit can differ by a float epsilon on a large book.
+    expect(revenue.mrrUsd).toBeCloseTo(expected, 4);
+    expect(revenue.arrUsd).toBeCloseTo(roundUsd(expected * 12), 3);
     expect(revenue.activeSubscriptions).toBe(active.length);
-    expect(roundUsd(revenue.byPlan.reduce((sum, plan) => sum + plan.mrrUsd, 0))).toBe(expected);
+    expect(roundUsd(revenue.byPlan.reduce((sum, plan) => sum + plan.mrrUsd, 0))).toBeCloseTo(expected, 2);
   });
 
   it('fills empty days in the spend chart', async () => {

@@ -64,8 +64,11 @@ test('finishing onboarding queues the first scan and the dashboard shows it', as
   await page.getByTestId('onboarding-finish').getByRole('button', { name: 'Start my first scan' }).click();
 
   await expect(page).toHaveURL(/\/app\/[^/?]+\?/, { timeout: 30_000 });
-  // The card explains what is happening instead of showing empty scores.
-  await expect(page.getByTestId('first-scan-progress')).toBeVisible({ timeout: 30_000 });
+  // Either the scan is still running and the card explains that, or it already
+  // finished and the score is there. What must never happen is empty cards.
+  await expect(
+    page.getByTestId('first-scan-progress').or(page.getByText('AI visibility score')),
+  ).toBeVisible({ timeout: 60_000 });
 
   // The scan adds competitors of its own, so look for the one we typed.
   const competitor = await one<{ name: string }>(

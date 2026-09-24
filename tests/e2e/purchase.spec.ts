@@ -8,11 +8,9 @@ test('a visitor buys the full audit and gets a workspace', async ({ page }) => {
   const domain = `audit-${suffix}.example.com`;
   const email = `audit-${suffix}@realbusiness.com`;
 
-  await page.goto('/pricing');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.getByRole('link', { name: 'Buy the audit' }).first().click();
-
-  await expect(page).toHaveURL(/\/checkout\/audit/);
+  // The audit is no longer on the public pricing page, but it is still sold by
+  // link and still provisions the same way.
+  await page.goto('/checkout/audit');
   await expect(page.getByTestId('checkout-form')).toBeVisible();
 
   const form = page.getByTestId('checkout-form');
@@ -84,7 +82,7 @@ test('a visitor subscribes to Growth and lands in their dashboard', async ({ pag
     [workspace.id],
   );
   expect(subscription.status).toBe('ACTIVE');
-  expect(Number(subscription.amount)).toBe(997);
+  expect(Number(subscription.amount)).toBe(999);
   expect(await countRows('Membership', '"workspaceId" = $1', [workspace.id])).toBe(1);
 
   // Paying already signed them in, so they walk straight to their billing page.

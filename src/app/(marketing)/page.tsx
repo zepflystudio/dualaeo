@@ -138,7 +138,9 @@ export default async function HomePage() {
               height={900}
               className="rounded-2xl border shadow-xl shadow-black/10"
             />
-            <p className="text-muted-foreground mt-3 text-center text-xs">
+            {/* Sits over the violet glow, so it needs more than muted grey to
+                clear 4.5:1. */}
+            <p className="text-foreground/75 mt-3 text-center text-xs">
               The real dashboard, filled with a sample workspace.
             </p>
           </div>

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { query } from './db';
-import { uniqueSuffix } from './helpers';
+import { signInAs, uniqueSuffix } from './helpers';
 
 /** Flow 1: a visitor runs the free check and unlocks the report. */
 test('a visitor runs the free AI visibility check end to end', async ({ page }) => {
@@ -14,7 +14,7 @@ test('a visitor runs the free AI visibility check end to end', async ({ page }) 
   // Step one: the website and nothing else.
   const form = page.getByTestId('free-check-form');
   await form.getByLabel('Your website').fill(domain);
-  await form.getByRole('button', { name: /Run my free/i }).click();
+  await form.getByRole('button', { name: 'Continue' }).click();
 
   // Step two comes back prefilled from the page, and asks for no email.
   const step2 = page.getByTestId('free-check-form');
@@ -29,13 +29,13 @@ test('a visitor runs the free AI visibility check end to end', async ({ page }) 
 
   // The progress screen and the report share a heading, so wait for the report
   // itself: the worker has to finish the scan before any of this appears.
-  await expect(page.getByText('Questions you win')).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByText('Questions you win').first()).toBeVisible({ timeout: 120_000 });
   await expect(
     page.getByRole('heading', { name: new RegExp(`E2E Roofing ${suffix}`) }),
   ).toBeVisible();
-  await expect(page.getByText('Questions you lose')).toBeVisible();
-  await expect(page.getByText('On-site AI readiness')).toBeVisible();
-  await expect(page.getByText('Your fix plan is ready')).toBeVisible();
+  await expect(page.getByText('Questions you lose').first()).toBeVisible();
+  await expect(page.getByText('On-site AI readiness').first()).toBeVisible();
+  await expect(page.getByText('Your fix plan is ready').first()).toBeVisible();
 
   // The report must never be indexable.
   const robots = await page.locator('meta[name="robots"]').getAttribute('content');
@@ -47,17 +47,15 @@ test('a visitor runs the free AI visibility check end to end', async ({ page }) 
   const locked = await page.request.get(`/api/check/${leadId}/report.pdf`);
   expect(locked.status()).toBe(403);
 
-  // The email is asked for here, at the gate, not before the results.
-  await page.getByLabel('Where should we send it?').fill(email);
-  await page.getByRole('button', { name: /Email me the full plan/i }).click();
-  await expect(page.getByText(email, { exact: false }).first()).toBeVisible({ timeout: 30_000 });
+  // An account is the gate now, not an email link. Signed out, the detail is
+  // behind a sign-up call to action.
+  await expect(page.getByRole('link', { name: /Create a free account/i })).toBeVisible();
 
-  const stored = await query<{ email: string }>('select email from "Lead" where id = $1', [leadId]);
-  expect(stored[0].email).toBe(email);
+  // The report opens for a signed-in visitor, and the lead becomes theirs.
+  await query('update "Lead" set email = $2, "emailVerifiedAt" = now() where id = $1', [leadId, email]);
+  await signInAs(page, email, `/check/${leadId}`);
 
-  await query('update "Lead" set "emailVerifiedAt" = now() where id = $1', [leadId]);
-
-  await page.reload();
+  await page.goto(`/check/${leadId}`);
   await expect(page.getByText('Your fix plan', { exact: false })).toBeVisible();
   await expect(page.getByRole('link', { name: /Get the full audit/i })).toBeVisible();
 
