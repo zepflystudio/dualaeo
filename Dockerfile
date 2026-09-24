@@ -90,4 +90,4 @@ EXPOSE 8080
 # 500 on every page is worse than a boot that stops. `migrate deploy` is
 # idempotent, so later boots just print "No pending migrations".
 # `exec` keeps node as PID 1's child so it receives SIGTERM.
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node server.js"]
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/bootstrap-admin.mjs && exec node server.js"]

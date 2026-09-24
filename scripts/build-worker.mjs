@@ -22,7 +22,12 @@ const nextSubpaths = {
 };
 
 await build({
-  entryPoints: { worker: 'src/worker.ts', seed: 'prisma/seed.ts', 'content-sync': 'scripts/content-sync.ts' },
+  entryPoints: {
+    worker: 'src/worker.ts',
+    seed: 'prisma/seed.ts',
+    'content-sync': 'scripts/content-sync.ts',
+    'bootstrap-admin': 'src/bootstrap-admin.ts',
+  },
   outdir: 'dist',
   outExtension: { '.js': '.mjs' },
   bundle: true,

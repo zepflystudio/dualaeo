@@ -1721,3 +1721,56 @@ model LeadEvent {
 
   @@index([leadId, createdAt])
 }
+
+// --------------------------- social proof ----------------------------
+
+/// A real customer review, added in Super Admin. Never seeded.
+model Testimonial {
+  id         String   @id @default(cuid())
+  quote      String
+  authorName String
+  authorRole String   @default("")
+  company    String   @default("")
+  avatarUrl  String?
+  rating     Int?
+  sourceUrl  String?
+  published  Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([published, sortOrder])
+}
+
+/// A partner, integration or press logo. Never seeded.
+model Partner {
+  id        String   @id @default(cuid())
+  name      String
+  logoUrl   String   @default("")
+  url       String   @default("")
+  /// partner | integration | press
+  kind      String   @default("partner")
+  published Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, sortOrder])
+}
+
+/// The growth to-do list: page categories to build, campaigns, experiments.
+model MarketingIdea {
+  id        String   @id @default(cuid())
+  title     String
+  detail    String   @default("")
+  /// content | seo | ads | partnerships | product | general
+  category  String   @default("general")
+  /// TODO | DOING | DONE
+  status    String   @default("TODO")
+  impact    Int      @default(3)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, sortOrder])
+}

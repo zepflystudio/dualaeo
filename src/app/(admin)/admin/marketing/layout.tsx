@@ -11,6 +11,8 @@ const TABS = [
   { href: '/admin/marketing/utm', label: 'UTM links' },
   { href: '/admin/marketing/funnel', label: 'Funnel' },
   { href: '/admin/marketing/prospects', label: 'Prospects' },
+  { href: '/admin/marketing/social', label: 'Reviews & partners' },
+  { href: '/admin/marketing/ideas', label: 'Growth ideas' },
   { href: '/admin/marketing/playbook', label: 'Playbook' },
 ];
 

@@ -130,7 +130,7 @@ export const PLANS: PlanSeed[] = [
     bookCall: false,
     annualEnabled: true,
     sortOrder: 1,
-    usd: 49,
+    usd: 99,
     features: {
       tracked_prompts: 25,
       engines: 3,
@@ -159,7 +159,7 @@ export const PLANS: PlanSeed[] = [
     bookCall: false,
     annualEnabled: true,
     sortOrder: 2,
-    usd: 149,
+    usd: 499,
     features: {
       tracked_prompts: 100,
       engines: 5,
@@ -184,7 +184,7 @@ export const PLANS: PlanSeed[] = [
     description: '50 buyer questions across 5 engines, competitor gaps with cited sources, and a 90-day fix plan (PDF and dashboard).',
     kind: 'ONE_TIME',
     group: 'AUDIT',
-    isPublic: true,
+    isPublic: false,
     ctaLabel: 'Buy the audit',
     selfServe: true,
     bookCall: false,
@@ -215,8 +215,8 @@ export const PLANS: PlanSeed[] = [
     selfServe: true,
     bookCall: true,
     annualEnabled: true,
-    sortOrder: 4,
-    usd: 997,
+    sortOrder: 3,
+    usd: 999,
     features: {
       tracked_prompts: 100,
       engines: 5,
@@ -245,7 +245,7 @@ export const PLANS: PlanSeed[] = [
     description: 'Everything in Growth, plus off-site tasks, 3 locations and 8 content pieces a month.',
     kind: 'RECURRING',
     group: 'DONE_FOR_YOU',
-    isPublic: true,
+    isPublic: false,
     ctaLabel: 'Start now',
     selfServe: true,
     bookCall: true,
@@ -278,11 +278,11 @@ export const PLANS: PlanSeed[] = [
 
 /** Seed prices per currency (spec 13.5). USD comes from PlanSeed.usd. */
 export const LOCAL_PRICES: Record<string, Record<string, number>> = {
-  GBP: { starter: 39, pro: 119, audit: 239, growth: 799, dominate: 1599 },
-  CAD: { starter: 69, pro: 199, audit: 399, growth: 1349, dominate: 2699 },
-  AUD: { starter: 75, pro: 229, audit: 449, growth: 1499, dominate: 2999 },
-  EUR: { starter: 45, pro: 139, audit: 279, growth: 929, dominate: 1849 },
-  AED: { starter: 179, pro: 549, audit: 1099, growth: 3669, dominate: 7339 },
+  GBP: { starter: 79, pro: 399, audit: 239, growth: 799, dominate: 1599 },
+  CAD: { starter: 139, pro: 699, audit: 399, growth: 1399, dominate: 2699 },
+  AUD: { starter: 149, pro: 749, audit: 449, growth: 1499, dominate: 2999 },
+  EUR: { starter: 89, pro: 459, audit: 279, growth: 919, dominate: 1849 },
+  AED: { starter: 365, pro: 1835, audit: 1099, growth: 3669, dominate: 7339 },
 };
 
 /** Annual price = 10 × monthly (2 months free). */

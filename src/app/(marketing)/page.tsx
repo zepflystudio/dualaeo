@@ -15,6 +15,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import { FaqList } from '@/components/marketing/pieces';
 import { Section, SectionHeading } from '@/components/marketing/site-chrome';
 import { EngineMarks } from '@/components/marketing/engine-marks';
+import { Partners, Reviews } from '@/components/marketing/social-proof';
 import { UrlCheckForm } from '@/components/marketing/url-check-form';
 import { PricingSection } from '@/components/pricing/pricing-section';
 import { FAQS } from '@/content/marketing';
@@ -144,6 +145,10 @@ export default async function HomePage() {
         </div>
       </Section>
 
+      <Section className="!py-6">
+        <Partners />
+      </Section>
+
       {/* ------------------------------------------------------- how it works */}
       <Section className="!py-12">
         <SectionHeading title="How it works" />
@@ -220,6 +225,10 @@ export default async function HomePage() {
             </Card>
           ))}
         </div>
+      </Section>
+
+      <Section className="!py-12">
+        <Reviews />
       </Section>
 
       {/* -------------------------------------------------------------- plans */}
