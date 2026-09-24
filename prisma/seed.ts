@@ -145,8 +145,28 @@ async function seedUsers(demo: boolean) {
       role: 'SUPER_ADMIN',
       emailVerified: true,
     },
-    update: { role: 'SUPER_ADMIN' },
+    update: { role: 'SUPER_ADMIN', emailVerified: true },
   });
+
+  // A password, so the owner can sign in on a fresh deploy without waiting for
+  // an email link. Better Auth owns the hash format.
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (adminPassword && adminPassword.length >= 8) {
+    const { getAuth } = await import('../src/lib/auth');
+    const context = await (await getAuth()).$context;
+    const password = await context.password.hash(adminPassword);
+    const existing = await prisma.account.findFirst({
+      where: { userId: admin.id, providerId: 'credential' },
+      select: { id: true },
+    });
+    if (existing) {
+      await prisma.account.update({ where: { id: existing.id }, data: { password } });
+    } else {
+      await prisma.account.create({
+        data: { userId: admin.id, accountId: admin.id, providerId: 'credential', password },
+      });
+    }
+  }
 
   const team = !demo ? [] : await Promise.all(
     [
