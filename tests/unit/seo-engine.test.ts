@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { LEGAL_ENTITY } from '@/lib/site-settings';
+import { LEGAL_ENTITY, REGISTERED_OFFICE } from '@/lib/site-settings';
 import { featureLabel, planCtaLabel } from '@/lib/plan-format';
 import { fitTitle } from '@/lib/seo/site';
+import { bylineDates } from '@/components/content/byline';
 import { buildFirstTouch, readFirstTouch, attributionRecord, storedAnalytics } from '@/lib/analytics/attribution';
 import { consentModeState, readConsent, serializeConsent } from '@/lib/analytics/consent';
 import { clientIdFromGaCookie } from '@/lib/analytics/events';
@@ -76,9 +77,19 @@ describe('CMS markdown', () => {
     // "RankInAISEO is run by RankInAISEO" is not a sentence.
     const vars = variablesOf({ brandName: 'B', legalEntity: '', address: '', supportEmail: 's@b.com', origin: 'https://b.com' });
     expect(applyVariables('{{legalName}} at {{address}}, {{supportEmail}} {{other}}', vars)).toBe(
-      `${LEGAL_ENTITY} at the registered address shown on our invoices, s@b.com {{other}}`,
+      `${LEGAL_ENTITY} at ${REGISTERED_OFFICE}, s@b.com {{other}}`,
     );
     expect(applyVariables('{{legalName}}', variablesOf({ brandName: 'B', legalEntity: 'Acme Ltd', address: '', supportEmail: '', origin: 'https://b.com' }))).toBe('Acme Ltd');
+  });
+
+  it('shows an article a second date only once it has been revised', () => {
+    const same = bylineDates('2026-09-22', new Date('2026-09-22T11:00:00Z'));
+    expect(same.published).toBe('2026-09-22');
+    expect(same.updated).toBeNull();
+    const revised = bylineDates('2026-09-22', new Date('2026-09-25T09:00:00Z'));
+    expect(revised.updated).not.toBeNull();
+    // No publication date on record: the revision date still stands.
+    expect(bylineDates(null, new Date('2026-09-25T09:00:00Z')).updated).not.toBeNull();
   });
 
   it('adds the brand to a title once, and never mid-word', () => {

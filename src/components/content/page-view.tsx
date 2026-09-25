@@ -168,6 +168,18 @@ export async function PageView({
   const toolKey = TOOLS.find((entry) => entry.path === page.path)?.key ?? null;
   const [lead, ...rest] = segments;
 
+  // A page's summary is derived from its first paragraph, so printing it above
+  // the body shows the same words twice — the second time in full. Print it
+  // only when someone wrote a summary that is not the opening line.
+  const shape = (value: string) =>
+    value
+      .replace(/<[^>]*>/g, ' ')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '')
+      .slice(0, 60);
+  const leadShape = lead?.kind === 'html' ? shape(lead.html) : '';
+  const summaryIsIntro = Boolean(page.summary.trim()) && leadShape.startsWith(shape(page.summary));
+
   const renderSegment = (segment: (typeof segments)[number], index: number) =>
     segment.kind === 'html' ? (
       <div key={index} dangerouslySetInnerHTML={{ __html: segment.html }} />
@@ -206,7 +218,7 @@ export async function PageView({
             <h1 className="balance text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
               {page.h1 || page.title}
             </h1>
-            {page.summary ? (
+            {page.summary && !summaryIsIntro ? (
               <p className="text-muted-foreground mt-5 text-lg leading-relaxed">{page.summary}</p>
             ) : null}
             {page.type === 'TOOL' && toolKey && !used.has('tool') ? (

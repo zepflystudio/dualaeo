@@ -22,11 +22,11 @@ If we fail to deliver the Audit described on the pricing page at the time you bo
 
 ## Audit credit
 
-If you start a Growth or Dominate plan within 30 days of buying an Audit, we refund the Audit fee automatically, as a credit against the new plan. You don't need to ask. The refund goes back to the payment method you used for the Audit.
+If you start a Growth plan within 30 days of buying an Audit, we refund the Audit fee automatically, as a credit against the new plan. You don't need to ask. The refund goes back to the payment method you used for the Audit.
 
 ## Subscriptions
 
-Starter, Pro, Growth and Dominate are subscriptions billed monthly or yearly. You can cancel at any time from the billing page in your dashboard. When you cancel:
+Starter, Pro and Growth are subscriptions billed monthly or yearly. You can cancel at any time from the billing page in your dashboard. When you cancel:
 
 - you keep access until the end of the period you've already paid for
 - you won't be charged again

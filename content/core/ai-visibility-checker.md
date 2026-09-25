@@ -54,7 +54,7 @@ Ask ChatGPT the same question twice and you can get different names. Engines als
 
 ## What the paid plans add
 
-Starter and Pro track more questions across all five engines we support, re-scan weekly, follow your competitors and send a Monday brief with AI-drafted fixes. Growth and Dominate add our team doing the work for you. The [pricing page](/pricing) compares them, and our guide on [how to rank in ChatGPT](/guides/how-to-rank-in-chatgpt) covers what you can do on your own today.
+Starter and Pro track more questions across all five engines we support, re-scan weekly, follow your competitors and send a Monday brief with AI-drafted fixes. Growth adds our team doing the work for you. The [pricing page](/pricing) compares them, and our guide on [how to rank in ChatGPT](/guides/how-to-rank-in-chatgpt) covers what you can do on your own today.
 
 ## Privacy
 

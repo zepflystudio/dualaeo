@@ -48,7 +48,7 @@ We show what to fix. The report ends with the first changes worth making, in ord
 
 This is the bigger difference. A free grader is a moment. AI answers vary from week to week, so one reading can mislead in either direction.
 
-Our paid plans turn the check into a routine. [Starter and Pro](/services/ai-visibility-tracking) re-scan your questions every week across five engines, track competitors and send a Monday brief with drafted fixes. Growth and Dominate add our team doing the work, with your approval before anything goes live.
+Our paid plans turn the check into a routine. [Starter and Pro](/services/ai-visibility-tracking) re-scan your questions every week across five engines, track competitors and send a Monday brief with drafted fixes. Growth adds our team doing the work, with your approval before anything goes live.
 
 ## Comparison
 

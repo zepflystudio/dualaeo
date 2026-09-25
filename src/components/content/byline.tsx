@@ -16,6 +16,20 @@ function longDay(value: Date | string): string {
 }
 
 /**
+ * Which dates the byline shows. A second date is worth the space only when the
+ * piece actually moved on, so an article published and last touched on the same
+ * day shows one.
+ */
+export function bylineDates(
+  publishedAt?: Date | string | null,
+  updatedAt?: Date | string | null,
+): { published: Date | string | null; updated: Date | string | null } {
+  const published = publishedAt ?? null;
+  const updated = updatedAt && (!published || isoDay(updatedAt) !== isoDay(published)) ? updatedAt : null;
+  return { published, updated };
+}
+
+/**
  * The line under an article's H1: who wrote it and when. Readers and
  * assistants both use it to judge whether the page is still current.
  */
@@ -31,14 +45,13 @@ export function Byline({
   updatedAt?: Date | string | null;
 }) {
   const name = author?.trim() || EDITORIAL_TEAM;
-  const published = publishedAt ?? null;
-  // Only worth a second date when the piece actually moved on.
-  const updated = updatedAt && (!published || isoDay(updatedAt) !== isoDay(published)) ? updatedAt : null;
+  const { published, updated } = bylineDates(publishedAt, updatedAt);
 
   return (
     <p className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <span>
-        By{' '}
+        {/* A hard space: "By" and the name must never end up glued together. */}
+        By&nbsp;
         {authorPath ? (
           <Link href={authorPath} className="underline">
             {name}

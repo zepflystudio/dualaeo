@@ -32,7 +32,7 @@ If something outside our control delays delivery, such as an AI provider outage,
 
 For Starter and Pro, your dashboard is available as soon as payment is confirmed. We set up your tracked questions and run the first scan within 24 hours. After that, scans run weekly and the Monday brief arrives by email each week.
 
-For Growth and Dominate, onboarding starts within 24 hours of payment. We contact you to agree the questions, approval process and publishing route. The first scan and the first set of drafts follow within the first week. Monthly reports are delivered at the end of each monthly cycle.
+For Growth, onboarding starts within 24 hours of payment. We contact you to agree the questions, approval process and publishing route. The first scan and the first set of drafts follow within the first week. Monthly reports are delivered at the end of each monthly cycle.
 
 ## Access and accounts
 

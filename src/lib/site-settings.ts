@@ -45,13 +45,16 @@ export type SiteFlags = {
 /** The company behind the brand. Admin can override it in Settings. */
 export const LEGAL_ENTITY = 'Zepfly Studio LLP';
 
+/** Its registered office, printed wherever an address is owed. */
+export const REGISTERED_OFFICE = 'Plot No. S-46, Adinath Nagar, JLN Marg, Malviya Nagar, Jaipur 302017, Rajasthan, India';
+
 export const SITE_DEFAULTS: SiteSettings = {
   id: 'default',
   brandName: 'RankInAISEO',
   logoUrl: null,
   primaryDomain: 'rankinaiseo.com',
   legalEntity: LEGAL_ENTITY,
-  address: '',
+  address: REGISTERED_OFFICE,
   taxId: '',
   invoiceNote: '',
   supportEmail: 'support@rankinaiseo.com',
@@ -90,6 +93,7 @@ async function load(): Promise<SiteSettings> {
         ...row,
         // One source for the company name, so nothing renders "X is run by X".
         legalEntity: row.legalEntity || LEGAL_ENTITY,
+        address: row.address || REGISTERED_OFFICE,
         flags: readFlags(row.flags),
         branding: readBranding(row.branding),
       }

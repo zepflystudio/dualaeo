@@ -5,7 +5,7 @@ path: /pricing
 status: PUBLISHED
 metaTitle: "AI SEO Pricing: Tracking, Audit and Done-for-You Plans"
 metaDescription: "AI SEO pricing for self-serve tracking, a one-time audit and done-for-you plans. See what each plan includes and pay in USD, GBP, CAD, AUD, EUR or AED."
-h1: Pricing
+h1: AI SEO pricing plans
 primaryKeyword: ai seo pricing
 secondaryKeywords: [aeo services pricing, ai visibility tool pricing]
 intent: buy
@@ -16,7 +16,7 @@ faq:
   - q: Can I cancel anytime?
     a: "Yes. Cancel from the billing page in your dashboard. You keep access until the end of the period you've paid for, and you won't be charged again."
   - q: Is the Audit fee credited if I upgrade?
-    a: "Yes. If a Growth or Dominate plan starts within 30 days of your Audit, we refund the Audit fee against it automatically."
+    a: "Yes. If a Growth plan starts within 30 days of your Audit, we refund the Audit fee against it automatically."
   - q: Do you offer refunds?
     a: "The Audit is refundable until work on it starts. Subscriptions aren't refunded for part of a period, but you can cancel at any time. The refund policy has the details."
   - q: Which currency will I be charged in?
@@ -24,7 +24,7 @@ faq:
   - q: Can I change plans later?
     a: "Yes. Upgrades apply straight away. Downgrades take effect at the end of your current billing period so you keep what you paid for."
 ---
-Our AI SEO pricing has two tracks. Do it yourself with Starter or Pro, where we track your AI visibility and draft the fixes for you to apply. Or have us do the work with Growth or Dominate. The one-time Audit is the low-risk place to start.
+Our AI SEO pricing has two tracks. Do it yourself with Starter or Pro, where we track your AI visibility and draft the fixes for you to apply. Or have us do the work with Growth. The one-time Audit is the low-risk place to start.
 
 [[checker]]
 
@@ -38,13 +38,13 @@ A marketing lead at a firm with a website team fits Pro. It tracks more question
 
 A busy clinic or law firm with no time to spare fits Growth. We do the work each week and you approve it. Owners at this stage usually know what needs doing. What they lack is the hours.
 
-A brand with several locations fits Dominate. Every location gets its own questions and its own competitors, because the dentist you compete with in one suburb isn't the one you compete with in the next.
+Growth covers one location. If you run several, each one needs its own questions and its own competitors, because the dentist you compete with in one suburb isn't the one you compete with in the next, so [tell us what you run](/contact) before you buy.
 
-Not sure yet? Buy the [AI SEO audit](/services/ai-seo-audit) first. You'll know exactly where you stand in 48 hours, and the fee is credited if you move to Growth or Dominate within 30 days.
+Not sure yet? Buy the [AI SEO audit](/services/ai-seo-audit) first. You'll know exactly where you stand in 48 hours, and the fee is credited if you move to Growth within 30 days.
 
 ## What done-for-you includes
 
-On [Growth and Dominate](/services/done-for-you-ai-seo), our team handles:
+On [Growth](/services/done-for-you-ai-seo), our team handles:
 
 - a weekly re-scan across all five engines we support, with the changes explained
 - fixes to crawler access, `robots.txt` and `llms.txt`

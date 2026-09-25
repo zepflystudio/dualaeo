@@ -18,7 +18,7 @@ faq:
   - q: What do I need to provide?
     a: "Your website, your main services, the areas you serve and up to five competitors you already know about. We suggest the questions and you can edit them before the scan runs."
   - q: Is the audit fee credited if I upgrade?
-    a: "Yes. If a Growth or Dominate plan starts within 30 days of the audit, the audit fee is refunded against it automatically."
+    a: "Yes. If a Growth plan starts within 30 days of the audit, the audit fee is refunded against it automatically."
   - q: Can I get a refund?
     a: "Yes, until work on your audit starts. Once the scan has run, the audit isn't refundable, because the cost of the scan is already spent."
   - q: Do you need access to my website or analytics?
@@ -90,7 +90,7 @@ Run the plan yourself. The 90-day plan is written so an in-house marketer or a w
 
 Track your progress with [Starter or Pro](/services/ai-visibility-tracking). We re-scan every week and draft fixes for you to apply.
 
-Hand it to us. On [done-for-you plans](/services/done-for-you-ai-seo) we work through the plan each week and you approve every change. If you start Growth or Dominate within 30 days, the audit fee comes back to you.
+Hand it to us. On [done-for-you plans](/services/done-for-you-ai-seo) we work through the plan each week and you approve every change. If you start Growth within 30 days, the audit fee comes back to you.
 
 [[cta:audit]]
 

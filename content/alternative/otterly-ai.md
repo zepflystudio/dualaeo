@@ -40,7 +40,7 @@ We choose the questions with you. Instead of asking you to write prompts, we sug
 
 We draft the fixes. When you lose a question, the platform drafts what to change: schema, an answer paragraph, a new page outline or a listing correction. Every draft marks the facts a person has to check before it goes live.
 
-We can do the work. On Growth and Dominate plans, our team handles the fixes each week, and you approve everything before it's published. Nothing goes live on your site without that approval, and we never ask for your admin password.
+We can do the work. On the Growth plan, our team handles the fixes each week, and you approve everything before it's published. Nothing goes live on your site without that approval, and we never ask for your admin password.
 
 ## Prompts versus questions
 
@@ -66,7 +66,7 @@ We track ChatGPT, Perplexity, Google AI Overviews, Gemini and Claude on paid pla
 | Question setup | Suggested from your industry and city, editable | [VERIFY: prompt setup approach] |
 | City and market-level questions | Yes | [VERIFY: location settings available] |
 | AI-drafted fixes | Yes, with fact-check placeholders | [VERIFY: whether recommendations or drafts are included] |
-| Done-for-you service | Yes, on Growth and Dominate | [VERIFY: whether managed services are offered] |
+| Done-for-you service | Yes, on Growth | [VERIFY: whether managed services are offered] |
 | Pricing | Published, in six currencies | [VERIFY: pricing and plan limits] |
 
 [VERIFY: every entry in the right-hand column above | source: https://otterly.ai and https://otterly.ai/pricing | checked: pending]

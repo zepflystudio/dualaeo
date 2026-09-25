@@ -20,7 +20,7 @@ faq:
   - q: Can I try {{brand}} before committing?
     a: "Yes. The free check runs real buyer questions for your business across three engines, and the Audit is a one-time report if you want the full picture first."
   - q: Do you offer done-for-you work?
-    a: "Yes. Growth and Dominate plans include our team doing the work each week, with your approval before anything goes live."
+    a: "Yes. The Growth plan includes our team doing the work each week, with your approval before anything goes live."
 ---
 If you're looking for a Profound alternative, start with who each tool is for. Profound is an AI visibility platform aimed mainly at larger brands and enterprise marketing teams. {{brand}} is built for small and mid-sized businesses and the agencies that serve them, with self-serve tracking and a done-for-you option.
 
@@ -42,7 +42,7 @@ We're built for smaller businesses. Most of our customers are dentists, law firm
 
 We track the questions local and niche buyers ask. For many of our customers, the questions that matter are "best family dentist in Round Rock" or "accountant for contractors in Leeds", asked in a specific city and market. Our questions, sources and competitor sets are built around that.
 
-We offer done-for-you work. On Growth and Dominate plans, our team makes the changes each week and you approve them. Many small businesses don't need another dashboard. They need someone to do the work.
+We offer done-for-you work. On the Growth plan, our team makes the changes each week and you approve them. Many small businesses don't need another dashboard. They need someone to do the work.
 
 ## Pricing model
 
@@ -57,7 +57,7 @@ If you need a quote-based enterprise contract, a sales-led vendor may suit your 
 | Main audience | Small and mid-sized businesses, agencies | [VERIFY: Enterprise brands] |
 | AI engines tracked | ChatGPT, Perplexity, Google AI Overviews, Gemini, Claude | [VERIFY: engines listed on Profound's site] |
 | Local and city-level questions | Yes, by market and city | [VERIFY: whether local questions are supported] |
-| Done-for-you service | Yes, on Growth and Dominate | [VERIFY: whether managed services are offered] |
+| Done-for-you service | Yes, on Growth | [VERIFY: whether managed services are offered] |
 | Pricing | Published, monthly or yearly | [VERIFY: pricing model] |
 | Free check | Yes, no account needed | [VERIFY: free tier or trial] |
 

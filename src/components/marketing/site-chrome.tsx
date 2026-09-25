@@ -168,9 +168,10 @@ export async function SiteFooter() {
         <p className="text-muted-foreground mt-4 max-w-3xl text-xs leading-relaxed">{BRAND.disclaimer}</p>
 
         <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          <span>© {new Date().getFullYear()} {site.brandName}.</span>
-          {site.legalEntity ? <span>{site.legalEntity}</span> : null}
-          {site.address ? <span>{site.address}</span> : null}
+          <span>
+            © {new Date().getFullYear()} {site.brandName}.
+            {site.legalEntity ? ` A service of ${site.legalEntity}.` : ''}
+          </span>
           {site.supportEmail ? (
             <a href={`mailto:${site.supportEmail}`} className="hover:text-foreground inline-flex min-h-9 items-center">
               {site.supportEmail}

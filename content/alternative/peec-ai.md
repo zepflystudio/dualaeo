@@ -40,7 +40,7 @@ Local by default. A dental practice in Melbourne and a law firm in Houston need 
 
 Industry knowledge built in. We start from the questions buyers in your field ask and the sources engines cite for it, such as Avvo for lawyers or hipages for Australian trades. The [industry guides](/ai-seo-for) show what we look for in each.
 
-Help with the work. The platform drafts fixes, and on Growth and Dominate plans our team does them for you, with your approval first. For a business without a marketing team, that's usually the deciding factor.
+Help with the work. The platform drafts fixes, and on the Growth plan our team does them for you, with your approval first. For a business without a marketing team, that's usually the deciding factor.
 
 ## Comparison
 
@@ -50,7 +50,7 @@ Help with the work. The platform drafts fixes, and on Growth and Dominate plans 
 | Engines tracked | ChatGPT, Perplexity, Google AI Overviews, Gemini, Claude | [VERIFY: engines covered] |
 | City-level questions | Yes | [VERIFY: location and country options] |
 | Drafted fixes | Yes | [VERIFY: whether action recommendations are included] |
-| Done-for-you | Yes, on Growth and Dominate | [VERIFY: whether a managed service is offered] |
+| Done-for-you | Yes, on Growth | [VERIFY: whether a managed service is offered] |
 | Pricing | Published, monthly or yearly, six currencies | [VERIFY: pricing and plan limits] |
 
 [VERIFY: every entry in the right-hand column above | source: https://peec.ai and https://peec.ai/pricing | checked: pending]

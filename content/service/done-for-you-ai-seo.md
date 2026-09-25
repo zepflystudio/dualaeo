@@ -13,8 +13,8 @@ schemaTypes: [Service, FAQPage]
 humanReviewed: false
 related: [/pricing, /how-it-works, /ai-seo-for]
 faq:
-  - q: What's the difference between Growth and Dominate?
-    a: "Growth covers one location and its core questions. Dominate covers several locations or a wider set of services, with each location tracked against its own competitors. The pricing table lists the limits for each."
+  - q: What does the Growth plan cover?
+    a: "One location and its core questions, tracked against the competitors you meet there. The pricing table lists every limit. If you run more locations, tell us before you buy."
   - q: Do you need my WordPress or Shopify password?
     a: "No. We publish through our WordPress plugin or our Shopify app, which you install and can remove at any time. If you use another platform, we send you the files and instructions."
   - q: Can I say no to a change?
@@ -80,11 +80,11 @@ We never ask for your admin password, and we'd advise against giving it to anyon
 
 You see everything in one dashboard: the questions, every answer from every engine, the tasks in progress and the history of what we changed. The Monday brief and the monthly report are there too, and the report downloads as a PDF you can forward.
 
-## Growth vs Dominate
+## Who Growth fits
 
 Growth fits a single-location business, like a dental practice, a law firm with one office or a roofing company serving one metro area. We track your core questions and the competitors you meet there.
 
-Dominate fits businesses with several locations or a long list of services. Each location gets its own questions and its own competitor set, because the practice you compete with in one suburb is rarely the one you compete with across town.
+If you run several locations or a long list of services, each location needs its own questions and its own competitor set, because the practice you compete with in one suburb is rarely the one you compete with across town. [Tell us what you run](/contact) and we'll scope it with you before you pay for anything.
 
 [[pricing-table]]
 

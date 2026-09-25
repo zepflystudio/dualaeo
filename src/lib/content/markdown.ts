@@ -1,4 +1,4 @@
-import { LEGAL_ENTITY } from '@/lib/site-settings';
+import { LEGAL_ENTITY, REGISTERED_OFFICE } from '@/lib/site-settings';
 import { Marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 
@@ -126,7 +126,7 @@ export function variablesOf(site: {
     // Until the admin fills these in, pages fall back to wording that stays true.
     legalName,
     governingLaw: site.governingLaw || `the laws of the place where ${legalName} is registered`,
-    address: site.address || 'the registered address shown on our invoices',
+    address: site.address || REGISTERED_OFFICE,
     supportEmail: site.supportEmail,
     domain: site.origin.replace(/^https?:\/\//, ''),
     booking: site.bookingUrl ? `[book a call](${site.bookingUrl})` : `email ${site.supportEmail} and we'll send you times`,

@@ -23,6 +23,29 @@ function abs(site: SiteInfo, path: string): string {
   return /^https?:\/\//.test(path) ? path : `${site.origin}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
+/**
+ * The registered office as a PostalAddress. It is stored as one line, so the
+ * last three comma-separated parts are read as postcode, region and country
+ * and everything before them is the street.
+ */
+function postalAddress(address: string): JsonLd {
+  const parts = address.split(',').map((part) => part.trim()).filter(Boolean);
+  const country = parts.length > 1 ? parts[parts.length - 1] : undefined;
+  const region = parts.length > 2 ? parts[parts.length - 2] : undefined;
+  const town = parts.length > 3 ? parts[parts.length - 3] : undefined;
+  const locality = town?.replace(/\s+\d[\d\s-]*$/, '').trim();
+  const postalCode = town?.match(/\d[\d\s-]*$/)?.[0].trim();
+  const street = parts.slice(0, Math.max(1, parts.length - 3)).join(', ');
+  return {
+    '@type': 'PostalAddress',
+    streetAddress: street,
+    ...(locality ? { addressLocality: locality } : {}),
+    ...(postalCode ? { postalCode } : {}),
+    ...(region ? { addressRegion: region } : {}),
+    ...(country ? { addressCountry: country } : {}),
+  };
+}
+
 export function organization(site: SiteInfo): JsonLd {
   return {
     '@context': CONTEXT,
@@ -32,6 +55,7 @@ export function organization(site: SiteInfo): JsonLd {
     ...(site.legalEntity ? { legalName: site.legalEntity } : {}),
     url: `${site.origin}/`,
     ...(site.logoUrl ? { logo: abs(site, site.logoUrl) } : {}),
+    ...(site.address ? { address: postalAddress(site.address) } : {}),
     contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: site.supportEmail },
   };
 }
