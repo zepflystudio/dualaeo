@@ -4,6 +4,7 @@ import { ImpersonationBanner } from './impersonation-banner';
 import { SignOutButton } from './sign-out-button';
 import type { SessionUser } from '@/lib/session';
 import { getSiteSettings } from '@/lib/site-settings';
+import { headers } from 'next/headers';
 
 export type ShellNavItem = { href: string; label: string; icon?: React.ComponentType<{ className?: string }> };
 
@@ -26,6 +27,8 @@ export async function AppShell({
   children: React.ReactNode;
 }) {
   const site = await getSiteSettings().catch(() => null);
+  // Set by middleware, so the rail can mark where you are.
+  const pathname = (await headers()).get('x-pathname') ?? '';
 
   return (
     <div className="bg-muted/30 min-h-screen">
@@ -70,17 +73,25 @@ export async function AppShell({
           <aside className="hidden w-52 shrink-0 lg:block">
             <nav className="sticky top-20">
               <ul className="space-y-0.5">
-                {nav.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className="text-muted-foreground hover:bg-accent hover:text-foreground flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors"
-                    >
-                      {item.icon ? <item.icon className="size-4 shrink-0" /> : null}
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
+                {nav.map((item) => {
+                  const current = pathname === item.href;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={current ? 'page' : undefined}
+                        className={`flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors ${
+                          current
+                            ? 'bg-primary/10 text-primary font-medium'
+                            : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                        }`}
+                      >
+                        {item.icon ? <item.icon className="size-4 shrink-0" /> : null}
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             </nav>
           </aside>

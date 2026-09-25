@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { PageHeader } from '@/components/layout/app-shell';
-import { StatCard, StatGrid } from '@/components/admin/stat-card';
+import { BadgeDollarSign, Coins, Users, Wallet } from 'lucide-react';
+import { AreaChart, BarChart, Funnel, Panel, RankedBars, Stat, StatGrid } from '@/components/charts/charts';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import {
   getAlerts,
+  getCostByDay,
   getFunnel,
   getRevenueSummary,
   getTotalCost,
@@ -26,13 +27,17 @@ export default async function AdminOverviewPage() {
 
   const today = { from: startOfUtcDay(), to: new Date(Date.now() + 1000) };
 
-  const [revenue, alerts, funnel, todaySpend, globalCap] = await Promise.all([
+  const [revenue, alerts, funnel, todaySpend, globalCap, spendSeries] = await Promise.all([
     getRevenueSummary(),
     getAlerts(),
     getFunnel(lastNDays(30)),
     getTotalCost(today),
     prisma.spendCap.findFirst({ where: { scope: 'GLOBAL_DAILY', workspaceId: null } }),
+    getCostByDay(lastNDays(30)),
   ]);
+
+  const spendPoints = spendSeries.map((point) => ({ label: point.key.slice(5), value: point.costUsd }));
+  const spark = spendSeries.slice(-14).map((point) => point.costUsd);
 
   const capLimit = globalCap ? Number(globalCap.limitUsd) : null;
   const capPct = capLimit && capLimit > 0 ? Math.min(100, (todaySpend / capLimit) * 100) : 0;
@@ -68,112 +73,81 @@ export default async function AdminOverviewPage() {
       ) : null}
 
       <StatGrid>
-        <StatCard label="MRR" value={formatUsd(revenue.mrrUsd)} hint={`ARR ${formatUsd(revenue.arrUsd)}`} />
-        <StatCard
+        <Stat label="MRR" value={formatUsd(revenue.mrrUsd)} hint={`ARR ${formatUsd(revenue.arrUsd)}`} icon={BadgeDollarSign} />
+        <Stat
           label="Active subscriptions"
           value={String(revenue.activeSubscriptions)}
-          hint={`+${revenue.newThisMonth} new · −${revenue.churnedThisMonth} churned this month`}
+          hint={`+${revenue.newThisMonth} new · −${revenue.churnedThisMonth} churned`}
+          icon={Users}
           tone={revenue.churnedThisMonth > revenue.newThisMonth ? 'bad' : 'default'}
         />
-        <StatCard
-          label="One-time revenue (month)"
-          value={formatUsd(revenue.oneTimeThisMonthUsd)}
-          hint="Full audits"
-        />
-        <StatCard
+        <Stat label="One-time revenue" value={formatUsd(revenue.oneTimeThisMonthUsd)} hint="This month" icon={Wallet} />
+        <Stat
           label="AI spend today"
           value={formatUsd(todaySpend, 2)}
           hint={capLimit ? `of ${formatUsd(capLimit)} cap` : 'No daily cap set'}
+          icon={Coins}
+          spark={spark}
           tone={capLimit && todaySpend >= capLimit ? 'bad' : 'default'}
         />
       </StatGrid>
 
-      {capLimit ? (
-        <Card className="mt-6">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Today against the cap</CardTitle>
-            <CardDescription>
-              {formatUsd(todaySpend, 2)} of {formatUsd(capLimit)} · {globalCap?.action} on breach
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Progress value={capPct} />
-          </CardContent>
-        </Card>
-      ) : null}
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <Panel
+          title="AI spend, last 30 days"
+          description={capLimit ? `Daily cap ${formatUsd(capLimit)} · ${globalCap?.action} on breach` : 'No daily cap set.'}
+          className="lg:col-span-2"
+        >
+          <BarChart points={spendPoints} format={(value) => formatUsd(value, 2)} />
+        </Panel>
+
+        <Panel title="Today against the cap" description={capLimit ? `${formatUsd(todaySpend, 2)} of ${formatUsd(capLimit)}` : 'Set a cap to see this.'}>
+          {capLimit ? (
+            <div className="space-y-3">
+              <Progress value={capPct} />
+              <p className="text-muted-foreground text-sm">{Math.round(capPct)}% of the day&rsquo;s budget used.</p>
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-sm">No global daily cap is set.</p>
+          )}
+        </Panel>
+      </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Funnel — last 30 days</CardTitle>
-            <CardDescription>Free checks through to retainers.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-4">
-              {[
-                { label: 'Free checks', value: funnel.freeChecks, pct: null },
-                { label: 'Verified emails', value: funnel.verifiedEmails, pct: funnel.checkToEmailPct },
-                { label: 'Audits bought', value: funnel.audits, pct: funnel.emailToAuditPct },
-                { label: 'Retainers started', value: funnel.retainers, pct: funnel.auditToRetainerPct },
-              ].map((step) => (
-                <li key={step.label}>
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-sm">{step.label}</span>
-                    <span className="text-sm font-medium tabular-nums">
-                      {step.value}
-                      {step.pct !== null ? (
-                        <span className="text-muted-foreground"> · {step.pct}%</span>
-                      ) : null}
-                    </span>
-                  </div>
-                  <Progress
-                    className="mt-1"
-                    value={
-                      funnel.freeChecks > 0 ? Math.min(100, (step.value / funnel.freeChecks) * 100) : 0
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-            <dl className="text-muted-foreground mt-6 grid gap-2 text-sm">
-              <div className="flex justify-between">
-                <dt>Free-check spend</dt>
-                <dd className="tabular-nums">{formatUsd(funnel.freeCheckSpendUsd, 2)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt>Cost per converted customer</dt>
-                <dd className="tabular-nums">
-                  {funnel.costPerConvertedUsd === null
-                    ? '—'
-                    : formatUsd(funnel.costPerConvertedUsd, 2)}
-                </dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
+        <Panel title="Funnel — last 30 days" description="Free checks through to retainers.">
+          <Funnel
+            steps={[
+              { label: 'Free checks', value: funnel.freeChecks },
+              { label: 'Verified emails', value: funnel.verifiedEmails },
+              { label: 'Audits bought', value: funnel.audits },
+              { label: 'Retainers started', value: funnel.retainers },
+            ]}
+          />
+          <dl className="text-muted-foreground mt-5 grid gap-2 border-t pt-4 text-sm">
+            <div className="flex justify-between">
+              <dt>Free-check spend</dt>
+              <dd className="tabular-nums">{formatUsd(funnel.freeCheckSpendUsd, 2)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>Cost per converted customer</dt>
+              <dd className="tabular-nums">
+                {funnel.costPerConvertedUsd === null ? '—' : formatUsd(funnel.costPerConvertedUsd, 2)}
+              </dd>
+            </div>
+          </dl>
+        </Panel>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Subscriptions by plan</CardTitle>
-            <CardDescription>Active and trialing.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {revenue.byPlan.length === 0 ? (
-              <p className="text-muted-foreground text-sm">No active subscriptions yet.</p>
-            ) : (
-              <ul className="space-y-3">
-                {revenue.byPlan.map((plan) => (
-                  <li key={plan.planName} className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-medium">{plan.planName}</span>
-                    <span className="text-muted-foreground text-sm tabular-nums">
-                      {plan.count} · {formatUsd(plan.mrrUsd)}/mo
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <Panel title="Subscriptions by plan" description="Active and trialing, by monthly revenue.">
+            <RankedBars
+              points={revenue.byPlan.map((plan) => ({ label: plan.planName, value: plan.mrrUsd }))}
+              format={(value) => `${formatUsd(value)}/mo`}
+            />
+          </Panel>
+          <Panel title="Spend trend" description="The same 30 days as a line.">
+            <AreaChart points={spendPoints} height={150} />
+          </Panel>
+        </div>
       </div>
     </>
   );

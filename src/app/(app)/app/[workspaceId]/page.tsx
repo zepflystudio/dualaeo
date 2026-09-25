@@ -1,17 +1,16 @@
 import Link from 'next/link';
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { Bot, CheckCircle2, Gauge, Users } from 'lucide-react';
 import { PageHeader } from '@/components/layout/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { EngineBar, ScoreDial } from '@/components/marketing/pieces';
+import { AreaChart, Donut, Panel, RankedBars, Stat, StatGrid } from '@/components/charts/charts';
 import { ASSET_TYPE_LABEL, getDashboardOverview } from '@/lib/dashboard/queries';
 import { prisma } from '@/lib/db';
 import { allows, getEntitlements, limitOf, usage } from '@/lib/entitlements';
 import { requireUser } from '@/lib/session';
 import { resolveWorkspaceAccess } from '@/lib/workspace';
 import { requestRescanAction } from './actions';
-import { ScoreTrend } from './score-trend';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Dashboard' };
@@ -45,14 +44,11 @@ export default async function WorkspaceHomePage({
       : Math.max(0, rescanLimit - (await usage(workspaceId, 'on_demand_rescans')))
     : 0;
 
-  const deltaIcon =
-    overview.delta === null || overview.delta === 0 ? (
-      <ArrowRight className="size-4" />
-    ) : overview.delta > 0 ? (
-      <ArrowUpRight className="text-primary size-4" />
-    ) : (
-      <ArrowDownRight className="text-destructive size-4" />
-    );
+  const deltaPct =
+    overview.delta === null || overview.score - overview.delta === 0
+      ? null
+      : (overview.delta / Math.max(1, overview.score - overview.delta)) * 100;
+  const winRate = overview.promptsTotal > 0 ? Math.round((overview.promptsWon / overview.promptsTotal) * 100) : 0;
 
   return (
     <>
@@ -105,52 +101,61 @@ export default async function WorkspaceHomePage({
         </Card>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="shadow-sm shadow-black/5">
-          <CardHeader className="pb-2">
-            <CardDescription>AI visibility score</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center gap-3">
-            <ScoreDial score={overview.score} label={overview.band.label} size={150} />
-            <p className="text-muted-foreground flex items-center gap-1 text-sm">
-              {deltaIcon}
-              {overview.delta === null
-                ? 'First week of tracking'
-                : overview.delta === 0
-                  ? 'Unchanged from last week'
-                  : `${overview.delta > 0 ? '+' : ''}${overview.delta} points from last week`}
-            </p>
-          </CardContent>
-        </Card>
+      <StatGrid>
+        <Stat
+          label="AI visibility score"
+          value={`${overview.score}/100`}
+          hint={overview.band.label}
+          delta={deltaPct}
+          icon={Gauge}
+          spark={overview.trend.map((point) => point.score)}
+        />
+        <Stat
+          label="Questions you win"
+          value={`${overview.promptsWon}/${overview.promptsTotal}`}
+          hint={`${winRate}% of buyer questions name you`}
+          icon={CheckCircle2}
+        />
+        <Stat label="Assistants checked" value={String(overview.engines.length)} hint="Re-checked weekly" icon={Bot} />
+        <Stat
+          label="Competitors tracked"
+          value={String(overview.competitors.length)}
+          hint="Named instead of you"
+          icon={Users}
+          tone={overview.competitors.length > 0 ? 'bad' : 'default'}
+        />
+      </StatGrid>
 
-        <Card className="lg:col-span-2 shadow-sm shadow-black/5">
-          <CardHeader>
-            <CardTitle className="text-lg">By assistant</CardTitle>
-            <CardDescription>
-              Named in {overview.promptsWon} of {overview.promptsTotal} buyer questions.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {overview.engines.length === 0 ? (
-              <p className="text-muted-foreground text-sm">No results yet.</p>
-            ) : (
-              overview.engines.map((engine) => (
-                <EngineBar key={engine.engineKey} name={engine.displayName} score={engine.score} />
-              ))
-            )}
-          </CardContent>
-        </Card>
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <Panel title="Your score" description={overview.band.label}>
+          <div className="flex flex-col items-center gap-3">
+            <Donut value={overview.score} label="of 100" size={148} />
+            <p className="text-muted-foreground text-center text-sm">
+              {overview.delta === null
+                ? 'First week of tracking.'
+                : overview.delta === 0
+                  ? 'Unchanged from last week.'
+                  : `${overview.delta > 0 ? '+' : ''}${overview.delta} points from last week.`}
+            </p>
+          </div>
+        </Panel>
+
+        <Panel
+          title="By assistant"
+          description={`Named in ${overview.promptsWon} of ${overview.promptsTotal} buyer questions.`}
+          className="lg:col-span-2"
+        >
+          <RankedBars
+            points={overview.engines.map((engine) => ({ label: engine.displayName, value: engine.score }))}
+            format={(value) => `${Math.round(value)}/100`}
+          />
+        </Panel>
       </div>
 
       {overview.trend.length > 1 ? (
-        <Card className="mt-6 shadow-sm shadow-black/5">
-          <CardHeader>
-            <CardTitle className="text-lg">Score over time</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ScoreTrend points={overview.trend} />
-          </CardContent>
-        </Card>
+        <Panel title="Score over time" description="Every completed scan." className="mt-6">
+          <AreaChart points={overview.trend.map((point) => ({ label: point.date.slice(5), value: point.score }))} />
+        </Panel>
       ) : null}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">

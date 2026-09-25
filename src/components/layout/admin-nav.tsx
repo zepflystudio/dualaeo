@@ -1,79 +1,115 @@
 import Link from 'next/link';
+import {
+  Activity,
+  BadgeDollarSign,
+  Bot,
+  Braces,
+  CalendarCheck,
+  ClipboardList,
+  Coins,
+  CreditCard,
+  FileText,
+  Gauge,
+  KeyRound,
+  LineChart,
+  Mail,
+  Megaphone,
+  Rocket,
+  Search,
+  Settings,
+  ShieldCheck,
+  Target,
+  Users,
+  Webhook,
+} from 'lucide-react';
 
 /** Grouped admin navigation (spec 14.1). Today is always first. */
-export type AdminNavGroup = { title: string; links: { href: string; label: string }[] };
+export type AdminNavLink = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
+export type AdminNavGroup = { title: string; links: AdminNavLink[] };
 
 export const ADMIN_GROUPS: AdminNavGroup[] = [
-  { title: '', links: [{ href: '/admin/today', label: 'Today' }] },
+  { title: '', links: [{ icon: CalendarCheck, href: '/admin/today', label: 'Today' }] },
   {
     title: 'Grow',
     links: [
-      { href: '/admin/launch', label: 'Launch' },
-      { href: '/admin/seo', label: 'SEO' },
-      { href: '/admin/content', label: 'Content' },
-      { href: '/admin/marketing', label: 'Marketing' },
-      { href: '/admin/pipeline', label: 'Leads & pipeline' },
-      { href: '/admin/goals', label: 'Goals' },
+      { icon: Rocket, href: '/admin/launch', label: 'Launch' },
+      { icon: Search, href: '/admin/seo', label: 'SEO' },
+      { icon: FileText, href: '/admin/content', label: 'Content' },
+      { icon: Megaphone, href: '/admin/marketing', label: 'Marketing' },
+      { icon: Users, href: '/admin/pipeline', label: 'Leads & pipeline' },
+      { icon: Target, href: '/admin/goals', label: 'Goals' },
     ],
   },
   {
     title: 'Sell & bill',
     links: [
-      { href: '/admin', label: 'Overview' },
-      { href: '/admin/revenue', label: 'Revenue' },
-      { href: '/admin/plans', label: 'Plans & features' },
+      { icon: Gauge, href: '/admin', label: 'Overview' },
+      { icon: BadgeDollarSign, href: '/admin/revenue', label: 'Revenue' },
+      { icon: CreditCard, href: '/admin/plans', label: 'Plans & features' },
     ],
   },
   {
     title: 'Deliver',
     links: [
-      { href: '/admin/clients', label: 'Clients' },
-      { href: '/admin/delivery', label: 'Delivery monitor' },
-      { href: '/admin/team', label: 'Team' },
-      { href: '/admin/jobs', label: 'Jobs' },
+      { icon: Users, href: '/admin/clients', label: 'Clients' },
+      { icon: ClipboardList, href: '/admin/delivery', label: 'Delivery monitor' },
+      { icon: Users, href: '/admin/team', label: 'Team' },
+      { icon: Activity, href: '/admin/jobs', label: 'Jobs' },
     ],
   },
   {
     title: 'Cost control',
     links: [
-      { href: '/admin/usage', label: 'Usage & cost' },
-      { href: '/admin/caps', label: 'Spend caps' },
-      { href: '/admin/prices', label: 'Model prices' },
-      { href: '/admin/engines', label: 'Engines' },
+      { icon: LineChart, href: '/admin/usage', label: 'Usage & cost' },
+      { icon: Coins, href: '/admin/caps', label: 'Spend caps' },
+      { icon: Coins, href: '/admin/prices', label: 'Model prices' },
+      { icon: Bot, href: '/admin/engines', label: 'Engines' },
     ],
   },
   {
     title: 'System',
     links: [
-      { href: '/admin/integrations', label: 'Integrations' },
-      { href: '/admin/settings', label: 'Settings' },
-      { href: '/admin/emails', label: 'Emails' },
-      { href: '/admin/webhooks', label: 'Webhooks' },
-      { href: '/admin/audit', label: 'Audit log' },
-      { href: '/admin/security', label: 'Security' },
+      { icon: Braces, href: '/admin/integrations', label: 'Integrations' },
+      { icon: Settings, href: '/admin/settings', label: 'Settings' },
+      { icon: Mail, href: '/admin/emails', label: 'Emails' },
+      { icon: Webhook, href: '/admin/webhooks', label: 'Webhooks' },
+      { icon: ShieldCheck, href: '/admin/audit', label: 'Audit log' },
+      { icon: KeyRound, href: '/admin/security', label: 'Security' },
     ],
   },
 ];
 
-export function AdminSidebar() {
+export function AdminSidebar({ active }: { active?: string } = {}) {
   return (
-    <nav className="space-y-6 text-sm">
+    <nav className="space-y-5 text-sm">
       {ADMIN_GROUPS.map((group, index) => (
         <div key={group.title || index}>
           {group.title ? (
-            <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">{group.title}</p>
+            <p className="text-muted-foreground mb-1.5 px-2 text-[11px] font-semibold tracking-wide uppercase">
+              {group.title}
+            </p>
           ) : null}
-          <ul className="space-y-1">
-            {group.links.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className="text-muted-foreground hover:bg-accent hover:text-foreground block rounded-md px-2 py-1.5 transition-colors"
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
+          <ul className="space-y-0.5">
+            {group.links.map((link) => {
+              // Exact match, except /admin itself which would light up everywhere.
+              const current = active === link.href;
+              return (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    aria-current={current ? 'page' : undefined}
+                    className={`flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 transition-colors ${
+                      current
+                        ? 'bg-primary/10 text-primary font-medium'
+                        : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                    }`}
+                  >
+                    <link.icon className="size-4 shrink-0" />
+                    {link.label}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}

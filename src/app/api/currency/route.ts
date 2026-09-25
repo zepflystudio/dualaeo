@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { CURRENCY_COOKIE, SUPPORTED_CURRENCIES } from '@/lib/markets';
+import { redirectTo } from '@/lib/http/redirect';
 
 const querySchema = z.object({
   c: z.enum(SUPPORTED_CURRENCIES),
@@ -18,9 +19,9 @@ export async function GET(request: Request): Promise<NextResponse> {
     c: url.searchParams.get('c')?.toUpperCase(),
     next: url.searchParams.get('next') ?? undefined,
   });
-  if (!parsed.success) return NextResponse.redirect(new URL('/pricing', url), 303);
+  if (!parsed.success) return redirectTo('/pricing');
 
-  const response = NextResponse.redirect(new URL(parsed.data.next, url), 303);
+  const response = redirectTo(parsed.data.next);
   response.cookies.set(CURRENCY_COOKIE, parsed.data.c, {
     path: '/',
     maxAge: 60 * 60 * 24 * 180,

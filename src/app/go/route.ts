@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { redirectTo } from '@/lib/http/redirect';
 import { z } from 'zod';
 import { trackEvent } from '@/lib/analytics/events';
 
@@ -12,7 +13,7 @@ const querySchema = z.object({
 export async function GET(request: Request): Promise<NextResponse> {
   const url = new URL(request.url);
   const parsed = querySchema.safeParse({ to: url.searchParams.get('to'), loc: url.searchParams.get('loc') ?? undefined });
-  if (!parsed.success) return NextResponse.redirect(new URL('/', url), 302);
+  if (!parsed.success) return redirectTo('/', 302);
   await trackEvent('cta_click', { location: parsed.data.loc, target: parsed.data.to });
-  return NextResponse.redirect(new URL(parsed.data.to, url), 302);
+  return redirectTo(parsed.data.to, 302);
 }

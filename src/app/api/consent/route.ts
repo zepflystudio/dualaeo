@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { redirectTo } from '@/lib/http/redirect';
 import { z } from 'zod';
 import { CONSENT_COOKIE, serializeConsent } from '@/lib/analytics/consent';
 
@@ -18,8 +19,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     ads: form.get('ads') ?? undefined,
     back: form.get('back') ?? undefined,
   });
-  const url = new URL(request.url);
-  if (!parsed.success) return NextResponse.redirect(new URL('/', url), 303);
+  if (!parsed.success) return redirectTo('/');
 
   const { choice } = parsed.data;
   const consent =
@@ -29,7 +29,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         ? { analytics: false, ads: false }
         : { analytics: parsed.data.analytics === 'on', ads: parsed.data.ads === 'on' };
 
-  const response = NextResponse.redirect(new URL(parsed.data.back, url), 303);
+  const response = redirectTo(parsed.data.back);
   response.cookies.set(CONSENT_COOKIE, serializeConsent(consent), {
     path: '/',
     maxAge: 60 * 60 * 24 * 365,

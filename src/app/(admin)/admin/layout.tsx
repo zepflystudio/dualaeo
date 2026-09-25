@@ -50,8 +50,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     }
   }
 
+  // The sidebar highlights where you are.
+  const pathname = (await headers()).get('x-pathname') ?? '/admin';
+
   return (
-    <AppShell user={user} area="Super admin" nav={NAV} sidebar={<AdminSidebar />}>
+    <AppShell user={user} area="Super admin" nav={NAV} sidebar={<AdminSidebar active={pathname} />}>
       {children}
     </AppShell>
   );
