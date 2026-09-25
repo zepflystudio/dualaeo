@@ -35,7 +35,7 @@ export async function AppShell({
   const pathname = (await headers()).get('x-pathname') ?? '';
 
   return (
-    <div className="bg-muted/30 min-h-screen">
+    <div className="bg-muted/40 min-h-screen">
       <header className="bg-background/95 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-30 border-b backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5" aria-label={site?.brandName ?? 'Home'}>
@@ -88,7 +88,9 @@ export async function AppShell({
       </header>
       {sidebar ? (
         <div className="mx-auto flex max-w-7xl gap-8 px-4 py-8 sm:px-6">
-          <aside className="hidden w-52 shrink-0 lg:block">{sidebar}</aside>
+          <aside className="hidden w-56 shrink-0 lg:block">
+            <div className="bg-card sticky top-20 rounded-xl border p-3 shadow-sm shadow-black/5">{sidebar}</div>
+          </aside>
           <div className="min-w-0 flex-1">{children}</div>
         </div>
       ) : nav.length === 0 ? (
@@ -96,8 +98,8 @@ export async function AppShell({
       ) : (
         <div className="mx-auto flex max-w-7xl gap-8 px-4 py-8 sm:px-6">
           {/* The same nav as a left rail once there is room for it. */}
-          <aside className="hidden w-52 shrink-0 lg:block">
-            <nav className="sticky top-20">
+          <aside className="hidden w-56 shrink-0 lg:block">
+            <nav className="bg-card sticky top-20 rounded-xl border p-3 shadow-sm shadow-black/5">
               <ul className="space-y-0.5">
                 {nav.map((item) => {
                   const current = pathname === item.href;
