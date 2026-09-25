@@ -60,7 +60,7 @@ export default async function WorkspaceLayout({
           : null;
 
   return (
-    <AppShell user={user} area={workspaceName} nav={nav}>
+    <AppShell user={user} area={workspaceName} nav={nav} settingsHref={`/app/${workspaceId}/settings`}>
       {banner ? (
         <div role="alert" className="border-destructive/40 bg-destructive/10 mb-6 rounded-lg border p-3 text-sm">
           {banner}{' '}

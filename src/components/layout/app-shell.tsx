@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { ImpersonationBanner } from './impersonation-banner';
-import { SignOutButton } from './sign-out-button';
+import { Menu } from 'lucide-react';
+import { UserMenu } from './user-menu';
 import type { SessionUser } from '@/lib/session';
 import { getSiteSettings } from '@/lib/site-settings';
 import { headers } from 'next/headers';
@@ -17,6 +18,7 @@ export async function AppShell({
   area,
   nav,
   sidebar,
+  settingsHref,
   children,
 }: {
   user: SessionUser;
@@ -24,6 +26,8 @@ export async function AppShell({
   nav: ShellNavItem[];
   /** Grouped left navigation, used by the admin area (spec 14.1). */
   sidebar?: React.ReactNode;
+  /** Where the account menu's Settings link goes, if the area has one. */
+  settingsHref?: string;
   children: React.ReactNode;
 }) {
   const site = await getSiteSettings().catch(() => null);
@@ -33,29 +37,51 @@ export async function AppShell({
   return (
     <div className="bg-muted/30 min-h-screen">
       <header className="bg-background/95 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-30 border-b backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-6">
-          <Link href="/" className="font-semibold tracking-tight">
-            {site?.brandName ?? 'RankInAISEO'}
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
+          <Link href="/" className="flex items-center gap-2.5" aria-label={site?.brandName ?? 'Home'}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={site?.branding.logoMark ?? '/brand/mark.svg'}
+              alt=""
+              width={32}
+              height={32}
+              className="size-8 rounded-lg"
+            />
+            <span className="hidden font-semibold tracking-tight sm:inline">{site?.brandName ?? 'RankInAISEO'}</span>
           </Link>
-          <Badge variant="secondary" className="hidden sm:inline-flex">
+
+          <Badge variant="secondary" className="hidden shrink-0 md:inline-flex">
             {area}
           </Badge>
-          <nav className="flex flex-1 items-center gap-1 overflow-x-auto lg:hidden">
-            {nav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="text-muted-foreground hover:bg-accent hover:text-foreground flex items-center gap-2 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors"
-              >
-                {item.icon ? <item.icon className="size-4" /> : null}
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="flex-1 lg:block" />
-          <div className="flex items-center gap-3">
-            <span className="text-muted-foreground hidden text-sm md:inline">{user.email}</span>
-            <SignOutButton />
+
+          {/* Below lg the rail is hidden, so the same links come back here as a
+              drawer. One list, so the sidebar and the header can never drift. */}
+          <details className="ml-auto lg:hidden [&_summary::-webkit-details-marker]:hidden">
+            <summary className="hover:bg-accent flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-lg border px-3 text-sm select-none">
+              <Menu className="size-4" aria-hidden />
+              Menu
+            </summary>
+            <div className="bg-background animate-menu-in fixed inset-x-0 top-16 bottom-0 z-50 overflow-y-auto border-t p-4">
+              {sidebar ?? (
+                <ul className="space-y-0.5">
+                  {nav.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        className="text-muted-foreground hover:bg-accent hover:text-foreground flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors"
+                      >
+                        {item.icon ? <item.icon className="size-4 shrink-0" /> : null}
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </details>
+
+          <div className="ml-auto flex items-center gap-2 lg:ml-auto">
+            <UserMenu user={user} settingsHref={settingsHref} />
           </div>
         </div>
         {user.impersonatedBy ? <ImpersonationBanner email={user.email} /> : null}

@@ -8,15 +8,6 @@ import { MFA_COOKIE, verifyMfa } from '@/lib/security/totp';
 import { requireRole } from '@/lib/session';
 
 /** The compact top bar; the full grouped navigation is in the sidebar. */
-const NAV = [
-  { href: '/admin/today', label: 'Today' },
-  { href: '/admin/seo', label: 'SEO' },
-  { href: '/admin/content', label: 'Content' },
-  { href: '/admin/marketing', label: 'Marketing' },
-  { href: '/admin/pipeline', label: 'Pipeline' },
-  { href: '/admin', label: 'Overview' },
-];
-
 export type AdminSecurity = { enforce2fa?: boolean; ipAllowList?: string[] };
 
 function clientIp(headerList: Headers): string {
@@ -54,7 +45,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const pathname = (await headers()).get('x-pathname') ?? '/admin';
 
   return (
-    <AppShell user={user} area="Super admin" nav={NAV} sidebar={<AdminSidebar active={pathname} />}>
+    // One navigation, not two: the sidebar is the only list, and the header
+    // drawer shows the same one on a narrow screen.
+    <AppShell
+      user={user}
+      area="Super admin"
+      nav={[]}
+      settingsHref="/admin/settings"
+      sidebar={<AdminSidebar active={pathname} />}
+    >
       {children}
     </AppShell>
   );
