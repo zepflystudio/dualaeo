@@ -17,16 +17,7 @@
     "status": 200,
     "file": ".uiux/pricing-mobile.png",
     "overflow": 0,
-    "wide": [
-      "table.w-full",
-      "thead.bg-muted/50",
-      "tr.",
-      "th.p-4",
-      "th.p-4",
-      "tbody.divide-y",
-      "tr.",
-      "td.text-muted-foreground"
-    ],
+    "wide": [],
     "small": [],
     "clipped": [],
     "checkerForms": 1,

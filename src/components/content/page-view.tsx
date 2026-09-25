@@ -214,7 +214,9 @@ export async function PageView({
               </div>
             ) : null}
           </div>
-          <div data-reveal className="text-primary hidden lg:block">
+          {/* Below lg the hero stacks, so the picture sits under the words
+              rather than disappearing. */}
+          <div data-reveal className="text-primary mx-auto w-full max-w-md lg:max-w-none">
             <PageArt type={page.type} />
           </div>
         </div>
