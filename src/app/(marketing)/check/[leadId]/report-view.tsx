@@ -144,9 +144,10 @@ export function CheckReport({
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <CardTitle className="text-lg">On-site AI readiness</CardTitle>
+                <CardTitle className="text-lg">AI readiness score</CardTitle>
                 <CardDescription>
-                  What assistants can and cannot read on {report.domain}.
+                  What assistants can and cannot read on {report.domain}. This is separate from
+                  your AI visibility score: it measures your site, not what the assistants answer.
                 </CardDescription>
               </div>
               <Badge variant={report.audit.score >= 70 ? 'default' : 'secondary'}>

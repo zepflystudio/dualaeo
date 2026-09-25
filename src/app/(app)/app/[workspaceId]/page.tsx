@@ -219,8 +219,11 @@ export default async function WorkspaceHomePage({
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <CardTitle className="text-lg">On-site AI readiness</CardTitle>
-                <CardDescription>What assistants can read on {workspace.domain}.</CardDescription>
+                <CardTitle className="text-lg">AI readiness score</CardTitle>
+                <CardDescription>
+                  What assistants can read on {workspace.domain}. Separate from your AI visibility
+                  score: this one measures your site, not what the assistants answer.
+                </CardDescription>
               </div>
               {overview.auditScore !== null ? (
                 <Badge variant={overview.auditScore >= 70 ? 'default' : 'secondary'}>
