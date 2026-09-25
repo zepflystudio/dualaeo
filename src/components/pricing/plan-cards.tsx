@@ -3,6 +3,7 @@ import { Check, Gauge, Rocket, Sparkles, Trophy, Wand2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { planCtaLabel } from '@/lib/plan-format';
 import type { PricingCard } from '@/lib/pricing';
 
 function money(amount: number, currency: string): string {
@@ -108,7 +109,7 @@ export function PlanCards({
               <div className="space-y-2">
                 {plan.selfServe && plan.price && checkout ? (
                   <Button render={<Link href={checkout} />} variant={featured ? 'default' : 'outline'} className="w-full">
-                    {plan.ctaLabel}
+                    {planCtaLabel(plan)}
                   </Button>
                 ) : null}
                 {plan.bookCall && bookingUrl ? (
@@ -180,7 +181,7 @@ export function AuditCard({
           ))}
         </ul>
         <Button render={<Link href={`/checkout/${plan.key}?${params.toString()}`} />} size="lg">
-          {plan.ctaLabel}
+          {planCtaLabel(plan)}
         </Button>
       </CardContent>
     </Card>

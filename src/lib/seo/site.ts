@@ -23,10 +23,17 @@ export function absoluteUrl(site: Pick<SiteInfo, 'origin'>, path: string): strin
   return `${site.origin}${path === '/' ? '/' : path.startsWith('/') ? path : `/${path}`}`;
 }
 
-/** A title the template will not push past 60 characters. */
+/**
+ * The brand suffix, added once and only when it fits. A title that already
+ * names the brand keeps it once — no "About RankInAISEO … | RankInAISEO" — and
+ * a title too long for the suffix is left whole rather than cut mid-word.
+ */
+const TITLE_MAX = 70;
+
 export function fitTitle(title: string, brand: string): { absolute: string } {
+  if (title.toLowerCase().includes(brand.toLowerCase())) return { absolute: title };
   const withBrand = `${title} | ${brand}`;
-  return { absolute: withBrand.length <= 60 ? withBrand : title.slice(0, 60) };
+  return { absolute: withBrand.length <= TITLE_MAX ? withBrand : title };
 }
 
 export function ogImageUrl(site: Pick<SiteInfo, 'origin'>, input: { title: string; label?: string }): string {

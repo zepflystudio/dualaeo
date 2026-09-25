@@ -83,7 +83,7 @@ export default async function PricingPage({
     <>
       <Section>
         <div className="mx-auto mb-12 max-w-2xl text-center">
-          <h1 className="balance text-4xl font-semibold tracking-tight">Straightforward pricing</h1>
+          <h1 className="balance text-4xl font-semibold tracking-tight">AI SEO pricing plans</h1>
           <p className="text-muted-foreground mt-4 text-lg">
             Start with the free check. Every limit below is the same one your dashboard enforces.
           </p>

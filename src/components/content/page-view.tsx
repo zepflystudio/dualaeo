@@ -22,6 +22,7 @@ import { siteInfo } from '@/lib/seo/site';
 import { TOOLS } from '@/lib/tools/registry';
 import { PageArt } from '@/components/marketing/page-art';
 import type { ContentType } from '@/generated/prisma/enums';
+import { Byline } from './byline';
 import { Checker, DataBlock, Related, ShortcodeView } from './shortcodes';
 import { FaqList } from '@/components/marketing/pieces';
 
@@ -246,22 +247,12 @@ export async function PageView({
           <h1 className="balance text-3xl font-semibold tracking-tight sm:text-4xl">{page.h1 || page.title}</h1>
         )}
         {isArticle ? (
-          <p className="text-muted-foreground mt-3 text-sm">
-            {page.author ? (
-              <>
-                By{' '}
-                {page.author.authorSlug ? (
-                  <Link href={`/authors/${page.author.authorSlug}`} className="underline">
-                    {page.author.name}
-                  </Link>
-                ) : (
-                  page.author.name
-                )}
-                {' · '}
-              </>
-            ) : null}
-            Updated <time dateTime={page.updatedAt.toISOString()}>{page.updatedAt.toISOString().slice(0, 10)}</time>
-          </p>
+          <Byline
+            author={page.author?.name}
+            authorPath={page.author?.authorSlug ? `/authors/${page.author.authorSlug}` : null}
+            publishedAt={page.publishedAt}
+            updatedAt={page.updatedAt}
+          />
         ) : null}
 
         <div className="prose prose-neutral dark:prose-invert mt-6 max-w-none">

@@ -112,10 +112,15 @@ const footerLink =
 
 function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   if (links.length === 0) return null;
+  const labelId = `footer-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return (
     <div>
-      <h2 className="mb-2 text-xs font-semibold tracking-wide uppercase">{title}</h2>
-      <ul>
+      {/* A label, not a heading: five <h2>s in the footer of every page
+          compete with the page's own structure. */}
+      <p id={labelId} className="mb-2 text-xs font-semibold tracking-wide uppercase">
+        {title}
+      </p>
+      <ul aria-labelledby={labelId}>
         {links.map((link) => (
           <li key={link.href}>
             <Link href={link.href} className={footerLink}>

@@ -6,6 +6,7 @@ import { FreeCheckForm } from '@/components/marketing/free-check-form';
 import { PricingSection } from '@/components/pricing/pricing-section';
 import { ToolWidget, type ToolParams } from '@/components/tools/tool-widget';
 import { countryName } from '@/lib/business';
+import { planCtaLabel } from '@/lib/plan-format';
 import { prisma } from '@/lib/db';
 import type { FaqItem, LoadedPage, PageSummary } from '@/lib/content/pages';
 import type { Shortcode } from '@/lib/content/markdown';
@@ -170,7 +171,7 @@ async function PlanCta({ planKey, heading }: { planKey: 'audit' | 'starter'; hea
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Button render={<Link href={`/checkout/${plan.key}`} />}>{plan.ctaLabel}</Button>
+        <Button render={<Link href={`/checkout/${plan.key}`} />}>{planCtaLabel(plan)}</Button>
       </CardContent>
     </Card>
   );

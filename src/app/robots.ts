@@ -24,6 +24,5 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   return {
     rules: [{ userAgent: '*', allow: '/', disallow }, ...AI_BOTS.map((userAgent) => ({ userAgent, allow: '/', disallow }))],
     sitemap: `${site.origin}/sitemap.xml`,
-    host: site.origin,
   };
 }

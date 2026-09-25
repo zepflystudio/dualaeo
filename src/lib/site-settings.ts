@@ -42,12 +42,15 @@ export type SiteFlags = {
 };
 
 /** The column defaults, used before the row exists and when the build has no database. */
+/** The company behind the brand. Admin can override it in Settings. */
+export const LEGAL_ENTITY = 'Zepfly Studio LLP';
+
 export const SITE_DEFAULTS: SiteSettings = {
   id: 'default',
   brandName: 'RankInAISEO',
   logoUrl: null,
   primaryDomain: 'rankinaiseo.com',
-  legalEntity: '',
+  legalEntity: LEGAL_ENTITY,
   address: '',
   taxId: '',
   invoiceNote: '',
@@ -83,7 +86,13 @@ async function load(): Promise<SiteSettings> {
     return null;
   });
   const value: SiteSettings = row
-    ? { ...row, flags: readFlags(row.flags), branding: readBranding(row.branding) }
+    ? {
+        ...row,
+        // One source for the company name, so nothing renders "X is run by X".
+        legalEntity: row.legalEntity || LEGAL_ENTITY,
+        flags: readFlags(row.flags),
+        branding: readBranding(row.branding),
+      }
     : SITE_DEFAULTS;
   memo = { value, at: Date.now() };
   return value;

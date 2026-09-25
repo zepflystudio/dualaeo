@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -20,14 +21,17 @@ import { UrlCheckForm } from '@/components/marketing/url-check-form';
 import { PricingSection } from '@/components/pricing/pricing-section';
 import { FAQS } from '@/content/marketing';
 import { getSiteSettings } from '@/lib/site-settings';
+import { listPublished } from '@/lib/content/pages';
 import { prisma } from '@/lib/db';
+import { serializeJsonLd, softwareApplication } from '@/lib/seo/jsonld';
+import { siteInfo } from '@/lib/seo/site';
 import { cmsMetadata } from '@/lib/content/core';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata() {
   return cmsMetadata('/', {
-    title: 'Get recommended by ChatGPT, Gemini and Perplexity',
+    title: 'AI Visibility Checker: See If ChatGPT Recommends You',
     description:
       'See what AI assistants tell your customers about your business today, who they recommend instead, and exactly what to change. Free check, no card.',
   });
@@ -81,6 +85,39 @@ const REPORT_POINTS = [
   'The ranked fix list, with the exact schema to add',
 ];
 
+/**
+ * A product shot. The path is editable in Super Admin → Branding, so it can
+ * point off-site; next/image only handles the ones we ship ourselves.
+ */
+function Shot({
+  src,
+  alt,
+  priority = false,
+  className,
+}: {
+  src: string;
+  alt: string;
+  priority?: boolean;
+  className: string;
+}) {
+  if (!src.startsWith('/')) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt={alt} width={1440} height={900} className={className} />;
+  }
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      width={1440}
+      height={900}
+      priority={priority}
+      loading={priority ? undefined : 'lazy'}
+      sizes="(max-width: 1024px) 100vw, 640px"
+      className={className}
+    />
+  );
+}
+
 /** A flat inline illustration, so the section is not a wall of text. */
 function AnswerIllustration() {
   return (
@@ -100,26 +137,48 @@ function AnswerIllustration() {
 }
 
 export default async function HomePage() {
-  const [site, industries] = await Promise.all([
+  const [site, industries, plans, seo] = await Promise.all([
     getSiteSettings(),
-    prisma.contentPage.findMany({
-      where: { type: 'INDUSTRY', status: 'PUBLISHED', indexable: true },
-      orderBy: { title: 'asc' },
-      take: 6,
-      select: { path: true, title: true, summary: true },
+    // The same list the footer renders, so the two never disagree.
+    listPublished(['INDUSTRY'], { indexableOnly: true }).catch(() => []),
+    prisma.plan.findMany({
+      where: { active: true, isPublic: true, kind: { not: 'FREE' } },
+      orderBy: { sortOrder: 'asc' },
+      include: { prices: { where: { currency: 'USD', active: true, interval: 'MONTH' } } },
     }),
+    siteInfo(),
   ]);
+
+  // Organization and WebSite are already on every marketing page (see the
+  // layout); this adds the product and its plans, priced from the database.
+  const appSchema = softwareApplication(seo, {
+    name: site.brandName,
+    description:
+      'Check whether ChatGPT, Gemini, Perplexity and Google AI Overviews recommend your business, and fix what stops them.',
+    path: '/',
+    offers: [
+      { name: 'Free AI visibility check', price: 0, currency: 'USD', url: '/ai-visibility-checker' },
+      ...plans.flatMap((plan) =>
+        plan.prices[0] ? [{ name: plan.name, price: Number(plan.prices[0].amount), currency: 'USD', url: `/checkout/${plan.key}` }] : [],
+      ),
+    ],
+  });
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd([appSchema]) }} />
+
       {/* ---------------------------------------------------------------- hero */}
       <Section className="!pt-10 !pb-12 sm:!pt-14">
         <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr]">
           <div>
             <h1 className="balance text-4xl font-semibold tracking-tight sm:text-5xl">
-              When AI recommends a business like yours, does it say your name?
+              Free AI visibility checker: does ChatGPT recommend your business?
             </h1>
-            <p className="text-muted-foreground mt-5 text-lg">
+            <p className="mt-4 text-xl font-medium">
+              When AI recommends a business like yours, does it say your name?
+            </p>
+            <p className="text-muted-foreground mt-3 text-lg">
               Check your visibility across five AI assistants in about a minute. Free, no card.
             </p>
             <div className="mt-7 max-w-lg">
@@ -130,13 +189,11 @@ export default async function HomePage() {
 
           <div data-reveal className="relative">
             <div className="bg-primary/10 absolute -inset-4 -z-10 rounded-3xl blur-2xl" aria-hidden />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Shot
               src={site.branding.hero}
               alt="The dashboard: an AI visibility score, a breakdown by assistant and the score over time"
-              width={1440}
-              height={900}
-              className="rounded-2xl border shadow-xl shadow-black/10"
+              priority
+              className="h-auto w-full rounded-2xl border shadow-xl shadow-black/10"
             />
             {/* Sits over the violet glow, so it needs more than muted grey to
                 clear 4.5:1. */}
@@ -153,7 +210,7 @@ export default async function HomePage() {
 
       {/* ------------------------------------------------------- how it works */}
       <Section className="!py-12">
-        <SectionHeading title="How it works" />
+        <SectionHeading title="How the AI visibility check works" />
         <div className="grid gap-6 md:grid-cols-3">
           {STEPS.map((step, index) => (
             <Card
@@ -180,13 +237,10 @@ export default async function HomePage() {
       <Section className="!py-12">
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div data-reveal>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Shot
               src={site.branding.report}
               alt="A report: the questions won and lost, competitors named instead, and the fix list"
-              width={1440}
-              height={900}
-              className="rounded-2xl border shadow-lg shadow-black/10"
+              className="h-auto w-full rounded-2xl border shadow-lg shadow-black/10"
             />
           </div>
           <div>
@@ -235,7 +289,7 @@ export default async function HomePage() {
 
       {/* -------------------------------------------------------------- plans */}
       <Section className="!py-12">
-        <SectionHeading title="Plans" />
+        <SectionHeading title="AI SEO plans and pricing" />
         <PricingSection path="/" />
       </Section>
 

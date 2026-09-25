@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db';
-import { toPlainMarkdown, variablesOf } from '@/lib/content/markdown';
+import { applyVariables, toPlainMarkdown, variablesOf } from '@/lib/content/markdown';
 import { TOOLS } from '@/lib/tools/registry';
 import type { ContentType } from '@/generated/prisma/enums';
 import { absoluteUrl, siteInfo } from './site';
@@ -27,11 +27,14 @@ export async function llmsTxt(full: boolean): Promise<string> {
     orderBy: [{ type: 'asc' }, { title: 'asc' }],
     select: { type: true, path: true, title: true, summary: true, metaDescription: true, bodyMd: true, updatedAt: true },
   });
+  // Titles and summaries carry {{brand}} and friends too, not just the body.
+  const vars = variablesOf(site);
+  const fill = (value: string | null | undefined) => (value ? applyVariables(value, vars) : value ?? '');
   const home = pages.find((page) => page.type === 'HOME');
   const lines = [
     `# ${site.brandName}`,
     '',
-    `> ${home?.summary || home?.metaDescription || `${site.brandName} checks whether ChatGPT, Perplexity, Gemini and Google AI Overviews recommend a business, shows who they name instead, and fixes what is missing.`}`,
+    `> ${fill(home?.summary) || fill(home?.metaDescription) || `${site.brandName} checks whether ChatGPT, Perplexity, Gemini and Google AI Overviews recommend a business, shows who they name instead, and fixes what is missing.`}`,
     '',
   ];
 
@@ -41,10 +44,10 @@ export async function llmsTxt(full: boolean): Promise<string> {
     if (rows.length === 0 && extras.length === 0) continue;
     lines.push(`## ${group.title}`, '');
     for (const page of rows) {
-      const summary = page.summary || page.metaDescription;
-      lines.push(`- [${page.title}](${absoluteUrl(site, page.path)})${summary ? `: ${summary}` : ''}`);
+      const summary = fill(page.summary) || fill(page.metaDescription);
+      lines.push(`- [${fill(page.title)}](${absoluteUrl(site, page.path)})${summary ? `: ${summary}` : ''}`);
       if (full) {
-        lines.push('', toPlainMarkdown(page.bodyMd, variablesOf(site)), '', `Updated ${page.updatedAt.toISOString().slice(0, 10)}`, '');
+        lines.push('', toPlainMarkdown(page.bodyMd, vars), '', `Updated ${page.updatedAt.toISOString().slice(0, 10)}`, '');
       }
     }
     for (const tool of extras) lines.push(`- [${tool.name}](${absoluteUrl(site, tool.path)}): ${tool.summary}`);

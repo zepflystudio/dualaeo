@@ -1,3 +1,4 @@
+import { LEGAL_ENTITY } from '@/lib/site-settings';
 import { Marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 
@@ -118,7 +119,8 @@ export function variablesOf(site: {
   bookingUrl?: string;
   governingLaw?: string;
 }): ContentVariables {
-  const legalName = site.legalEntity || site.brandName;
+  // Never 'X is run by X': fall back to the company, not the brand.
+  const legalName = site.legalEntity || LEGAL_ENTITY;
   return {
     brand: site.brandName,
     // Until the admin fills these in, pages fall back to wording that stays true.

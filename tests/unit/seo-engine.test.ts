@@ -1,4 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
+import { LEGAL_ENTITY } from '@/lib/site-settings';
+import { featureLabel, planCtaLabel } from '@/lib/plan-format';
+import { fitTitle } from '@/lib/seo/site';
 import { buildFirstTouch, readFirstTouch, attributionRecord, storedAnalytics } from '@/lib/analytics/attribution';
 import { consentModeState, readConsent, serializeConsent } from '@/lib/analytics/consent';
 import { clientIdFromGaCookie } from '@/lib/analytics/events';
@@ -69,8 +72,33 @@ describe('CMS markdown', () => {
     expect(segments[2].kind === 'html' && segments[2].html).toContain('<h2 id="after">After</h2>');
     expect(toPlainMarkdown('A\n[[faq]]\nB', { brand: 'X' })).toBe('A\nB');
     expect(applyVariables('{{ brand }}!', { brand: 'X' })).toBe('X!');
+    // An unset legal entity falls back to the company, never to the brand:
+    // "RankInAISEO is run by RankInAISEO" is not a sentence.
     const vars = variablesOf({ brandName: 'B', legalEntity: '', address: '', supportEmail: 's@b.com', origin: 'https://b.com' });
-    expect(applyVariables('{{legalName}} at {{address}}, {{supportEmail}} {{other}}', vars)).toBe('B at the registered address shown on our invoices, s@b.com {{other}}');
+    expect(applyVariables('{{legalName}} at {{address}}, {{supportEmail}} {{other}}', vars)).toBe(
+      `${LEGAL_ENTITY} at the registered address shown on our invoices, s@b.com {{other}}`,
+    );
+    expect(applyVariables('{{legalName}}', variablesOf({ brandName: 'B', legalEntity: 'Acme Ltd', address: '', supportEmail: '', origin: 'https://b.com' }))).toBe('Acme Ltd');
+  });
+
+  it('adds the brand to a title once, and never mid-word', () => {
+    expect(fitTitle('AI SEO pricing plans', 'RankInAISEO').absolute).toBe('AI SEO pricing plans | RankInAISEO');
+    // Already names the brand: no second copy.
+    expect(fitTitle('About RankInAISEO: Who We Are and How We Work', 'RankInAISEO').absolute).toBe(
+      'About RankInAISEO: Who We Are and How We Work',
+    );
+    const long = 'A title long enough that the brand suffix will not fit inside the limit at all';
+    expect(fitTitle(long, 'RankInAISEO').absolute).toBe(long);
+  });
+
+  it('writes plan limits and buttons the way a person would read them', () => {
+    const locations = { key: 'locations', name: 'Locations', kind: 'LIMIT' as const, unit: 'locations' };
+    expect(featureLabel(locations, { enabled: true, limitValue: 1, textValue: null })).toBe('1 location');
+    expect(featureLabel(locations, { enabled: true, limitValue: 3, textValue: null })).toBe('3 locations');
+    const questions = { key: 'tracked_prompts', name: 'Tracked buyer questions', kind: 'LIMIT' as const, unit: 'prompts' };
+    expect(featureLabel(questions, { enabled: true, limitValue: 1, textValue: null })).toBe('1 tracked buyer question');
+    expect(planCtaLabel({ name: 'Pro', ctaLabel: 'Start now' })).toBe('Start Pro');
+    expect(planCtaLabel({ name: 'Pro', ctaLabel: 'Book a call' })).toBe('Book a call');
   });
 
   it('sanitizes HTML, demotes H1 and marks external links', () => {

@@ -33,12 +33,31 @@ export function featureLabel(feature: FeatureRow, grant: GrantRow | undefined): 
   if (feature.kind === 'LIMIT') {
     if (grant.limitValue === null) return `Unlimited ${lowerFirst(name)}${perPeriod}`;
     if (grant.limitValue <= 0) return null;
-    return `${grant.limitValue} ${lowerFirst(name)}${perPeriod}`;
+    const noun = grant.limitValue === 1 ? singular(name) : name;
+    return `${grant.limitValue} ${lowerFirst(noun)}${perPeriod}`;
   }
   if (feature.kind === 'TEXT') {
     return grant.textValue ? `${name}: ${grant.textValue}` : name;
   }
   return grant.textValue ? `${name} (${grant.textValue})` : name;
+}
+
+/**
+ * "1 locations" reads like a bug. Feature names are stored plural, so a limit
+ * of one drops the plural — on the first word, which is the noun that counts
+ * ("AI fix drafts (schema, FAQ, llms.txt)" → "AI fix draft (…)").
+ */
+function singular(name: string): string {
+  const match = /^(\S+(?:\s+\S+)*?)(ies|ses|xes|ches|shes|s)(?=\s|$|\()/.exec(name);
+  if (!match) return name;
+  const [whole, head, tail] = match;
+  const one = tail === 'ies' ? `${head}y` : tail === 's' ? head : `${head}${tail.slice(0, -2)}`;
+  return one + name.slice(whole.length);
+}
+
+/** A plan's button: "Start Pro" says more than "Start now". */
+export function planCtaLabel(plan: { name: string; ctaLabel: string }): string {
+  return /^start now$/i.test(plan.ctaLabel.trim()) ? `Start ${plan.name}` : plan.ctaLabel;
 }
 
 function lowerFirst(value: string): string {

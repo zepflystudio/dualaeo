@@ -6,6 +6,10 @@ export type BlogPost = {
   date: string;
   readingMinutes: number;
   tag: string;
+  /** Optional: the desk is credited when nobody is named. */
+  author?: string;
+  /** Optional: only set once a post has been revised. */
+  updated?: string;
 };
 
 export const BLOG_POSTS: BlogPost[] = [
