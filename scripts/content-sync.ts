@@ -76,6 +76,7 @@ async function main() {
   ]);
   const industryBySlug = new Map(industries.map((row) => [row.slug, row.id]));
   const counts = { created: 0, updated: 0, skipped: 0, unchanged: 0 };
+  const skipped: string[] = [];
   const problems: string[] = [];
   const touched: string[] = [];
 
@@ -137,6 +138,7 @@ async function main() {
     }
     if (existing && existing.editedInAdmin && !force) {
       counts.skipped += 1;
+      skipped.push(pagePath);
       continue;
     }
 
@@ -167,6 +169,9 @@ async function main() {
     await revalidateContent(touched);
   }
   console.table(counts);
+  // A skipped page is one somebody edited in /admin: the file will never win
+  // it back without --force, so name it rather than hide it in a count.
+  if (skipped.length) console.warn(`! edited in admin, not overwritten: ${skipped.join(', ')} (use --force to replace)`);
   for (const problem of problems) console.warn(`! ${problem}`);
 }
 

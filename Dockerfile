@@ -84,10 +84,15 @@ EXPOSE 8080
 # One image, two services:
 #   web     start: node server.js
 #   worker  start: node dist/worker.mjs
-# The seed and the launch-page sync stay in the web service's pre-deploy
-# command (sh /app/scripts/predeploy.sh). Migrations run here as well, because
-# the schema must never lag behind the code that was just built — serving a
-# 500 on every page is worse than a boot that stops. `migrate deploy` is
-# idempotent, so later boots just print "No pending migrations".
+# Migrations run here, not only in the pre-deploy command, because the schema
+# must never lag behind the code that was just built — serving a 500 on every
+# page is worse than a boot that stops. `migrate deploy` is idempotent, so
+# later boots just print "No pending migrations".
+#
+# The content sync runs here too, in the background: a pre-deploy command that
+# is not configured leaves the pages in the database a release behind, and the
+# copy shipped in content/ is part of the release. It starts after the server
+# so it never delays the health check, and its cache revalidation then reaches
+# a listening server. `|| true` keeps a bad page from taking the site down.
 # `exec` keeps node as PID 1's child so it receives SIGTERM.
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/bootstrap-admin.mjs && exec node server.js"]
+CMD ["sh", "-c", "set -e; node_modules/.bin/prisma migrate deploy; node dist/bootstrap-admin.mjs; (node dist/content-sync.mjs || true) & exec node server.js"]
