@@ -136,7 +136,14 @@ function AnswerIllustration() {
   );
 }
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ interval?: string; currency?: string }>;
+}) {
+  // The plan switcher below links back here with these, so the section has to
+  // read them — otherwise "Yearly" changes the URL and nothing else.
+  const { interval, currency } = await searchParams;
   const [site, industries, plans, seo] = await Promise.all([
     getSiteSettings(),
     // The same list the footer renders, so the two never disagree.
@@ -290,7 +297,7 @@ export default async function HomePage() {
       {/* -------------------------------------------------------------- plans */}
       <Section className="!py-12">
         <SectionHeading title="AI SEO plans and pricing" />
-        <PricingSection path="/" />
+        <PricingSection path="/" interval={interval} currency={currency} />
       </Section>
 
       {/* --------------------------------------------------------- industries */}

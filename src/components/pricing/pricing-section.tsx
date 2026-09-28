@@ -37,10 +37,15 @@ export async function PricingSection({
   const tiers = plans.filter((plan) => plan.group !== 'AUDIT');
   const oneRow = tiers.length <= 3;
 
-  const intervalHref = (value: 'MONTH' | 'YEAR') => `${path}?interval=${value}${requested ? `&currency=${currency}` : ''}`;
+  // Both switches are plain links, so the browser navigates. Without the
+  // anchor it would land at the top of the page and the visitor would lose the
+  // plans they were reading.
+  const anchor = '#plans';
+  const intervalHref = (value: 'MONTH' | 'YEAR') =>
+    `${path}?interval=${value}${requested ? `&currency=${currency}` : ''}${anchor}`;
 
   return (
-    <div className="space-y-10">
+    <div id="plans" className="scroll-mt-28 space-y-10">
       {showControls ? (
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           {hasAnnual ? (
@@ -64,7 +69,7 @@ export async function PricingSection({
             {SUPPORTED_CURRENCIES.map((code) => (
               <a
                 key={code}
-                href={`/api/currency?c=${code}&next=${encodeURIComponent(`${path}?interval=${interval}`)}`}
+                href={`/api/currency?c=${code}&next=${encodeURIComponent(`${path}?interval=${interval}${anchor}`)}`}
                 aria-current={code === currency ? 'true' : undefined}
                 className={`inline-flex min-h-11 items-center px-2 ${code === currency ? 'text-foreground font-medium underline' : 'hover:text-foreground'}`}
               >
