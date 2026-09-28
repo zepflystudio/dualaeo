@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Geist } from 'next/font/google';
 import { Analytics } from '@/components/analytics';
-import { Toaster } from '@/components/ui/sonner';
+import { ToastHost } from '@/components/ui/toast-host';
 import { cn } from '@/lib/utils';
 import './globals.css';
 
@@ -32,7 +32,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en" suppressHydrationWarning className={cn('font-sans', geist.variable)}>
       <body className="bg-background text-foreground antialiased">
         {children}
-        <Toaster richColors closeButton />
+        <ToastHost />
         <Analytics nonce={nonce} />
       </body>
     </html>
