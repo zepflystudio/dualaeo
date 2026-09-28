@@ -73,6 +73,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/wordpress-plugin/dist ./wordpress
 COPY --from=builder --chown=nextjs:nodejs /app/content ./content
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/content-lint.mjs ./scripts/content-lint.mjs
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/predeploy.sh ./scripts/predeploy.sh
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/start.sh ./scripts/start.sh
 COPY --from=builder --chown=nextjs:nodejs /app/docs/content/banned-phrases.txt ./docs/content/banned-phrases.txt
 # Writing rules and playbooks: the seed loads them into editable settings.
 COPY --from=builder --chown=nextjs:nodejs /app/docs/content/WRITING_RULES.md ./docs/content/WRITING_RULES.md
@@ -84,15 +85,8 @@ EXPOSE 8080
 # One image, two services:
 #   web     start: node server.js
 #   worker  start: node dist/worker.mjs
-# Migrations run here, not only in the pre-deploy command, because the schema
-# must never lag behind the code that was just built — serving a 500 on every
-# page is worse than a boot that stops. `migrate deploy` is idempotent, so
-# later boots just print "No pending migrations".
-#
-# The content sync runs here too, in the background: a pre-deploy command that
-# is not configured leaves the pages in the database a release behind, and the
-# copy shipped in content/ is part of the release. It starts after the server
-# so it never delays the health check, and its cache revalidation then reaches
-# a listening server. `|| true` keeps a bad page from taking the site down.
-# `exec` keeps node as PID 1's child so it receives SIGTERM.
-CMD ["sh", "-c", "set -e; node_modules/.bin/prisma migrate deploy; node dist/bootstrap-admin.mjs; (node dist/content-sync.mjs || true) & exec node server.js"]
+# One entrypoint for both services: scripts/start.sh reads RAILWAY_SERVICE_NAME
+# (or SERVICE_ROLE) and either boots the worker or migrates, syncs the content
+# and starts Next. `exec` inside it keeps node as PID 1's child, so it receives
+# SIGTERM.
+CMD ["sh", "/app/scripts/start.sh"]

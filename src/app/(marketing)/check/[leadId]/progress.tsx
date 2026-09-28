@@ -113,8 +113,14 @@ export function CheckProgress({
 
       {elapsed > 90 && status.done === 0 ? (
         <p className="text-muted-foreground mt-6 text-center text-sm">
-          Still queued. If you are running this locally, start the worker with{' '}
-          <code className="bg-muted rounded px-1.5 py-0.5">pnpm worker</code>.
+          This one is taking longer than usual. You can close this page — we email the report as
+          soon as it is ready.
+          {process.env.NODE_ENV === 'production' ? null : (
+            <span className="mt-1 block">
+              Nothing is processing the queue. Start the worker with{' '}
+              <code className="bg-muted rounded px-1.5 py-0.5">pnpm worker</code>.
+            </span>
+          )}
         </p>
       ) : (
         <p className="text-muted-foreground mt-6 text-center text-sm">

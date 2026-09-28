@@ -9,7 +9,9 @@ const envSchema = z.object({
   APP_URL: z.string().default('http://localhost:3000'),
   AUTH_SECRET: z.string().default(''),
   ENCRYPTION_KEY: z.string().default(''),
-  AI_MOCK: z.string().default('1'),
+  // Mocked by default while developing and in tests; a production deploy has
+  // to ask for fixtures out loud, or it would quietly sell made-up answers.
+  AI_MOCK: z.string().optional(),
   SEED_ADMIN_EMAIL: z.string().default(''),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 });
@@ -25,7 +27,7 @@ export function env(): ServerEnv {
       APP_URL: process.env.APP_URL,
       AUTH_SECRET: process.env.AUTH_SECRET,
       ENCRYPTION_KEY: process.env.ENCRYPTION_KEY,
-      AI_MOCK: process.env.AI_MOCK,
+      AI_MOCK: process.env.AI_MOCK ?? (process.env.NODE_ENV === 'production' ? '0' : '1'),
       SEED_ADMIN_EMAIL: process.env.SEED_ADMIN_EMAIL,
       NODE_ENV: process.env.NODE_ENV,
     });
