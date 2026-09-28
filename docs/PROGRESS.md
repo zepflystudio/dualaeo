@@ -31,3 +31,4 @@ Brand: RankInAISEO · Domain: rankinaiseo.com
 - Audit credit = automatic partial refund of the audit payment when a done-for-you plan starts within 30 days (Razorpay subscriptions take no negative add-ons).
 - Stripe uses hosted Checkout (redirect); its subscription id arrives by webhook, keyed via `notes.checkoutSessionId`. DataForSEO uses country-level locations.
 - Simulated checkout gated on AI_MOCK. `eslint.ignoreDuringBuilds` (lint is its own gate).
+- Deploy: migrations AND `dist/content-sync.mjs` run from the start command (Railway's pre-deploy command is not running on the web service, so CMS copy stayed a release behind). Sync is backgrounded after the server binds.
