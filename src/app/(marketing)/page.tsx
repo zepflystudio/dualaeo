@@ -21,11 +21,11 @@ import { UrlCheckForm } from '@/components/marketing/url-check-form';
 import { PricingSection } from '@/components/pricing/pricing-section';
 import { FAQS } from '@/content/marketing';
 import { getSiteSettings } from '@/lib/site-settings';
-import { listPublished } from '@/lib/content/pages';
+import { faqOf, listPublished } from '@/lib/content/pages';
 import { prisma } from '@/lib/db';
 import { serializeJsonLd, softwareApplication } from '@/lib/seo/jsonld';
 import { siteInfo } from '@/lib/seo/site';
-import { cmsMetadata } from '@/lib/content/core';
+import { cmsMetadata, getVisiblePage } from '@/lib/content/core';
 
 export const dynamic = 'force-dynamic';
 
@@ -144,7 +144,7 @@ export default async function HomePage({
   // The plan switcher below links back here with these, so the section has to
   // read them — otherwise "Yearly" changes the URL and nothing else.
   const { interval, currency } = await searchParams;
-  const [site, industries, plans, seo] = await Promise.all([
+  const [site, industries, plans, seo, cmsHome] = await Promise.all([
     getSiteSettings(),
     // The same list the footer renders, so the two never disagree.
     listPublished(['INDUSTRY'], { indexableOnly: true }).catch(() => []),
@@ -154,7 +154,11 @@ export default async function HomePage({
       include: { prices: { where: { currency: 'USD', active: true, interval: 'MONTH' } } },
     }),
     siteInfo(),
+    // Whatever Super Admin writes on the home page row wins over the copy in
+    // this file, so the questions can change without a deploy.
+    getVisiblePage('/').catch(() => null),
   ]);
+  const faqs = faqOf(cmsHome?.faq).slice(0, 6);
 
   // Organization and WebSite are already on every marketing page (see the
   // layout); this adds the product and its plans, priced from the database.
@@ -326,7 +330,7 @@ export default async function HomePage({
       {/* ---------------------------------------------------------------- FAQ */}
       <Section className="!py-12">
         <SectionHeading title="Questions people ask" />
-        <FaqList items={FAQS.slice(0, 4)} />
+        <FaqList items={faqs.length ? faqs : FAQS.slice(0, 4)} />
       </Section>
 
       {/* ----------------------------------------------------------- CTA band */}

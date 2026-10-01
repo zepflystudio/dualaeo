@@ -6,6 +6,7 @@ import { FAQS } from '@/content/marketing';
 import { getComparison } from '@/lib/pricing';
 import { PageView } from '@/components/content/page-view';
 import { cmsMetadata, getVisiblePage } from '@/lib/content/core';
+import { faqOf } from '@/lib/content/pages';
 import { trackEvent } from '@/lib/analytics/events';
 import { recordLeadEvent } from '@/lib/leads/events';
 
@@ -66,6 +67,9 @@ export default async function PricingPage({
   await trackEvent('pricing_view', { currency: currency ?? 'auto', interval: interval ?? 'MONTH' });
   await recordLeadEvent(lead, 'pricing_view', 'Opened pricing');
   const page = await getVisiblePage('/pricing');
+  // The CMS row's questions win, so Super Admin can change them without a deploy.
+  const cmsFaqs = faqOf(page?.faq);
+  const pricingFaqs = cmsFaqs.length ? cmsFaqs : FAQS.filter((faq) => /cancel|guarantee|long|free check/i.test(faq.q));
   if (page) {
     return (
       // The body already places the plan cards with [[pricing-table]], so the
@@ -98,7 +102,7 @@ export default async function PricingPage({
 
       <Section>
         <SectionHeading title="Pricing questions" />
-        <FaqList items={FAQS.filter((faq) => /cancel|guarantee|long|free check/i.test(faq.q))} />
+        <FaqList items={pricingFaqs} />
       </Section>
 
       <Section>
