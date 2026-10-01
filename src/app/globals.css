@@ -191,6 +191,22 @@
   }
 }
 
+/* The cards in a page illustration drift a little, so the picture feels alive
+   without asking the main thread for anything. */
+@keyframes art-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.art-float {
+  animation: art-float 5.5s ease-in-out infinite;
+}
+
 @keyframes pulse-soft {
   0%,
   100% {
@@ -218,6 +234,7 @@ html {
 
   .animate-menu-in,
   .animate-pulse-soft,
+  .art-float,
   [data-reveal='shown'] {
     animation: none;
   }

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Check, Lock, X } from 'lucide-react';
+import { AuthDialog } from '@/components/auth/auth-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,10 +17,13 @@ export function CheckReport({
   report,
   plan,
   leadId,
+  googleEnabled = false,
 }: {
   report: FreeCheckReport;
   plan: LockedPlanItem[];
   leadId: string;
+  /** Google sign-in shows in the account dialog only when it is configured. */
+  googleEnabled?: boolean;
 }) {
   const won = report.prompts.filter((prompt) => prompt.won);
   const lost = report.prompts.filter((prompt) => !prompt.won);
@@ -254,19 +258,27 @@ export function CheckReport({
               </ul>
               <div className="from-background absolute inset-0 bg-gradient-to-t to-transparent" aria-hidden />
             </div>
+            {/* The account step opens over the report. Sending someone to
+                another page here loses the thing they came to read. */}
             <div className="space-y-3">
-              <Button
-                size="lg"
-                className="w-full"
-                render={<Link href={`/signup?next=${encodeURIComponent(`/check/${leadId}`)}`} />}
-              >
-                Create a free account to see it
-              </Button>
+              <AuthDialog
+                callbackURL={`/check/${leadId}`}
+                googleEnabled={googleEnabled}
+                defaultMode="signup"
+                trigger={
+                  <Button size="lg" className="w-full active:translate-y-px">
+                    Create a free account to see it
+                  </Button>
+                }
+              />
               <p className="text-muted-foreground text-center text-xs">
                 Already have one?{' '}
-                <Link href={`/login?next=${encodeURIComponent(`/check/${leadId}`)}`} className="underline">
-                  Log in
-                </Link>
+                <AuthDialog
+                  callbackURL={`/check/${leadId}`}
+                  googleEnabled={googleEnabled}
+                  defaultMode="login"
+                  trigger={<button type="button" className="underline">Log in</button>}
+                />
               </p>
             </div>
           </CardContent>

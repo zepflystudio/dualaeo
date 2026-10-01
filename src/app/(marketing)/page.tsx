@@ -211,9 +211,7 @@ export default async function HomePage({
         </div>
       </Section>
 
-      <Section className="!py-6">
-        <Partners />
-      </Section>
+      <Partners />
 
       {/* ------------------------------------------------------- how it works */}
       <Section className="!py-12">
@@ -290,9 +288,7 @@ export default async function HomePage({
         </div>
       </Section>
 
-      <Section className="!py-12">
-        <Reviews />
-      </Section>
+      <Reviews />
 
       {/* -------------------------------------------------------------- plans */}
       <Section className="!py-12">
@@ -340,7 +336,7 @@ export default async function HomePage({
             See what AI says about you
           </h2>
           <div className="mx-auto mt-6 max-w-lg">
-            <UrlCheckForm returnTo="/" />
+            <UrlCheckForm returnTo="/" anchor={false} buttonLabel="Check my site" />
           </div>
           <Button render={<Link href="/pricing" />} variant="ghost" size="sm" className="mt-4">
             Or see the plans

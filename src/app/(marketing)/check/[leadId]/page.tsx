@@ -6,6 +6,7 @@ import { ReportUpsell } from '@/components/pricing/report-upsell';
 import { prisma } from '@/lib/db';
 import { buildFreeCheckReport, buildLockedPlan, getFreeCheckStatus } from '@/lib/free-check/report';
 import { getSessionUser } from '@/lib/session';
+import { getProviderConfig } from '@/lib/settings';
 import { PricingSection } from '@/components/pricing/pricing-section';
 import { CheckProgress } from './progress';
 import { CheckReport } from './report-view';
@@ -68,6 +69,8 @@ export default async function CheckPage({ params }: { params: Promise<{ leadId: 
   // An account is what unlocks the detail. Someone signed in has already given
   // us their name, number and email, so the lead is theirs from here on.
   const user = await getSessionUser();
+  const google = await getProviderConfig('google').catch(() => ({}) as Record<string, string>);
+  const googleEnabled = Boolean(google.clientId && google.clientSecret);
   if (user && !report.unlocked) {
     await prisma.lead.update({
       where: { id: leadId },
@@ -79,7 +82,7 @@ export default async function CheckPage({ params }: { params: Promise<{ leadId: 
 
   return (
     <Section>
-      <CheckReport report={{ ...report, unlocked }} plan={plan} leadId={leadId} />
+      <CheckReport report={{ ...report, unlocked }} plan={plan} leadId={leadId} googleEnabled={googleEnabled} />
 
       {unlocked ? (
         <div className="mt-12">

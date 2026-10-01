@@ -1,7 +1,10 @@
 import Link from 'next/link';
+import { Check } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Section } from '@/components/marketing/site-chrome';
 import { CtaBanner } from '@/components/marketing/pieces';
 import { ToolWidget, type ToolParams } from '@/components/tools/tool-widget';
+import { ToolExplainer } from '@/components/tools/tool-explainer';
 import { countryName } from '@/lib/business';
 import { prisma } from '@/lib/db';
 import { toSegments, variablesOf, type Shortcode } from '@/lib/content/markdown';
@@ -57,6 +60,9 @@ export async function crumbsFor(page: { path: string; title: string }): Promise<
   }
   return page.path === '/' ? [crumbs[0]] : crumbs;
 }
+
+/** Product facts, true on every page that shows them. */
+const HERO_PROOF = ['Five AI assistants', 'Re-checked every week', 'Free check, no card'];
 
 async function schemaFor(site: SiteInfo, page: LoadedPage, crumbs: Crumb[]): Promise<JsonLd[]> {
   const out: JsonLd[] = [breadcrumbs(site, crumbs)];
@@ -179,6 +185,10 @@ export async function PageView({
       .slice(0, 60);
   const leadShape = lead?.kind === 'html' ? shape(lead.html) : '';
   const summaryIsIntro = Boolean(page.summary.trim()) && leadShape.startsWith(shape(page.summary));
+  // When the summary is just the opening paragraph cut short, the hero takes
+  // the paragraph itself and the body starts after it: one copy, and a hero
+  // that is not a headline floating over white space.
+  const heroLeadHtml = summaryIsIntro && lead?.kind === 'html' ? lead.html : null;
 
   const renderSegment = (segment: (typeof segments)[number], index: number) =>
     segment.kind === 'html' ? (
@@ -192,7 +202,7 @@ export async function PageView({
   // hero with the point on the left and a picture of it on the right.
   const wideHero = !isArticle && page.type !== 'LEGAL' && page.type !== 'HUB';
 
-  return (
+  const body = (
     <Section>
       {wideHero ? (
         <div className="mx-auto mb-12 grid max-w-6xl items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
@@ -218,9 +228,34 @@ export async function PageView({
             <h1 className="balance text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
               {page.h1 || page.title}
             </h1>
-            {page.summary && !summaryIsIntro ? (
-              <p className="text-muted-foreground mt-5 text-lg leading-relaxed">{page.summary}</p>
+            {heroLeadHtml ? (
+              <div
+                className="prose prose-neutral dark:prose-invert text-muted-foreground mt-5 max-w-xl text-lg leading-relaxed"
+                dangerouslySetInnerHTML={{ __html: heroLeadHtml }}
+              />
+            ) : page.summary ? (
+              <p className="text-muted-foreground mt-5 max-w-xl text-lg leading-relaxed">{page.summary}</p>
             ) : null}
+
+            {page.type === 'TOOL' ? null : (
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Button render={<Link href="#free-check" />} size="lg" className="active:translate-y-px">
+                  Run the free check
+                </Button>
+                <Button render={<Link href="/pricing" />} size="lg" variant="outline">
+                  See plans
+                </Button>
+              </div>
+            )}
+
+            <ul className="text-muted-foreground mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              {HERO_PROOF.map((item) => (
+                <li key={item} className="flex items-center gap-1.5">
+                  <Check className="text-primary size-4 shrink-0" aria-hidden />
+                  {item}
+                </li>
+              ))}
+            </ul>
             {page.type === 'TOOL' && toolKey && !used.has('tool') ? (
               <div className="mt-7">
                 <ToolWidget tool={toolKey} params={params} />
@@ -268,7 +303,7 @@ export async function PageView({
         ) : null}
 
         <div className="prose prose-neutral dark:prose-invert mt-6 max-w-none">
-          {lead ? renderSegment(lead, 0) : null}
+          {lead && !heroLeadHtml ? renderSegment(lead, 0) : null}
           {page.type === 'TOOL' && toolKey && !used.has('tool') && !wideHero ? (
             <div className="not-prose my-8">
               <ToolWidget tool={toolKey} params={params} />
@@ -307,4 +342,16 @@ export async function PageView({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />
     </Section>
   );
+
+  // A tool page gets its own furniture under the widget: how it works, what it
+  // looks at, and the four other tools.
+  if (page.type === 'TOOL' && toolKey) {
+    return (
+      <>
+        {body}
+        <ToolExplainer toolKey={toolKey} />
+      </>
+    );
+  }
+  return body;
 }

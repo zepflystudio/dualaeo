@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Section } from '@/components/marketing/site-chrome';
 import { HUBS, PageView } from '@/components/content/page-view';
+import { HubView } from '@/components/content/hub-view';
 import { getPageAnyStatus, getVisiblePage, listPublished, normalizePath, type LoadedPage } from '@/lib/content/pages';
 import { buildMetadata } from '@/lib/seo/site';
 import { getSessionUser } from '@/lib/session';
@@ -55,23 +54,7 @@ export default async function CmsPage({ params, searchParams }: Props) {
     const hub = HUBS[path];
     if (!hub) notFound();
     const items = await listPublished(hub.types);
-    return (
-      <Section>
-        <div className="mx-auto max-w-3xl space-y-6">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{hub.name}</h1>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {items.map((item) => (
-              <li key={item.path}>
-                <Link href={item.path} className="hover:border-primary block h-full rounded-lg border p-4">
-                  <span className="font-medium">{item.title}</span>
-                  {item.summary ? <span className="text-muted-foreground mt-1 block text-sm">{item.summary}</span> : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Section>
-    );
+    return <HubView path={path} name={hub.name} items={items} />;
   }
 
   return (

@@ -1,6 +1,7 @@
 import { Star } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { prisma } from '@/lib/db';
+import { Section } from './site-chrome';
 
 /**
  * Reviews and partner logos, both owned by Super Admin. Each section renders
@@ -13,8 +14,9 @@ export async function Reviews() {
   if (reviews.length === 0) return null;
 
   return (
-    <div className="grid gap-6 md:grid-cols-3">
-      {reviews.map((review, index) => (
+    <Section className="!py-12">
+      <div className="grid gap-6 md:grid-cols-3">
+        {reviews.map((review, index) => (
         <Card
           key={review.id}
           data-reveal
@@ -37,8 +39,9 @@ export async function Reviews() {
             </p>
           </CardContent>
         </Card>
-      ))}
-    </div>
+        ))}
+      </div>
+    </Section>
   );
 }
 
@@ -49,7 +52,7 @@ export async function Partners() {
   if (partners.length === 0) return null;
 
   return (
-    <div>
+    <Section className="!py-8">
       <p className="text-muted-foreground text-center text-xs font-medium tracking-wide uppercase">
         Works with
       </p>
@@ -65,6 +68,6 @@ export async function Partners() {
           </li>
         ))}
       </ul>
-    </div>
+    </Section>
   );
 }

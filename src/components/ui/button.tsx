@@ -43,12 +43,18 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  nativeButton,
+  render,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      // `render={<Link/>}` turns this into an anchor, and Base UI warns on every
+      // render unless it is told the element is no longer a native button.
+      nativeButton={nativeButton ?? !render}
+      render={render}
       {...props}
     />
   )
