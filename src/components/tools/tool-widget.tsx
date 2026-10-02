@@ -341,12 +341,12 @@ async function AioTool({ params }: { params: ToolParams }) {
   const result = outcome.result;
   return (
     <div className="space-y-6">
-      <form action={tool.path} method="get" className="flex flex-wrap items-end gap-2">
-        <div>
+      <form action={tool.path} method="get" className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
           <Label htmlFor="aio-q" className="mb-1">
             Search
           </Label>
-          <Input id="aio-q" name="q" required defaultValue={q ?? ''} placeholder="best family dentist in austin" className="w-72" />
+          <Input id="aio-q" name="q" required defaultValue={q ?? ''} placeholder="best family dentist in austin" />
         </div>
         <div>
           <Label htmlFor="aio-country" className="mb-1">
@@ -360,7 +360,11 @@ async function AioTool({ params }: { params: ToolParams }) {
             ))}
           </NativeSelect>
         </div>
-        <Button type="submit">Check Google</Button>
+        <div className="sm:col-span-2">
+          <Button type="submit" size="lg" className="h-12 w-full rounded-lg font-semibold">
+            Check Google
+          </Button>
+        </div>
       </form>
       <ErrorNote message={outcome.error} />
       {result ? (
@@ -443,7 +447,16 @@ function LoginToRun({ tool, params, googleEnabled }: { tool: ToolKey; params: To
   );
 }
 
-export async function ToolWidget({ tool, params }: { tool: ToolKey; params: ToolParams }) {
+export async function ToolWidget({
+  tool,
+  params,
+  showFreeCheckCta = true,
+}: {
+  tool: ToolKey;
+  params: ToolParams;
+  /** The hero closes on the check already, so it does not repeat it. */
+  showFreeCheckCta?: boolean;
+}) {
   const settings = await getSiteSettings().catch(() => null);
   if (settings?.flags.tools[tool] === false) {
     return <p className="text-muted-foreground rounded-lg border p-4 text-sm">This tool is switched off for now. The free check still works.</p>;
@@ -466,7 +479,7 @@ export async function ToolWidget({ tool, params }: { tool: ToolKey; params: Tool
       ) : (
         <Widget params={params} />
       )}
-      <FreeCheckCta />
+      {showFreeCheckCta ? <FreeCheckCta /> : null}
     </div>
   );
 }

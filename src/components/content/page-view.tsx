@@ -272,8 +272,10 @@ export async function PageView({
               came to run it, not to look at a drawing of it. Below lg the hero
               stacks, so either one sits under the words rather than vanishing. */}
           {heroTool ? (
-            <div className="bg-primary/5 w-full rounded-3xl p-4 sm:p-6">
-              <ToolWidget tool={heroTool} params={params} />
+            <div className="bg-primary/5 w-full rounded-3xl p-3 sm:p-4">
+              <div className="bg-background rounded-2xl border p-5 shadow-sm shadow-black/5 sm:p-6">
+                <ToolWidget tool={heroTool} params={params} showFreeCheckCta={false} />
+              </div>
             </div>
           ) : (
             <div data-reveal className="text-primary mx-auto w-full max-w-md lg:max-w-none">
