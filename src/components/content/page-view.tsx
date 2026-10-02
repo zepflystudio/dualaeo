@@ -375,7 +375,7 @@ export async function PageView({
         ) : null}
       </article>
 
-      {showPricing && !pricingFirst ? (
+      {showPricing && !pricingFirst && !heroTool ? (
         <div className="mt-16">
           <ShortcodeView code={{ name: 'pricing-table' }} context={context} />
         </div>
@@ -399,6 +399,11 @@ export async function PageView({
       <>
         {body}
         <ToolExplainer toolKey={toolKey} />
+        {showPricing ? (
+          <Section className="!pt-0">
+            <ShortcodeView code={{ name: 'pricing-table' }} context={context} />
+          </Section>
+        ) : null}
       </>
     );
   }

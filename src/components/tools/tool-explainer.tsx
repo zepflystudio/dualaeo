@@ -20,7 +20,7 @@ export function ToolExplainer({ toolKey }: { toolKey: ToolKey }) {
   return (
     <>
       <Section className="!py-12">
-        <SectionHeading title={`How the ${tool.name.toLowerCase()} works`} />
+        <SectionHeading title={`How the ${tool.name} works`} />
         <ol className="grid gap-6 md:grid-cols-3">
           {tool.steps.map((step, index) => {
             const Icon = STEP_ICON[index] ?? Wrench;
