@@ -35,6 +35,25 @@ const nextConfig: NextConfig = {
   ],
   // `pnpm lint` is its own gate step, so the build does not re-run ESLint.
   eslint: { ignoreDuringBuilds: true },
+  // Standalone output traces every file the server could reach. On a builder
+  // with 4 GB that step is what runs out of heap, and none of these can be
+  // reached at runtime: they are build and test tooling, or source maps.
+  outputFileTracingExcludes: {
+    '*': [
+      'node_modules/.pnpm/@esbuild+**',
+      'node_modules/.pnpm/esbuild@**',
+      'node_modules/.pnpm/@playwright+**',
+      'node_modules/.pnpm/playwright*/**',
+      'node_modules/.pnpm/typescript@**',
+      'node_modules/.pnpm/eslint@**',
+      'node_modules/.pnpm/@typescript-eslint+**',
+      'node_modules/.pnpm/prettier@**',
+      'node_modules/.pnpm/vitest@**',
+      'node_modules/.pnpm/@vitest+**',
+      '**/*.map',
+      '**/*.d.ts',
+    ],
+  },
   poweredByHeader: false,
   // Standalone output is for the Docker image; `next start` cannot serve it.
   output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
