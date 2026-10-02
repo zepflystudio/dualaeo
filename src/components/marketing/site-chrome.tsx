@@ -192,8 +192,14 @@ export async function SiteFooter() {
   );
 }
 
-/** The site's one container: header, every section and the footer share it. */
-export const CONTAINER = 'mx-auto w-full max-w-7xl px-4 sm:px-6';
+/**
+ * The site's one container: header, every section and the footer share it.
+ *
+ * The padding is what guarantees the gutter. A cap alone does not: on a 1280px
+ * screen a 1280px cap leaves nothing at the sides, which is how the content
+ * ended up against the window edge.
+ */
+export const CONTAINER = 'mx-auto w-full max-w-7xl px-6 lg:px-10';
 
 export function Section({
   children,
