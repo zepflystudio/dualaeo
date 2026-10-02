@@ -207,7 +207,8 @@ export async function PageView({
   const body = (
     <Section>
       {wideHero ? (
-        <div className="mx-auto mb-12 grid max-w-6xl items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="bg-muted/40 mb-10 rounded-3xl border px-6 py-10 shadow-sm shadow-black/5 sm:px-10 sm:py-12">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
             {crumbs.length > 1 ? (
               <nav aria-label="Breadcrumb" className="text-muted-foreground mb-5 text-sm">
@@ -282,6 +283,15 @@ export async function PageView({
               <PageArt type={page.type} />
             </div>
           )}
+          </div>
+        </div>
+      ) : null}
+
+      {/* The check comes straight after the hero: it is what the page is for,
+          and nobody should have to reach the end of the copy to find it. */}
+      {wideHero ? (
+        <div className="mb-14">
+          <CheckBand defaults={{ country: page.marketCode, city: page.city }} />
         </div>
       ) : null}
 
@@ -348,7 +358,7 @@ export async function PageView({
 
         {/* Exactly one closing CTA. A page whose whole job is the checker does
             not get a block below it pointing back at itself. */}
-        {page.type !== 'LEGAL' && !used.has('cta') && page.path !== '/ai-visibility-checker' ? (
+        {!wideHero && page.type !== 'LEGAL' && !used.has('cta') && page.path !== '/ai-visibility-checker' ? (
           <div className="mt-12">
             <CheckBand defaults={{ country: page.marketCode, city: page.city }} />
           </div>

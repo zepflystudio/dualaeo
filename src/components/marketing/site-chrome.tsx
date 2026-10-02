@@ -65,7 +65,7 @@ export async function SiteHeader() {
 
   return (
     <div className="sticky top-0 z-40 px-4 pt-3 sm:px-6">
-      <header className="bg-background/70 supports-[backdrop-filter]:bg-background/55 mx-auto flex h-16 max-w-6xl items-center gap-2 rounded-full border px-3 shadow-lg shadow-black/5 backdrop-blur-xl sm:px-5">
+      <header className="bg-background/70 supports-[backdrop-filter]:bg-background/55 mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-full border px-3 shadow-lg shadow-black/5 backdrop-blur-xl sm:px-5">
         <Link href="/" className="flex min-h-11 items-center gap-2" aria-label={site.brandName}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={site.branding.logo} alt={site.brandName} width={168} height={32} className="h-8 w-auto" />
@@ -151,7 +151,7 @@ export async function SiteFooter() {
 
   return (
     <footer className="mt-auto bg-neutral-950 text-neutral-400">
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
         <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
           <FooterColumn title="Product" links={FOOTER_PRODUCT} />
           <FooterColumn title="Free tools" links={by('TOOL')} />
@@ -207,7 +207,7 @@ export function Section({
 }) {
   return (
     <section
-      className={`mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 ${deferPaint ? 'defer-paint' : ''} ${className}`}
+      className={`mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 ${deferPaint ? 'defer-paint' : ''} ${className}`}
     >
       {children}
     </section>

@@ -181,7 +181,8 @@ export default async function HomePage({
 
       {/* ---------------------------------------------------------------- hero */}
       <Section className="!pt-10 !pb-12 sm:!pt-14">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr]">
+        <div className="bg-muted/40 rounded-3xl border px-6 py-10 shadow-sm shadow-black/5 sm:px-10 sm:py-12">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr]">
           <div>
             <h1 className="balance text-4xl font-semibold tracking-tight sm:text-5xl">
               Free AI visibility checker: does ChatGPT recommend your business?
@@ -211,6 +212,7 @@ export default async function HomePage({
             <p className="text-foreground/75 mt-3 text-center text-xs">
               The real dashboard, filled with a sample workspace.
             </p>
+            </div>
           </div>
         </div>
       </Section>

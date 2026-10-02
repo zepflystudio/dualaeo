@@ -61,7 +61,8 @@ export function HubView({ path, name, items }: { path: string; name: string; ite
   return (
     <>
       <Section className="!pb-8">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="bg-muted/40 rounded-3xl border px-6 py-10 shadow-sm shadow-black/5 sm:px-10 sm:py-12">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
             <nav aria-label="Breadcrumb" className="text-muted-foreground mb-5 text-sm">
               <ol className="flex flex-wrap gap-1">
@@ -99,9 +100,14 @@ export function HubView({ path, name, items }: { path: string; name: string; ite
               </ul>
             ) : null}
           </div>
-          <div data-reveal className="text-primary mx-auto w-full max-w-md lg:max-w-none">
-            <PageArt type={copy?.art ?? 'SCORE'} />
+            <div data-reveal className="text-primary mx-auto w-full max-w-md lg:max-w-none">
+              <PageArt type={copy?.art ?? 'SCORE'} />
+            </div>
           </div>
+        </div>
+
+        <div className="mt-12">
+          <CheckBand />
         </div>
       </Section>
 
@@ -130,9 +136,7 @@ export function HubView({ path, name, items }: { path: string; name: string; ite
           ))}
         </ul>
 
-        <div className="mt-14">
-          <CheckBand />
-        </div>
+
       </Section>
     </>
   );
