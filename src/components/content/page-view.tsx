@@ -190,18 +190,19 @@ export async function PageView({
   // that is not a headline floating over white space.
   const heroLeadHtml = summaryIsIntro && lead?.kind === 'html' ? lead.html : null;
 
-  const renderSegment = (segment: (typeof segments)[number], index: number) =>
-    segment.kind === 'html' ? (
-      <div key={index} dangerouslySetInnerHTML={{ __html: segment.html }} />
-    ) : (
-      <ShortcodeView key={index} code={segment.code as Shortcode} context={context} />
-    );
+  const heroTool = page.type === 'TOOL' && toolKey ? toolKey : null;
+
+  const renderSegment = (segment: (typeof segments)[number], index: number) => {
+    if (segment.kind === 'html') return <div key={index} dangerouslySetInnerHTML={{ __html: segment.html }} />;
+    // The hero already shows the tool; the copy's own block would repeat it.
+    if (heroTool && segment.code.name === 'tool') return null;
+    return <ShortcodeView key={index} code={segment.code as Shortcode} context={context} />;
+  };
 
   // Guides and blog posts stay a single reading column. Everything people land
   // on to buy — tools, services, industries, locations — opens on a two-column
   // hero with the point on the left and a picture of it on the right.
   const wideHero = !isArticle && page.type !== 'LEGAL' && page.type !== 'HUB';
-  const heroTool = page.type === 'TOOL' && toolKey && !used.has('tool') ? toolKey : null;
 
   const body = (
     <Section>
