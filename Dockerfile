@@ -28,11 +28,19 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_OUTPUT=standalone
 
+# Without a ceiling V8 sizes its heap from the host's memory, which on a shared
+# builder is far more than the container may actually use — it grows until the
+# kernel kills it and the platform reports "failed to build an image" with
+# nothing in the log. 4 GB is well above what this build needs.
+ENV NODE_OPTIONS=--max-old-space-size=4096
+
 # Web app, compiled worker (dist/worker.mjs) and the WordPress plugin zip.
-RUN pnpm exec prisma generate \
- && pnpm build \
- && pnpm build:worker \
- && pnpm plugin:build
+# Four steps, four layers: a failure names itself instead of hiding inside one
+# long command, and each starts with the previous one's memory released.
+RUN pnpm exec prisma generate
+RUN pnpm build
+RUN pnpm build:worker
+RUN pnpm plugin:build
 
 # ── runtime ───────────────────────────────────────────────────────────────
 FROM node:22-alpine AS runner
