@@ -64,8 +64,9 @@ export async function SiteHeader() {
   ];
 
   return (
-    <div className="sticky top-0 z-40 px-4 pt-3 sm:px-6">
-      <header className="bg-background/70 supports-[backdrop-filter]:bg-background/55 mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-full border px-3 shadow-lg shadow-black/5 backdrop-blur-xl sm:px-5">
+    <div className="sticky top-0 z-40 pt-3">
+      <div className={CONTAINER}>
+        <header className="bg-background/70 supports-[backdrop-filter]:bg-background/55 flex h-16 w-full items-center gap-2 rounded-full border px-3 shadow-lg shadow-black/5 backdrop-blur-xl sm:px-5">
         <Link href="/" className="flex min-h-11 items-center gap-2" aria-label={site.brandName}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={site.branding.logo} alt={site.brandName} width={168} height={32} className="h-8 w-auto" />
@@ -78,8 +79,9 @@ export async function SiteHeader() {
           signedIn={Boolean(user)}
           appHref={user ? defaultHomeFor(user.role) : '/app'}
           googleEnabled={googleEnabled}
-        />
-      </header>
+          />
+        </header>
+      </div>
     </div>
   );
 }
@@ -151,7 +153,7 @@ export async function SiteFooter() {
 
   return (
     <footer className="mt-auto bg-neutral-950 text-neutral-400">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+      <div className={`${CONTAINER} py-14`}>
         <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
           <FooterColumn title="Product" links={FOOTER_PRODUCT} />
           <FooterColumn title="Free tools" links={by('TOOL')} />
@@ -190,6 +192,9 @@ export async function SiteFooter() {
   );
 }
 
+/** The site's one container: header, every section and the footer share it. */
+export const CONTAINER = 'mx-auto w-full max-w-7xl px-4 sm:px-6';
+
 export function Section({
   children,
   className = '',
@@ -207,7 +212,7 @@ export function Section({
 }) {
   return (
     <section
-      className={`mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 ${deferPaint ? 'defer-paint' : ''} ${className}`}
+      className={`${CONTAINER} py-16 sm:py-20 ${deferPaint ? 'defer-paint' : ''} ${className}`}
     >
       {children}
     </section>

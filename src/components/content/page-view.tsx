@@ -191,11 +191,14 @@ export async function PageView({
   const heroLeadHtml = summaryIsIntro && lead?.kind === 'html' ? lead.html : null;
 
   const heroTool = page.type === 'TOOL' && toolKey ? toolKey : null;
+  const showPricing = !NO_PRICING.includes(page.type) || used.has('pricing-table');
 
   const renderSegment = (segment: (typeof segments)[number], index: number) => {
     if (segment.kind === 'html') return <div key={index} dangerouslySetInnerHTML={{ __html: segment.html }} />;
     // The hero already shows the tool; the copy's own block would repeat it.
     if (heroTool && segment.code.name === 'tool') return null;
+    // The plans render once, after the article, at the page's own width.
+    if (segment.code.name === 'pricing-table') return null;
     return <ShortcodeView key={index} code={segment.code as Shortcode} context={context} />;
   };
 
@@ -295,7 +298,7 @@ export async function PageView({
         </div>
       ) : null}
 
-      <article className="mx-auto max-w-3xl">
+      <article className={wideHero ? 'max-w-3xl' : 'mx-auto max-w-3xl'}>
         {!wideHero && crumbs.length > 1 ? (
           <nav aria-label="Breadcrumb" className="text-muted-foreground mb-6 text-sm">
             <ol className="flex flex-wrap gap-1">
@@ -341,9 +344,7 @@ export async function PageView({
           {rest.map((segment, index) => renderSegment(segment, index + 1))}
           <HubChildren items={hubChildren} />
           {DATA_TYPES.includes(page.type) && !used.has('city-stats') && !used.has('industry-stats') ? <DataBlock page={page} /> : null}
-          {!NO_PRICING.includes(page.type) && !used.has('pricing-table') ? (
-            <ShortcodeView code={{ name: 'pricing-table' }} context={context} />
-          ) : null}
+
           {faq.length && !used.has('faq') ? (
             <section className="not-prose my-10" aria-labelledby="faq">
               <h2 id="faq" className="mb-4 text-2xl font-semibold tracking-tight">
@@ -364,6 +365,13 @@ export async function PageView({
           </div>
         ) : null}
       </article>
+
+      {showPricing ? (
+        <div className="mt-16">
+          <ShortcodeView code={{ name: 'pricing-table' }} context={context} />
+        </div>
+      ) : null}
+
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />
     </Section>
   );
