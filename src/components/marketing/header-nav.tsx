@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, LayoutDashboard, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AuthDialog } from '@/components/auth/auth-dialog';
 
 export type NavLink = { href: string; label: string };
 export type NavGroup = { heading?: string; links: NavLink[] };
@@ -22,12 +23,15 @@ export function HeaderNav({
   pricingLabel,
   signedIn,
   appHref,
+  googleEnabled = false,
 }: {
   menus: NavMenuDef[];
   freeCheckLabel: string;
   pricingLabel: string;
   signedIn: boolean;
   appHref: string;
+  /** Google sign-in appears in the dialog only when it is configured. */
+  googleEnabled?: boolean;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
@@ -123,12 +127,28 @@ export function HeaderNav({
           </Button>
         ) : (
           <>
-            <Button render={<Link href="/login" />} variant="ghost" size="sm" className="hidden sm:inline-flex">
-              Log in
-            </Button>
-            <Button render={<Link href="/signup" />} size="sm" className="rounded-full">
-              Sign up free
-            </Button>
+            {/* Signing in is a step inside the page you are on, not a trip to
+                another one: whatever you were reading is still there after. */}
+            <AuthDialog
+              callbackURL={appHref}
+              googleEnabled={googleEnabled}
+              defaultMode="login"
+              trigger={
+                <Button variant="ghost" size="sm" className="hidden sm:inline-flex">
+                  Log in
+                </Button>
+              }
+            />
+            <AuthDialog
+              callbackURL={appHref}
+              googleEnabled={googleEnabled}
+              defaultMode="signup"
+              trigger={
+                <Button size="sm" className="rounded-full">
+                  Sign up free
+                </Button>
+              }
+            />
           </>
         )}
 

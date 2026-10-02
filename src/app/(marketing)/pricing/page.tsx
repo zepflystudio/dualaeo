@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react';
-import { CtaBanner, FaqList } from '@/components/marketing/pieces';
+import { FaqList } from '@/components/marketing/pieces';
+import { CheckBand } from '@/components/marketing/check-band';
 import { Section, SectionHeading } from '@/components/marketing/site-chrome';
 import { PricingSection } from '@/components/pricing/pricing-section';
 import { FAQS } from '@/content/marketing';
@@ -106,7 +107,7 @@ export default async function PricingPage({
       </Section>
 
       <Section>
-        <CtaBanner title="Not sure yet? Start with the free check." />
+        <CheckBand eyebrow="Not sure yet" title="Start with the free check" body="See where you stand before you pick a plan. Three real buyer questions, three AI engines, one honest score." />
       </Section>
     </>
   );

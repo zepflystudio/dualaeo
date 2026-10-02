@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { CtaBanner } from '@/components/marketing/pieces';
+import { CheckBand } from '@/components/marketing/check-band';
 import { PageArt } from '@/components/marketing/page-art';
 import { Section } from '@/components/marketing/site-chrome';
 import type { PageSummary } from '@/lib/content/pages';
@@ -84,7 +84,7 @@ export function HubView({ path, name, items }: { path: string; name: string; ite
               <Button render={<Link href="/ai-visibility-checker" />} size="lg" className="active:translate-y-px">
                 Run the free check
               </Button>
-              <Button render={<Link href="/pricing" />} size="lg" variant="outline">
+              <Button render={<Link href="/pricing#plans" />} size="lg" variant="outline">
                 See plans
               </Button>
             </div>
@@ -131,10 +131,7 @@ export function HubView({ path, name, items }: { path: string; name: string; ite
         </ul>
 
         <div className="mt-14">
-          <CtaBanner
-            title="See what AI assistants say about you"
-            body="Three real buyer questions, three AI engines, one honest score. Free, no sales call."
-          />
+          <CheckBand />
         </div>
       </Section>
     </>

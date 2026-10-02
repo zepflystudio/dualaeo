@@ -4,6 +4,7 @@ import { BRAND } from '@/content/marketing';
 import { getSiteSettings } from '@/lib/site-settings';
 import { listPublished } from '@/lib/content/pages';
 import { defaultHomeFor, getSessionUser } from '@/lib/session';
+import { getProviderConfig } from '@/lib/settings';
 import { HeaderNav } from './header-nav';
 
 /** Everything in the header. Plain data so the nav stays a Server Component. */
@@ -49,7 +50,12 @@ const LEARN = [
 
 export async function SiteHeader() {
   const t = await getTranslations('nav');
-  const [site, user] = await Promise.all([getSiteSettings(), getSessionUser().catch(() => null)]);
+  const [site, user, google] = await Promise.all([
+    getSiteSettings(),
+    getSessionUser().catch(() => null),
+    getProviderConfig('google').catch(() => ({}) as Record<string, string>),
+  ]);
+  const googleEnabled = Boolean(google.clientId && google.clientSecret);
 
   const menus = [
     { id: 'tools', label: 'Tools', groups: [{ links: TOOLS }] },
@@ -71,6 +77,7 @@ export async function SiteHeader() {
           pricingLabel={t('pricing')}
           signedIn={Boolean(user)}
           appHref={user ? defaultHomeFor(user.role) : '/app'}
+          googleEnabled={googleEnabled}
         />
       </header>
     </div>
@@ -108,7 +115,7 @@ const FOOTER_LEGAL = [
 /* Small type as asked, but still a 36px row so a thumb can hit it. A full
    44px per link would make a five-column footer of ~40 links enormous. */
 const footerLink =
-  'text-muted-foreground hover:text-foreground flex min-h-9 items-center text-xs leading-5 transition-colors';
+  'flex min-h-9 items-center text-sm leading-6 text-neutral-400 transition-colors hover:text-white';
 
 function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   if (links.length === 0) return null;
@@ -117,7 +124,7 @@ function FooterColumn({ title, links }: { title: string; links: { href: string; 
     <div>
       {/* A label, not a heading: five <h2>s in the footer of every page
           compete with the page's own structure. */}
-      <p id={labelId} className="mb-2 text-xs font-semibold tracking-wide uppercase">
+      <p id={labelId} className="mb-4 text-xs font-semibold tracking-widest text-white uppercase">
         {title}
       </p>
       <ul aria-labelledby={labelId}>
@@ -143,9 +150,9 @@ export async function SiteFooter() {
   const locations = [...by('COUNTRY'), ...by('CITY'), ...by('INDUSTRY_CITY')];
 
   return (
-    <footer className="mt-auto border-t">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-5">
+    <footer className="mt-auto bg-neutral-950 text-neutral-400">
+      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
           <FooterColumn title="Product" links={FOOTER_PRODUCT} />
           <FooterColumn title="Free tools" links={by('TOOL')} />
           <FooterColumn title="By industry" links={by('INDUSTRY')} />
@@ -153,27 +160,27 @@ export async function SiteFooter() {
           <FooterColumn title="Learn" links={FOOTER_LEARN} />
         </div>
 
-        <nav aria-label="Company" className="mt-8 flex flex-wrap gap-x-4 gap-y-1 border-t pt-4">
+        <nav aria-label="Company" className="mt-12 flex flex-wrap gap-x-5 gap-y-1 border-t border-white/10 pt-6">
           {FOOTER_LEGAL.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="text-muted-foreground hover:text-foreground flex min-h-9 items-center text-xs"
+              className="flex min-h-9 items-center text-sm text-neutral-400 transition-colors hover:text-white"
             >
               {link.label}
             </Link>
           ))}
         </nav>
 
-        <p className="text-muted-foreground mt-4 max-w-3xl text-xs leading-relaxed">{BRAND.disclaimer}</p>
+        <p className="mt-5 max-w-3xl text-sm leading-relaxed text-neutral-500">{BRAND.disclaimer}</p>
 
-        <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-500">
           <span>
             © {new Date().getFullYear()} {site.brandName}.
             {site.legalEntity ? ` A service of ${site.legalEntity}.` : ''}
           </span>
           {site.supportEmail ? (
-            <a href={`mailto:${site.supportEmail}`} className="hover:text-foreground inline-flex min-h-9 items-center">
+            <a href={`mailto:${site.supportEmail}`} className="inline-flex min-h-9 items-center transition-colors hover:text-white">
               {site.supportEmail}
             </a>
           ) : null}

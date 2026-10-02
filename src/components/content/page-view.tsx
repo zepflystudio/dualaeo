@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Section } from '@/components/marketing/site-chrome';
-import { CtaBanner } from '@/components/marketing/pieces';
+import { CheckBand } from '@/components/marketing/check-band';
 import { ToolWidget, type ToolParams } from '@/components/tools/tool-widget';
 import { ToolExplainer } from '@/components/tools/tool-explainer';
 import { countryName } from '@/lib/business';
@@ -201,6 +201,7 @@ export async function PageView({
   // on to buy — tools, services, industries, locations — opens on a two-column
   // hero with the point on the left and a picture of it on the right.
   const wideHero = !isArticle && page.type !== 'LEGAL' && page.type !== 'HUB';
+  const heroTool = page.type === 'TOOL' && toolKey && !used.has('tool') ? toolKey : null;
 
   const body = (
     <Section>
@@ -225,6 +226,11 @@ export async function PageView({
                 </ol>
               </nav>
             ) : null}
+            {page.type === 'TOOL' ? (
+              <p className="bg-primary/10 text-primary mb-4 inline-flex rounded-full px-3 py-1 text-xs font-medium">
+                Free tool
+              </p>
+            ) : null}
             <h1 className="balance text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
               {page.h1 || page.title}
             </h1>
@@ -242,7 +248,11 @@ export async function PageView({
                 <Button render={<Link href="#free-check" />} size="lg" className="active:translate-y-px">
                   Run the free check
                 </Button>
-                <Button render={<Link href="/pricing" />} size="lg" variant="outline">
+                <Button
+                  render={<Link href={page.path === '/pricing' ? '#plans' : '/pricing'} />}
+                  size="lg"
+                  variant="outline"
+                >
                   See plans
                 </Button>
               </div>
@@ -256,17 +266,19 @@ export async function PageView({
                 </li>
               ))}
             </ul>
-            {page.type === 'TOOL' && toolKey && !used.has('tool') ? (
-              <div className="mt-7">
-                <ToolWidget tool={toolKey} params={params} />
-              </div>
-            ) : null}
           </div>
-          {/* Below lg the hero stacks, so the picture sits under the words
-              rather than disappearing. */}
-          <div data-reveal className="text-primary mx-auto w-full max-w-md lg:max-w-none">
-            <PageArt type={page.type} />
-          </div>
+          {/* A tool puts the tool itself where the picture would go — people
+              came to run it, not to look at a drawing of it. Below lg the hero
+              stacks, so either one sits under the words rather than vanishing. */}
+          {heroTool ? (
+            <div className="bg-primary/5 w-full rounded-3xl p-4 sm:p-6">
+              <ToolWidget tool={heroTool} params={params} />
+            </div>
+          ) : (
+            <div data-reveal className="text-primary mx-auto w-full max-w-md lg:max-w-none">
+              <PageArt type={page.type} />
+            </div>
+          )}
         </div>
       ) : null}
 
@@ -335,7 +347,7 @@ export async function PageView({
             not get a block below it pointing back at itself. */}
         {page.type !== 'LEGAL' && !used.has('cta') && page.path !== '/ai-visibility-checker' ? (
           <div className="mt-12">
-            <CtaBanner title="See what AI assistants say about you" body="Three real buyer questions, three AI engines, one honest score. Free, no sales call." />
+            <CheckBand defaults={{ country: page.marketCode, city: page.city }} />
           </div>
         ) : null}
       </article>

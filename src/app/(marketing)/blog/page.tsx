@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CtaBanner } from '@/components/marketing/pieces';
+import { CheckBand } from '@/components/marketing/check-band';
 import { Section } from '@/components/marketing/site-chrome';
 import { BLOG_POSTS } from '@/content/blog';
 import { PageView } from '@/components/content/page-view';
@@ -57,7 +57,7 @@ export default async function BlogIndexPage() {
       </Section>
 
       <Section className="!pt-0">
-        <CtaBanner />
+        <CheckBand />
       </Section>
     </>
   );
