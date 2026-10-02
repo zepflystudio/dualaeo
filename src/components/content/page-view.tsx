@@ -192,6 +192,8 @@ export async function PageView({
 
   const heroTool = page.type === 'TOOL' && toolKey ? toolKey : null;
   const showPricing = !NO_PRICING.includes(page.type) || used.has('pricing-table');
+  // /pricing and anything else written around the plans leads with them.
+  const pricingFirst = showPricing && (page.path === '/pricing' || used.has('pricing-table'));
 
   const renderSegment = (segment: (typeof segments)[number], index: number) => {
     if (segment.kind === 'html') return <div key={index} dangerouslySetInnerHTML={{ __html: segment.html }} />;
@@ -199,6 +201,7 @@ export async function PageView({
     if (heroTool && segment.code.name === 'tool') return null;
     // The plans render once, after the article, at the page's own width.
     if (segment.code.name === 'pricing-table') return null;
+    if (wideHero && segment.code.name === 'checker') return null;
     return <ShortcodeView key={index} code={segment.code as Shortcode} context={context} />;
   };
 
@@ -290,15 +293,21 @@ export async function PageView({
         </div>
       ) : null}
 
-      {/* The check comes straight after the hero: it is what the page is for,
-          and nobody should have to reach the end of the copy to find it. */}
-      {wideHero ? (
+      {/* Straight after the hero: the plans on a pricing page, the check
+          everywhere else. Both are what the visitor came for; neither should
+          wait until the end of the copy. */}
+      {wideHero && pricingFirst ? (
+        <div className="mb-16">
+          <ShortcodeView code={{ name: 'pricing-table' }} context={context} />
+        </div>
+      ) : null}
+      {wideHero && !pricingFirst ? (
         <div className="mb-14">
           <CheckBand defaults={{ country: page.marketCode, city: page.city }} />
         </div>
       ) : null}
 
-      <article className={wideHero ? 'max-w-3xl' : 'mx-auto max-w-3xl'}>
+      <article className="mx-auto max-w-3xl">
         {!wideHero && crumbs.length > 1 ? (
           <nav aria-label="Breadcrumb" className="text-muted-foreground mb-6 text-sm">
             <ol className="flex flex-wrap gap-1">
@@ -338,7 +347,7 @@ export async function PageView({
             </div>
           ) : null}
           {afterLead ? <div className="not-prose my-8">{afterLead}</div> : null}
-          {!hideChecker && !used.has('checker') && page.type !== 'LEGAL' && page.type !== 'HUB' && page.type !== 'TOOL' ? (
+          {!wideHero && !hideChecker && !used.has('checker') && page.type !== 'LEGAL' && page.type !== 'HUB' ? (
             <Checker page={page} />
           ) : null}
           {rest.map((segment, index) => renderSegment(segment, index + 1))}
@@ -366,9 +375,16 @@ export async function PageView({
         ) : null}
       </article>
 
-      {showPricing ? (
+      {showPricing && !pricingFirst ? (
         <div className="mt-16">
           <ShortcodeView code={{ name: 'pricing-table' }} context={context} />
+        </div>
+      ) : null}
+
+      {/* A pricing page closes on the check instead of opening on it. */}
+      {wideHero && pricingFirst ? (
+        <div className="mt-16">
+          <CheckBand defaults={{ country: page.marketCode, city: page.city }} />
         </div>
       ) : null}
 

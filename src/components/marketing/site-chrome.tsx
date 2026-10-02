@@ -199,7 +199,7 @@ export async function SiteFooter() {
  * screen a 1280px cap leaves nothing at the sides, which is how the content
  * ended up against the window edge.
  */
-export const CONTAINER = 'mx-auto w-full max-w-7xl px-6 lg:px-10';
+export const CONTAINER = 'mx-auto w-full max-w-7xl px-6 sm:px-8 lg:px-12';
 
 export function Section({
   children,
