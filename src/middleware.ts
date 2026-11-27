@@ -38,7 +38,7 @@ function buildCsp(nonce: string, isDev: boolean): string {
 const PROTECTED = ['/app', '/team', '/admin'];
 
 const INDEXNOW_FILE = /^\/([a-f0-9]{16,128})\.txt$/;
-const NOT_CMS = ['/app', '/team', '/admin', '/api', '/_next', '/check', '/checkout', '/login', '/og'];
+const NOT_CMS = ['/app', '/team', '/admin', '/api', '/_next', '/check', '/checkout', '/login', '/og', '/s'];
 const GONE_HTML =
   '<!doctype html><title>Gone</title><p>This page was removed. <a href="/">Go to the homepage</a> or <a href="/ai-visibility-checker">run the free check</a>.</p>';
 
@@ -102,7 +102,7 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
   // First touch is set once, on the first page view (not API calls or assets).
   const { FIRST_TOUCH_COOKIE, buildFirstTouch } = await import('@/lib/analytics/attribution');
   const isPage = request.method === 'GET' && (request.headers.get('accept') ?? '').includes('text/html');
-  if (isPage && !request.cookies.get(FIRST_TOUCH_COOKIE) && !lower.startsWith('/api')) {
+  if (isPage && !request.cookies.get(FIRST_TOUCH_COOKIE) && !lower.startsWith('/api') && !lower.startsWith('/s/')) {
     const touch = buildFirstTouch({
       url: request.nextUrl,
       referrer: request.headers.get('referer'),

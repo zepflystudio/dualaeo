@@ -35,6 +35,15 @@ const nextConfig: NextConfig = {
   ],
   // `pnpm lint` is its own gate step, so the build does not re-run ESLint.
   eslint: { ignoreDuringBuilds: true },
+  // NEXT_NO_BUILD_CACHE=1 skips webpack's on-disk cache (about 1 GB) for builders short on disk.
+  ...(process.env.NEXT_NO_BUILD_CACHE === '1'
+    ? {
+        webpack: (config: { cache?: unknown }) => {
+          config.cache = false;
+          return config;
+        },
+      }
+    : {}),
   // Standalone output traces every file the server could reach. On a builder
   // with 4 GB that step is what runs out of heap, and none of these can be
   // reached at runtime: they are build and test tooling, or source maps.

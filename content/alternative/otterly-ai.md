@@ -40,7 +40,7 @@ We choose the questions with you. Instead of asking you to write prompts, we sug
 
 We draft the fixes. When you lose a question, the platform drafts what to change: schema, an answer paragraph, a new page outline or a listing correction. Every draft marks the facts a person has to check before it goes live.
 
-We can do the work. On the Growth plan, our team handles the fixes each week, and you approve everything before it's published. Nothing goes live on your site without that approval, and we never ask for your admin password.
+We can do the work. On the Growth plan, autopilot handles the fixes each week and publishes the ones that pass its quality check, or waits for your approval if you prefer. We never ask for your admin password.
 
 ## Prompts versus questions
 

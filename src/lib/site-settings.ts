@@ -38,32 +38,34 @@ function readBranding(value: unknown): Branding {
 export type SiteFlags = {
   freeCheck: boolean;
   stripe: boolean;
+  /** Platform kill switch for automatic approval and publishing (spec 20). */
+  autopilot: boolean;
   tools: Record<string, boolean>;
 };
 
 /** The column defaults, used before the row exists and when the build has no database. */
 /** The company behind the brand. Admin can override it in Settings. */
-export const LEGAL_ENTITY = 'Zepfly Studio LLP';
+export const LEGAL_ENTITY = 'BrandStudio360';
 
 /** Its registered office, printed wherever an address is owed. */
-export const REGISTERED_OFFICE = 'Plot No. S-46, Adinath Nagar, JLN Marg, Malviya Nagar, Jaipur 302017, Rajasthan, India';
+export const REGISTERED_OFFICE = '[registered address: set it in Admin → Settings]';
 
 export const SITE_DEFAULTS: SiteSettings = {
   id: 'default',
-  brandName: 'RankInAISEO',
+  brandName: 'BrandStudio360',
   logoUrl: null,
-  primaryDomain: 'rankinaiseo.com',
+  primaryDomain: 'brandstudio360.com',
   legalEntity: LEGAL_ENTITY,
   address: REGISTERED_OFFICE,
   taxId: '',
   invoiceNote: '',
-  supportEmail: 'support@rankinaiseo.com',
+  supportEmail: 'support@brandstudio360.com',
   bookingUrl: '',
   governingLaw: '',
   timezone: 'Asia/Kolkata',
   launchDate: null,
   defaultAuthorId: null,
-  flags: { freeCheck: true, stripe: false, tools: {} },
+  flags: { freeCheck: true, stripe: false, autopilot: true, tools: {} },
   branding: BRANDING_DEFAULTS,
 };
 
@@ -72,6 +74,7 @@ function readFlags(value: unknown): SiteFlags {
   return {
     freeCheck: record.freeCheck ?? SITE_DEFAULTS.flags.freeCheck,
     stripe: record.stripe ?? SITE_DEFAULTS.flags.stripe,
+    autopilot: record.autopilot ?? SITE_DEFAULTS.flags.autopilot,
     tools: record.tools && typeof record.tools === 'object' ? record.tools : {},
   };
 }

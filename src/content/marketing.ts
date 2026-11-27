@@ -5,8 +5,8 @@
  */
 
 export const BRAND = {
-  name: 'RankInAISEO',
-  tagline: 'Find out what AI assistants tell your buyers about you',
+  name: 'BrandStudio360',
+  tagline: 'AEO and GEO for brands: see what AI assistants say about you, who they name instead, and what to fix.',
   disclaimer:
     'Not affiliated with OpenAI, Google, Anthropic or Perplexity. AI answers change over time. We work to improve how often you are recommended, and nobody can guarantee a position.',
   sampleNote: 'Illustrative sample — not a real business.',
@@ -25,13 +25,13 @@ export const HOW_IT_WORKS = [
   },
   {
     step: 3,
-    title: 'We fix what is holding you back',
-    body: 'Schema, FAQ blocks, llms.txt, answer-first pages and Google Business Profile posts — written for your business, reviewed by a human before anything goes live.',
+    title: 'Autopilot fixes what is holding you back',
+    body: 'Schema, FAQ blocks, llms.txt, answer-first pages, blog articles and Google Business Profile posts, written from what your own site says and checked automatically before anything goes live.',
   },
   {
     step: 4,
-    title: 'You approve, we publish, we track',
-    body: 'Nothing reaches your site without your approval. Then we re-check every week and email you what moved.',
+    title: 'It publishes, logs and tracks',
+    body: 'Changes that pass the quality check publish by themselves and land in your activity feed. Prefer to approve first? Switch to review mode any time. We re-check every week and email you what moved.',
   },
 ];
 
@@ -67,7 +67,7 @@ export const FAQS = [
   },
   {
     q: 'Who writes the content?',
-    a: 'AI drafts it against your scan data, then a member of our team edits and fact-checks it. Nothing publishes until you approve it.',
+    a: 'Claude and ChatGPT write it from your scan data and the facts on your own website. An automated check then rejects anything with an unsupported claim, a ranking promise, broken schema or a near-copy of an earlier page. You can switch to review-first mode if you want to approve each change yourself.',
   },
   {
     q: 'What if the AI says something wrong about my business?',

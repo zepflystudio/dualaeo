@@ -33,8 +33,8 @@ class AEO_Settings {
 
 	public function add_menu() {
 		add_options_page(
-			__( 'RankInAISEO', 'aeo-platform' ),
-			__( 'RankInAISEO', 'aeo-platform' ),
+			__( 'BrandStudio360', 'aeo-platform' ),
+			__( 'BrandStudio360', 'aeo-platform' ),
 			'manage_options',
 			'aeo-platform',
 			array( $this, 'render' )
@@ -72,7 +72,7 @@ class AEO_Settings {
 		$last_sync = get_option( self::OPTION_LAST_SYNC );
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'RankInAISEO', 'aeo-platform' ); ?></h1>
+			<h1><?php esc_html_e( 'BrandStudio360', 'aeo-platform' ); ?></h1>
 
 			<?php if ( isset( $_GET['regenerated'] ) ) : ?>
 				<div class="notice notice-success"><p>
@@ -80,7 +80,7 @@ class AEO_Settings {
 				</p></div>
 			<?php endif; ?>
 
-			<p><?php esc_html_e( 'Paste these two values into Connections → WordPress in your RankInAISEO dashboard. Nothing publishes to this site until you approve it there.', 'aeo-platform' ); ?></p>
+			<p><?php esc_html_e( 'Paste these two values into Connections → WordPress in your BrandStudio360 dashboard. Nothing publishes to this site until you approve it there.', 'aeo-platform' ); ?></p>
 
 			<table class="form-table" role="presentation">
 				<tr>

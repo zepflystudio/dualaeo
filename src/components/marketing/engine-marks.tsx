@@ -59,15 +59,25 @@ const MARKS = [
   },
 ];
 
-export function EngineMarks({ className = '' }: { className?: string }) {
+export function EngineMarks({
+  className = '',
+  align = 'start',
+}: {
+  className?: string;
+  align?: 'start' | 'center';
+}) {
+  const centered = align === 'center';
   return (
-    <div className={className}>
-      <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-        We check the answers of
+    <div className={`${centered ? 'text-center' : ''} ${className}`}>
+      <p className="text-muted-foreground text-xs font-semibold tracking-[0.18em] uppercase">
+        We read the answers of
       </p>
-      <ul className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <ul className={`mt-4 flex flex-wrap items-center gap-2.5 ${centered ? 'justify-center' : ''}`}>
         {MARKS.map((mark) => (
-          <li key={mark.name} className="text-foreground/80 flex items-center gap-2 text-sm">
+          <li
+            key={mark.name}
+            className="bg-card text-foreground/85 flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium shadow-sm shadow-black/5"
+          >
             <svg viewBox="0 0 24 24" aria-hidden className="size-5 shrink-0" style={{ color: mark.color }}>
               {mark.svg}
             </svg>

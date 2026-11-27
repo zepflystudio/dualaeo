@@ -1,4 +1,4 @@
-# Production readiness — RankInAISEO (rankinaiseo.com)
+# Production readiness — BrandStudio360 (brandstudio360.com)
 
 Written at the end of P16. Everything below was checked on this repository, with
 `AI_MOCK=1` (no provider was ever called for real) against a local Postgres.
@@ -126,17 +126,17 @@ scans behind it.
    `AUTH_SECRET`, `ENCRYPTION_KEY` (32 random bytes, base64) and `AI_MOCK=1` for
    the first boot.
 2. **Connect the domain** to the web service, then set `APP_URL` to
-   `https://rankinaiseo.com` and the same domain in `/admin/settings`.
+   `https://brandstudio360.com` and the same domain in `/admin/settings`.
 3. **Set `AI_MOCK=0`** once the keys below are in.
 4. **Add keys in `/admin/integrations`** and press Test on each: OpenRouter,
    Perplexity, DataForSEO, Razorpay, Resend, Turnstile. The Launch tab turns
    green as each one connects.
 5. **Razorpay live:** add live keys, set the webhook to
-   `https://rankinaiseo.com/api/webhooks/razorpay`, copy the webhook secret into
+   `https://brandstudio360.com/api/webhooks/razorpay`, copy the webhook secret into
    the integration, and choose the billing mode per currency.
 6. **Make a live test payment of the smallest amount you can, then refund it.**
    The Launch tab checks that a webhook arrived and a refund exists.
-7. **Verify GA4, Search Console and Bing**, submit `https://rankinaiseo.com/sitemap.xml`,
+7. **Verify GA4, Search Console and Bing**, submit `https://brandstudio360.com/sitemap.xml`,
    and confirm the IndexNow key file loads at `/<key>.txt`.
 8. **Run seed scans** from the SEO tab so city and industry pages have data.
 9. **Publish the city pages that passed the data gate** (the daily job does this

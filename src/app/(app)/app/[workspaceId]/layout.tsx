@@ -1,15 +1,5 @@
 import Link from 'next/link';
-import {
-  CheckSquare,
-  CreditCard,
-  FileText,
-  LayoutDashboard,
-  MessageSquare,
-  Plug,
-  Settings,
-  Users,
-  Wrench,
-} from 'lucide-react';
+import { CheckSquare, CreditCard, FileText, LayoutDashboard, MessageSquare, Plug, Rocket, Settings, Users, Wrench } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/layout/app-shell';
 import { requireUser } from '@/lib/session';
@@ -39,6 +29,7 @@ export default async function WorkspaceLayout({
 
   const nav = [
     { href: `/app/${workspaceId}`, label: 'Home', icon: LayoutDashboard },
+    { href: `/app/${workspaceId}/autopilot`, label: 'Autopilot', icon: Rocket },
     { href: `/app/${workspaceId}/questions`, label: 'Questions', icon: MessageSquare },
     { href: `/app/${workspaceId}/competitors`, label: 'Competitors', icon: Users },
     { href: `/app/${workspaceId}/fixes`, label: 'What we fixed', icon: Wrench },

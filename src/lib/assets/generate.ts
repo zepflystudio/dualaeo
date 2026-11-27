@@ -2,7 +2,6 @@ import type { CallAttribution } from '@/lib/ai/call';
 import { placeLabel, subjectFromWorkspace, type BusinessSubject } from '@/lib/business';
 import { prisma } from '@/lib/db';
 import { allows, consume, EntitlementError, getEntitlements } from '@/lib/entitlements';
-import { generateFaqsForWorkspace } from './faq';
 import type { AuditFinding } from '@/lib/scan/site-audit';
 import type { AssetType } from '@/generated/prisma/enums';
 
@@ -32,8 +31,11 @@ export function subjectForWorkspace(
   };
 }
 
-/** Neutral service lines for llms.txt; the reviewer replaces them with the real ones. */
-export function defaultServices(subject: Subject): string[] {
+/** Service lines for llms.txt: the client's own, from brand facts, or neutral ones from the profile. */
+export function defaultServices(subject: Subject, services: string[] = []): string[] {
+  if (services.length > 0) {
+    return [...services.slice(0, 10), subject.isLocal ? `Service area: ${placeLabel(subject)}` : `Customers in ${placeLabel(subject)}`];
+  }
   return [
     `${subject.industry} services`,
     subject.isLocal ? `Service area: ${placeLabel(subject)}` : `Customers in ${placeLabel(subject)}`,
@@ -222,36 +224,6 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-// Drafts state only what we know; the reviewer adds the business's own facts.
-function gbpPost(subject: Subject, lostPrompt: string | undefined): string {
-  const topic = lostPrompt ?? `${subject.industry} in ${placeLabel(subject)}`;
-  return [
-    `${topic.replace(/^who |^what |^how /i, '').replace(/\?$/, '')} — here is the short answer.`,
-    '',
-    `${subject.name} works with customers across ${placeLabel(subject)}. [Reviewer: add one specific, true detail about how you handle this.]`,
-    '',
-    `Get in touch through https://${subject.domain}/contact.`,
-  ].join('\n');
-}
-
-function pageDraft(subject: Subject, lostPrompts: string[]): string {
-  const title = `${subject.industry[0]?.toUpperCase() ?? ''}${subject.industry.slice(1)} in ${placeLabel(subject)}`;
-  return [
-    `# ${title}`,
-    '',
-    `${subject.name} is a ${subject.industry} business serving ${placeLabel(subject)}. [Reviewer: add what makes this business the right choice, with facts the client has confirmed.]`,
-    '',
-    '## What people here ask us most',
-    ...lostPrompts.slice(0, 5).map((prompt) => `- ${prompt.endsWith('?') ? prompt : `${prompt}?`}`),
-    '',
-    subject.isLocal ? '## Service area' : '## Who we work with',
-    subject.isLocal ? `${placeLabel(subject)} and the surrounding area.` : `Customers across ${placeLabel(subject)}.`,
-    '',
-    '## How to get started',
-    `Use the form at https://${subject.domain}/contact.`,
-  ].join('\n');
-}
-
 function pageSlug(subject: Subject): string {
   const place = subject.isLocal && subject.city ? subject.city : subject.country;
   return `${subject.industry}-${place}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -302,6 +274,13 @@ export async function generateAssetsForScan(input: {
     jobId: input.jobId ?? scanRun.id,
   };
 
+  // Drafts are grounded in what the client's own site says (spec 20).
+  const { ensureBrandFacts } = await import('@/lib/autopilot/facts');
+  const { writeFaqs, writeGbpPost, writePage } = await import('@/lib/autopilot/writer');
+  const { autopilotEnabledFor } = await import('@/lib/autopilot/run');
+  const facts = await ensureBrandFacts(workspace.id, attribution.jobId);
+  const autopilot = await autopilotEnabledFor(workspace);
+
   // What the plan includes; each draft below still consumes its feature atomically.
   const entitlements = await getEntitlements(workspace.id);
   const includes = (type: AssetType) => allows(entitlements, featureForAsset(type));
@@ -323,13 +302,13 @@ export async function generateAssetsForScan(input: {
     wanted.push({
       type: 'LLMS_TXT',
       title: 'llms.txt',
-      content: llmsTxt(subject, defaultServices(subject)),
+      content: llmsTxt(subject, defaultServices(subject, facts.services)),
       targetUrl: `https://${subject.domain}/llms.txt`,
     });
   }
 
   if (lostPrompts.length > 0 && includes('FAQ')) {
-    const generated = await generateFaqsForWorkspace({ subject, lostPrompts, attribution });
+    const generated = await writeFaqs({ subject, facts, lostPrompts, attribution });
     costUsd += generated.costUsd;
     wanted.push({
       type: 'FAQ',
@@ -340,20 +319,29 @@ export async function generateAssetsForScan(input: {
   }
 
   if (lostPrompts.length > 0 && includes('PAGE')) {
+    const page = await writePage({ subject, facts, lostPrompts, attribution });
+    costUsd += page.costUsd;
     wanted.push({
       type: 'PAGE',
       title: `${subject.industry} in ${placeLabel(subject)}`,
-      content: pageDraft(subject, lostPrompts),
+      content: page.content,
       targetUrl: `https://${subject.domain}/${pageSlug(subject)}`,
     });
   }
 
   // Google Business Profile posts only make sense for local businesses.
   if (subject.isLocal && includes('GBP_POST')) {
+    const post = await writeGbpPost({
+      subject,
+      facts,
+      topic: lostPrompts[0] ?? `${subject.industry} in ${placeLabel(subject)}`,
+      attribution,
+    });
+    costUsd += post.costUsd;
     wanted.push({
       type: 'GBP_POST',
       title: `GBP post — ${placeLabel(subject)}`,
-      content: gbpPost(subject, lostPrompts[0]),
+      content: post.content,
     });
   }
 
@@ -388,10 +376,17 @@ export async function generateAssetsForScan(input: {
         content: draft.content,
         targetUrl: draft.targetUrl ?? null,
         status: 'DRAFT',
-        createdBy: 'system',
+        createdBy: autopilot ? 'autopilot' : 'system',
       },
     });
     createdAssetIds.push(asset.id);
+
+    if (autopilot) {
+      const { enqueue } = await import('@/jobs/boss');
+      const { QUEUES } = await import('@/jobs/queues');
+      await enqueue(QUEUES.autopilotAsset, { assetId: asset.id }, { singletonKey: `autopilot:${asset.id}` });
+      continue;
+    }
 
     const task = await prisma.task.create({
       data: {

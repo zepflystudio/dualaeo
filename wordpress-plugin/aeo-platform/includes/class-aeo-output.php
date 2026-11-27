@@ -25,6 +25,61 @@ class AEO_Output {
 		add_action( 'init', array( $this, 'add_rewrite' ) );
 		add_filter( 'query_vars', array( $this, 'add_query_var' ) );
 		add_action( 'template_redirect', array( $this, 'maybe_serve_llms_txt' ) );
+		add_action( 'template_redirect', array( $this, 'maybe_redirect' ), 1 );
+		add_filter( 'robots_txt', array( $this, 'robots_txt' ), 20, 2 );
+		add_filter( 'pre_get_document_title', array( $this, 'document_title' ), 20 );
+	}
+
+	/** Redirects the platform created (for moved or broken URLs). */
+	public function maybe_redirect() {
+		if ( is_admin() ) {
+			return;
+		}
+		$redirects = get_option( AEO_Ops::OPTION_REDIRECTS, array() );
+		if ( empty( $redirects ) ) {
+			return;
+		}
+		$path = '/' . ltrim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/', PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		foreach ( array( $path, untrailingslashit( $path ), trailingslashit( $path ) ) as $candidate ) {
+			if ( isset( $redirects[ $candidate ] ) ) {
+				wp_redirect( $redirects[ $candidate ]['to'], (int) $redirects[ $candidate ]['code'] ); // phpcs:ignore WordPress.Security.SafeRedirect -- target set by the signed platform.
+				exit;
+			}
+		}
+	}
+
+	/** Lets AI assistants' crawlers in, and names the sitemap. */
+	public function robots_txt( $output, $public ) {
+		if ( ! $public ) {
+			return $output;
+		}
+		$agents = get_option( AEO_Ops::OPTION_ROBOTS_AGENTS, array() );
+		if ( ! empty( $agents ) ) {
+			$output .= "\n# Added by BrandStudio360: let AI assistants read this site.\n";
+			foreach ( $agents as $agent ) {
+				$output .= 'User-agent: ' . $agent . "\nAllow: /\n\n";
+			}
+		}
+		$sitemap = get_option( AEO_Ops::OPTION_ROBOTS_MAP );
+		if ( $sitemap && false === stripos( $output, $sitemap ) ) {
+			$output .= 'Sitemap: ' . $sitemap . "\n";
+		}
+		return $output;
+	}
+
+	public function document_title( $title ) {
+		if ( $this->another_seo_plugin_active() ) {
+			return $title;
+		}
+		if ( is_front_page() ) {
+			$home = get_option( 'aeo_platform_home_title' );
+			return $home ? $home : $title;
+		}
+		if ( is_singular() ) {
+			$custom = get_post_meta( get_the_ID(), AEO_Ops::META_TITLE, true );
+			return $custom ? $custom : $title;
+		}
+		return $title;
 	}
 
 	public function print_head() {
@@ -36,13 +91,19 @@ class AEO_Output {
 			);
 		}
 
-		if ( is_page() ) {
-			$faq = get_post_meta( get_the_ID(), '_aeo_faq_jsonld', true );
-			if ( $faq ) {
-				printf(
-					"<script type=\"application/ld+json\">%s</script>\n",
-					wp_kses_post( $faq )
-				);
+		if ( is_singular() ) {
+			foreach ( array( AEO_Ops::META_FAQ, AEO_Ops::META_JSONLD ) as $key ) {
+				$json = get_post_meta( get_the_ID(), $key, true );
+				if ( $json ) {
+					printf(
+						"<script type=\"application/ld+json\">%s</script>\n",
+						wp_kses_post( $json )
+					);
+				}
+			}
+			$description = get_post_meta( get_the_ID(), AEO_Ops::META_DESCRIPTION, true );
+			if ( $description && ! $this->another_seo_plugin_active() ) {
+				printf( "<meta name=\"description\" content=\"%s\" />\n", esc_attr( $description ) );
 			}
 		}
 

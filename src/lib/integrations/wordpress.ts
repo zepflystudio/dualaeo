@@ -43,7 +43,7 @@ export function signRequest(
   return { signature, timestamp, nonce };
 }
 
-async function call<T>(
+export async function callWordPress<T>(
   credentials: WordPressCredentials,
   path: string,
   payload: unknown,
@@ -127,7 +127,7 @@ export async function pingWordPress(
   credentials: WordPressCredentials,
 ): Promise<WordPressPingResult> {
   try {
-    const body = await call<{ ok?: boolean; site?: string; name?: string; version?: string }>(
+    const body = await callWordPress<{ ok?: boolean; site?: string; name?: string; version?: string }>(
       credentials,
       '/ping',
       {},
@@ -152,7 +152,7 @@ export async function publishToWordPress(input: {
   const credentials = await getWordPressCredentials(input.workspaceId);
   if (!credentials) throw new Error('WordPress is not connected for this workspace.');
 
-  const result = await call<{ ok?: boolean; url?: string; postId?: number }>(
+  const result = await callWordPress<{ ok?: boolean; url?: string; postId?: number }>(
     credentials,
     '/publish',
     {

@@ -25,7 +25,7 @@ export function absoluteUrl(site: Pick<SiteInfo, 'origin'>, path: string): strin
 
 /**
  * The brand suffix, added once and only when it fits. A title that already
- * names the brand keeps it once — no "About RankInAISEO … | RankInAISEO" — and
+ * names the brand keeps it once — no "About BrandStudio360 … | BrandStudio360" — and
  * a title too long for the suffix is left whole rather than cut mid-word.
  */
 const TITLE_MAX = 70;

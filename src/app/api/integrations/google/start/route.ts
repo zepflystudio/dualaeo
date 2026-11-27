@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 const querySchema = z.object({
   workspaceId: z.string().min(1).max(60),
-  kind: z.enum(['GSC', 'GBP']),
+  kind: z.enum(['GSC', 'GBP', 'GMAIL']),
 });
 
 /** Starts the Google consent flow, or connects a simulated account in mock mode. */

@@ -3,7 +3,7 @@
 ## How to use this file
 - Write every page below to `content/<type-lowercase>/<slug>.md`, following WRITING_RULES.md.
 - Each brief is the plan, not the copy. Write in your own words. Never paste brief lines into the page as-is.
-- **Brand:** read the brand name from `SiteSetting.brandName`. In content, write the literal `{{brand}}`; the renderer replaces it. Default brand: RankInAISEO.
+- **Brand:** read the brand name from `SiteSetting.brandName`. In content, write the literal `{{brand}}`; the renderer replaces it. Default brand: BrandStudio360.
 - **Every page has:**
   - the checker shortcode after the lead paragraph;
   - FAQ in frontmatter;

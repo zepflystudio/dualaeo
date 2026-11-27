@@ -214,7 +214,7 @@ A daily digest email of this page goes to super admins at 08:00 in the `SiteSett
 
 ### 14.10 Settings and Security
 - **Settings:**
-  - Brand: brand name (default "RankInAISEO"), logo, primary domain (default `rankinaiseo.com`).
+  - Brand: brand name (default "BrandStudio360"), logo, primary domain (default `brandstudio360.com`).
   - Company: legal entity, address, tax ID, invoice export note, support email.
   - Sales: booking URL (Calendly or Cal.com).
   - Time and markets: timezone, launchDate, markets and cities.

@@ -42,7 +42,7 @@ We're built for smaller businesses. Most of our customers are dentists, law firm
 
 We track the questions local and niche buyers ask. For many of our customers, the questions that matter are "best family dentist in Round Rock" or "accountant for contractors in Leeds", asked in a specific city and market. Our questions, sources and competitor sets are built around that.
 
-We offer done-for-you work. On the Growth plan, our team makes the changes each week and you approve them. Many small businesses don't need another dashboard. They need someone to do the work.
+We offer done-for-you work. On the Growth plan, autopilot makes the changes each week and publishes them to your site. Many small businesses don't need another dashboard. They need someone to do the work.
 
 ## Pricing model
 

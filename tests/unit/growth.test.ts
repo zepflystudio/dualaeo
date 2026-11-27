@@ -116,8 +116,8 @@ describe('two-factor authentication', () => {
 
   it('builds an otpauth URL and signs the session marker', () => {
     const secret = generateSecret();
-    const url = otpauthUrl({ secret, email: 'admin@example.com', issuer: 'RankInAISEO' });
-    expect(url.startsWith('otpauth://totp/RankInAISEO%3Aadmin%40example.com?')).toBe(true);
+    const url = otpauthUrl({ secret, email: 'admin@example.com', issuer: 'BrandStudio360' });
+    expect(url.startsWith('otpauth://totp/BrandStudio360%3Aadmin%40example.com?')).toBe(true);
     expect(url).toContain(`secret=${secret}`);
     const marker = signMfa('session-token');
     expect(verifyMfa('session-token', marker)).toBe(true);

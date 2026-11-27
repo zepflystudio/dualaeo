@@ -55,7 +55,7 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
 const CACHE_TTL = 24 * 60 * 60 * 1000;
 const cache = new Map<string, { at: number; response: SafeResponse }>();
 
-let defaultUserAgent = 'RankInAISEOBot/1.0 (+https://rankinaiseo.com/bot)';
+let defaultUserAgent = 'BrandStudio360Bot/1.0 (+https://brandstudio360.com/bot)';
 /** Set once at boot from SiteSetting (brand + domain). */
 export function setBotUserAgent(brand: string, domain: string): void {
   defaultUserAgent = `${brand.replace(/\s+/g, '')}Bot/1.0 (+https://${domain.replace(/^https?:\/\//, '')}/bot)`;

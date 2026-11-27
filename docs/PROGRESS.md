@@ -1,6 +1,6 @@
 # Progress (max 30 lines)
 
-Brand: RankInAISEO · Domain: rankinaiseo.com
+Brand: BrandStudio360 · Domain: brandstudio360.com
 
 ## Done
 - P0–P9 (V1). Deploy: HOSTNAME=0.0.0.0; `pnpm build:worker` bundles `dist/{worker,seed,content-sync}.mjs` (esbuild); image CMD = migrate → seed → content:sync → serve; `railway.worker.json`.
@@ -11,6 +11,11 @@ Brand: RankInAISEO · Domain: rankinaiseo.com
 - P14: 67 launch pages in `content/**` (home, 5 core, 3 services, 5 tools, 12 industries, 4 countries, 10 cities, 10 guides, 4 alternatives, report, 6 hubs, 6 legal), all pass `content:lint --strict`; alternatives NEEDS_REVIEW with `[VERIFY: … | source: … | checked: pending]`, city pages data-gated, legal pages need a lawyer; `{{brand}} {{legalName}} {{address}} {{supportEmail}} {{governingLaw}} {{booking}}` render from SiteSetting; old /about /how-it-works /privacy /terms routes deleted (CMS serves them).
 - P15: growth tabs. Today (+08:00 digest), Launch readiness, SEO (score, checklist with auto-checks, pages, keywords, calendar, research & brief, AI draft with lint loop, audit, GSC, redirects/IndexNow, playbook), Content CMS (editor, revisions, wizard, authors), Marketing (checklist, tasks, directories, backlinks, UTM, funnel, prospects), Leads & pipeline (+ nurture), Goals, Settings, Security (TOTP 2FA, sessions, login history, IP allow-list, key rotation); jobs seo-audit/pagespeed/gsc-sync/seo-opportunities/seo-brief/backlink-verify/lead-nurture/daily-digest; seeded from `docs/playbooks/*`.
 - P16: hardening. Provider error text scrubbed (`scrubSecrets`), 2FA gate + IP allow-list in the admin layout, login history, key rotation staged/promoted; unit suite covers sitemap/robots/llms invariants, the lint wrapper, growth periods, lead scoring, TOTP; E2E rewritten to the 10 spec flows (free check, 5 tools, subscribe/upgrade/dunning/cancel, audit, delivery, admin plan change, admin growth tabs) plus axe a11y and no-JS checks (20 tests, all green); `pnpm perf` green (LCP 1.8-2.2 s, CLS 0, 174 KB JS); worker exposes `WORKER_HEALTH_PORT` and runs under `tsconfig.worker.json` (esbuild needs the automatic JSX runtime for the email templates); `docs/READINESS.md` written.
+
+- Rebrand (2026-11-27): BrandStudio360 identity (ink/cobalt/orange tokens in globals.css, Space Grotesk + Plus Jakarta Sans), new logo/marks, landing page, header/footer, OG; legal entity placeholder in site-settings.
+- A1 autopilot core (spec 20): `lib/ai/text.ts` routes long→Claude, short→OpenAI, fallback OpenRouter (`providerOrder/modelFor/parseJsonObject`); `lib/autopilot/{facts,quality,writer,run,events}.ts`; Workspace.autopilotMode (default AUTOPILOT) + brandFacts; Asset.qualityReport/autopilotAttempts; AutopilotEvent; actor `autopilot` in transition.ts; flags.autopilot kill switch; queues autopilot-asset, brand-facts; generate.ts writes grounded drafts and enqueues the gate instead of REVIEW tasks.
+
+- A2–A8 autopilot (spec 20): publisher layer for WordPress (plugin 2.0.0, self-connecting download), Shopify (OAuth app + theme embed + proxy), Webflow, Wix, any-site tag `/s/<key>.js` + Cloudflare worker; content plan/calendar/write/refresh; crawl + technical fixes (PAGE_META, ALT_TEXT, REDIRECT, INTERNAL_LINKS, ROBOTS); prospects + Gmail/Outlook outreach + link verification; GBP review replies; `/app/[id]/autopilot`; weekly digest; marketing copy no longer promises human approval.
 
 ## Key files & interfaces
 - Growth: `lib/growth/{csv,period,seed,today,launch,digest}.ts`, `lib/checklists/{index,auto}.ts` (auto keys in `auto.ts`), `lib/seo/{score,audit,gsc,opportunities,brief}.ts`, `lib/marketing/{backlinks,funnel,prospects}.ts`, `lib/leads/{events,nurture}.ts`, `lib/security/{totp,rotate}.ts`, `lib/content/{lint,templates}.ts` (lint shells out to `scripts/content-lint.mjs`, one source of truth).

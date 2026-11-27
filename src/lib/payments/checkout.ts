@@ -105,7 +105,7 @@ export async function beginCheckout(input: StartCheckoutInput): Promise<BeginChe
   };
   const settings = await getSiteSettings().catch(() => null);
   const display = {
-    name: settings?.brandName ?? 'RankInAISEO',
+    name: settings?.brandName ?? 'BrandStudio360',
     description: `${plan.name}${plan.kind === 'RECURRING' ? (interval === 'YEAR' ? ' · yearly' : ' · monthly') : ''}`,
     image: settings?.logoUrl ?? null,
   };

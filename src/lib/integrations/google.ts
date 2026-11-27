@@ -6,7 +6,7 @@ import { getProviderConfig } from '@/lib/settings';
 import { withTimeout } from '@/lib/concurrency';
 import type { IntegrationKind } from '@/generated/prisma/enums';
 
-export type GoogleKind = Extract<IntegrationKind, 'GSC' | 'GBP'>;
+export type GoogleKind = Extract<IntegrationKind, 'GSC' | 'GBP' | 'GMAIL'>;
 
 export type GoogleTokens = {
   accessToken: string;
@@ -20,11 +20,18 @@ export type GoogleTokens = {
 export const GOOGLE_SCOPES: Record<GoogleKind, string[]> = {
   GSC: ['https://www.googleapis.com/auth/webmasters.readonly'],
   GBP: ['https://www.googleapis.com/auth/business.manage'],
+  // Outreach from the client's own mailbox (spec 20, A7): send, and read thread metadata to stop on a reply.
+  GMAIL: [
+    'https://www.googleapis.com/auth/gmail.send',
+    'https://www.googleapis.com/auth/gmail.metadata',
+    'https://www.googleapis.com/auth/userinfo.email',
+  ],
 };
 
 export const GOOGLE_KIND_LABEL: Record<GoogleKind, string> = {
   GSC: 'Google Search Console',
   GBP: 'Google Business Profile',
+  GMAIL: 'Gmail',
 };
 
 export function googleRedirectUri(): string {
@@ -53,7 +60,7 @@ export function decodeState(value: string | null): OAuthState | null {
 
   try {
     const state = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as OAuthState;
-    if (!state.workspaceId || (state.kind !== 'GSC' && state.kind !== 'GBP')) return null;
+    if (!state.workspaceId || !['GSC', 'GBP', 'GMAIL'].includes(state.kind)) return null;
     if (state.expiresAt <= Date.now()) return null;
     return state;
   } catch {

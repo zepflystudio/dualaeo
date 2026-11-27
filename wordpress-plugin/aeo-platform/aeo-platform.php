@@ -1,32 +1,37 @@
 <?php
 /**
- * Plugin Name:       RankInAISEO
+ * Plugin Name:       BrandStudio360
  * Plugin URI:        https://example.com/
- * Description:       Publishes AI-visibility fixes (schema, FAQ blocks, llms.txt, pages and meta descriptions) that you have already approved in your RankInAISEO dashboard.
- * Version:           1.0.0
+ * Description:       BrandStudio360 autopilot for WordPress: publishes blog posts, FAQ blocks, schema, llms.txt, meta tags, image alt text, internal links, redirects and AI-crawler rules automatically.
+ * Version:           2.0.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
- * Author:            RankInAISEO
+ * Author:            BrandStudio360
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       aeo-platform
  *
  * This plugin never receives your admin password. It accepts only requests
- * signed with the connection key you paste in below, and it only writes the
- * items you approved in the dashboard.
+ * signed with its own connection key, which it sends to your dashboard once,
+ * on activation, when it was downloaded from your account.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AEO_PLATFORM_VERSION', '1.0.0' );
+define( 'AEO_PLATFORM_VERSION', '2.0.0' );
 define( 'AEO_PLATFORM_FILE', __FILE__ );
 
 require_once __DIR__ . '/includes/class-aeo-settings.php';
 require_once __DIR__ . '/includes/class-aeo-rest.php';
 require_once __DIR__ . '/includes/class-aeo-publisher.php';
 require_once __DIR__ . '/includes/class-aeo-output.php';
+require_once __DIR__ . '/includes/class-aeo-ops.php';
+require_once __DIR__ . '/includes/class-aeo-connect.php';
+if ( file_exists( __DIR__ . '/config.php' ) ) {
+	require_once __DIR__ . '/config.php';
+}
 
 /**
  * Boots the plugin once WordPress is ready.
@@ -37,6 +42,9 @@ function aeo_platform_init() {
 	AEO_Output::instance()->hooks();
 }
 add_action( 'plugins_loaded', 'aeo_platform_init' );
+
+register_activation_hook( __FILE__, array( 'AEO_Connect', 'on_activate' ) );
+add_action( 'admin_init', array( 'AEO_Connect', 'maybe_retry' ) );
 
 /**
  * Generates the connection key on first activation so the site is never

@@ -36,6 +36,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       ...Object.fromEntries(formData),
       freeCheck: formData.get('freeCheck') === 'on',
       stripe: formData.get('stripe') === 'on',
+      autopilot: formData.get('autopilot') === 'on',
     });
   }
   async function saveBranding(formData: FormData) {
@@ -176,6 +177,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="stripe" defaultChecked={settings.flags.stripe} /> Stripe enabled
+              </label>
+              <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                <input type="checkbox" name="autopilot" defaultChecked={settings.flags.autopilot} /> Autopilot publishing on for every
+                client (untick to pause all automatic approvals and publishing at once)
               </label>
               <div className="sm:col-span-2">
                 <Button type="submit" size="sm">

@@ -79,7 +79,7 @@ We don't write fake reviews. We don't post in forums pretending to be your custo
 
 ## Do it yourself or have us do it
 
-There are two ways to work with us. Starter and Pro give you weekly tracking, a Monday brief and AI-drafted fixes you apply yourself. Growth is done for you: we make the changes each week, and nothing goes live until you approve it.
+There are two ways to work with us. Starter and Pro give you weekly tracking, a Monday brief and AI-drafted fixes you apply yourself. Growth is done for you: autopilot makes the changes each week, checks each one and publishes it to your site.
 
 Want a one-time answer before committing? The Audit runs 50 buyer questions across five engines and ends with a 90-day plan you can run yourself or hand to us.
 

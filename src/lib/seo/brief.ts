@@ -70,7 +70,7 @@ async function gatherContext(item: { primaryKeyword: string; type: ContentType; 
 
   return {
     keyword,
-    brand: site?.brandName ?? 'RankInAISEO',
+    brand: site?.brandName ?? 'BrandStudio360',
     gsc: gscRows.map((row) => `${row.key} (${row.impressions} impressions, position ${row.position.toFixed(1)})`),
     related: related.map((page) => `${page.path} — ${page.title}`),
     stats: stats
@@ -191,7 +191,7 @@ export async function draftWithAi(itemId: string, userId?: string | null): Promi
     const instructions =
       attempt === 0
         ? [
-            `Write the body of a ${item.type} page titled "${item.title}" for ${site?.brandName ?? 'RankInAISEO'}.`,
+            `Write the body of a ${item.type} page titled "${item.title}" for ${site?.brandName ?? 'BrandStudio360'}.`,
             `Primary keyword: ${item.primaryKeyword}.`,
             item.briefMd ? `Follow this brief:\n${item.briefMd}` : '',
             `At least ${MIN_WORDS[item.type] ?? 800} words. Start with the answer in 25 to 70 words. Use [[checker]] after the lead, [[faq]] near the end and [[related]] last.`,

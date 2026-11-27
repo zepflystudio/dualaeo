@@ -163,7 +163,7 @@ export async function describeDirectoryAction(input: unknown): Promise<ActionRes
   const directory = await prisma.directory.findUniqueOrThrow({ where: { id: parsed.data.id } });
   const rules = await getSetting<string>('writing_rules', '');
   const site = await prisma.siteSetting.findUnique({ where: { id: 'default' } });
-  const brand = site?.brandName ?? 'RankInAISEO';
+  const brand = site?.brandName ?? 'BrandStudio360';
 
   const result = await generateText({
     kind: 'CONTENT',

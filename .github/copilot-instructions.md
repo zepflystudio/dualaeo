@@ -3,7 +3,7 @@
 Product: AI SEO / AEO / GEO platform for any business in any industry. Launch markets: US first, then UK, Canada, Australia (no India at launch). Main goal: sell subscriptions; SEO pages are the main acquisition channel. Full spec is split in `docs/spec/`; V2 changes are summarised in `docs/UPGRADE_V2.md` (read it once before P10, or before any phase if the project already exists). **Read only the spec files listed for the current phase in `docs/PHASES.md`.** Never read all spec files at once.
 
 ## Workflow (autonomous — build all phases P0 → P16 without stopping)
-1. At the start of each phase, read `docs/PROGRESS.md` (create it if missing: title line, Brand: RankInAISEO · Domain: rankinaiseo.com, sections Done / Key files / Deviations) and that phase's row in `docs/PHASES.md`, then only the spec files listed for it.
+1. At the start of each phase, read `docs/PROGRESS.md` (create it if missing: title line, Brand: BrandStudio360 · Domain: brandstudio360.com, sections Done / Key files / Deviations) and that phase's row in `docs/PHASES.md`, then only the spec files listed for it.
 2. Build the phase. Run `pnpm typecheck` while working; run the full gate once at the end.
 3. Update `docs/PROGRESS.md` (max 30 lines: phases done, key files, public interfaces, deviations). This file is your memory — context may be compacted between phases, so keep it accurate.
 4. Commit `feat(pN): …`, print a ≤ 5-line summary, and **continue straight to the next phase**. Do not wait for the user.

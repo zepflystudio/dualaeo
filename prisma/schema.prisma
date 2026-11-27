@@ -146,6 +146,56 @@ enum AssetType {
   PAGE
   GBP_POST
   META
+  /// A blog article from the content plan (A5).
+  BLOG_POST
+  /// Title / description / JSON-LD for one existing page, JSON in content (A6).
+  PAGE_META
+  ALT_TEXT
+  REDIRECT
+  INTERNAL_LINKS
+  ROBOTS
+  /// A reply to a Google review (A7).
+  REVIEW_REPLY
+}
+
+enum ContentPlanStatus {
+  PLANNED
+  WRITING
+  PUBLISHED
+  SKIPPED
+}
+
+enum ProspectKind {
+  UNLINKED_MENTION
+  BACKLINK_GAP
+  BROKEN_LINK
+  RESOURCE_PAGE
+}
+
+enum LinkProspectStatus {
+  NEW
+  QUEUED
+  CONTACTED
+  REPLIED
+  WON
+  LOST
+  SKIPPED
+  UNSUBSCRIBED
+}
+
+enum OutreachStatus {
+  SCHEDULED
+  SENT
+  REPLIED
+  BOUNCED
+  CANCELLED
+  FAILED
+}
+
+/// AUTOPILOT: drafts pass the automated quality gate and publish with no human step (spec 20).
+enum AutopilotMode {
+  AUTOPILOT
+  MANUAL
 }
 
 enum AssetStatus {
@@ -184,6 +234,13 @@ enum IntegrationKind {
   SHOPIFY
   GSC
   GBP
+  WEBFLOW
+  WIX
+  /// Any site: the /s/<publicKey>.js tag and the optional edge worker.
+  SNIPPET
+  /// The client's own mailbox, for one-to-one outreach (spec 20, A7).
+  GMAIL
+  OUTLOOK
 }
 
 enum IntegrationStatus {
@@ -386,6 +443,16 @@ model Workspace {
   timezone           String          @default("America/New_York")
   /// Client may skip their own approval step. Unlocks 90 days after signup.
   autoApprove        Boolean         @default(false)
+  autopilotMode      AutopilotMode   @default(AUTOPILOT)
+  /// What the client's own site says about the business (lib/autopilot/facts.ts). Drafts may only claim these.
+  brandFacts         Json            @default("{}")
+  brandFactsAt       DateTime?
+  /// { blogPostsPerMonth, outreachPerDay, refreshAfterDays, reviewReplies } — see lib/autopilot/settings.ts.
+  autopilotSettings  Json            @default("{}")
+  /// Public, non-secret id used by the any-site script tag (/s/<publicKey>.js).
+  publicKey          String?         @unique
+  /// What the onboarding detector found: wordpress | shopify | webflow | wix | squarespace | custom.
+  platform           String?
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
 
@@ -395,25 +462,30 @@ model Workspace {
   industry         Industry?   @relation(fields: [industryId], references: [id])
   assignedTeamUser User?       @relation("AssignedTeamUser", fields: [assignedTeamUserId], references: [id])
 
-  memberships    Membership[]
-  overrides      WorkspaceOverride[]
-  usageCounters  UsageCounter[]
-  prompts        Prompt[]
-  scanRuns       ScanRun[]
-  competitors    Competitor[]
-  assets         Asset[]
-  tasks          Task[]
-  integrations   Integration[]
-  costLogs       CostLog[]
-  spendCaps      SpendCap[]
-  subscriptions  Subscription[]
-  payments       Payment[]
-  invoices       Invoice[]
-  publicProfiles PublicProfile[]
-  notes          WorkspaceNote[]
-  convertedLeads Lead[]              @relation("LeadConvertedWorkspace")
-  deliveryChecks DeliveryCheck[]
-  coupons        Coupon[]
+  memberships     Membership[]
+  overrides       WorkspaceOverride[]
+  usageCounters   UsageCounter[]
+  prompts         Prompt[]
+  scanRuns        ScanRun[]
+  competitors     Competitor[]
+  assets          Asset[]
+  tasks           Task[]
+  integrations    Integration[]
+  costLogs        CostLog[]
+  spendCaps       SpendCap[]
+  subscriptions   Subscription[]
+  payments        Payment[]
+  invoices        Invoice[]
+  publicProfiles  PublicProfile[]
+  notes           WorkspaceNote[]
+  convertedLeads  Lead[]              @relation("LeadConvertedWorkspace")
+  deliveryChecks  DeliveryCheck[]
+  coupons         Coupon[]
+  autopilotEvents AutopilotEvent[]
+  sitePages       SitePage[]
+  contentPlan     ContentPlanItem[]
+  linkProspects   LinkProspect[]
+  outreach        OutreachMessage[]
 
   @@index([parentId])
   @@index([planId])
@@ -630,14 +702,14 @@ model Industry {
 /// Singleton (id "default"): brand, company and launch settings edited in /admin/settings.
 model SiteSetting {
   id              String    @id @default("default")
-  brandName       String    @default("RankInAISEO")
+  brandName       String    @default("BrandStudio360")
   logoUrl         String?
-  primaryDomain   String    @default("rankinaiseo.com")
+  primaryDomain   String    @default("brandstudio360.com")
   legalEntity     String    @default("")
   address         String    @default("")
   taxId           String    @default("")
   invoiceNote     String    @default("")
-  supportEmail    String    @default("support@rankinaiseo.com")
+  supportEmail    String    @default("support@brandstudio360.com")
   bookingUrl      String    @default("")
   /// Shown in the terms, e.g. "the laws of England and Wales".
   governingLaw    String    @default("")
@@ -814,20 +886,27 @@ model Competitor {
 // -------------------------- delivery / assets --------------------------
 
 model Asset {
-  id           String      @id @default(cuid())
-  workspaceId  String
-  type         AssetType
-  title        String
-  content      String      @default("")
-  targetUrl    String?
-  status       AssetStatus @default(DRAFT)
-  publishedUrl String?
-  createdBy    String?
-  reviewedBy   String?
-  reviewNote   String?
-  publishedAt  DateTime?
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  id                String      @id @default(cuid())
+  workspaceId       String
+  type              AssetType
+  title             String
+  content           String      @default("")
+  targetUrl         String?
+  status            AssetStatus @default(DRAFT)
+  publishedUrl      String?
+  createdBy         String?
+  reviewedBy        String?
+  reviewNote        String?
+  /// Last quality-gate result: { pass, issues[], checkedAt }.
+  qualityReport     Json?
+  /// Extra fields per type: { keyword, slug, metaTitle, metaDescription, pageUrl, ... }.
+  meta              Json        @default("{}")
+  /// Publish no earlier than this (content calendar).
+  scheduledFor      DateTime?
+  autopilotAttempts Int         @default(0)
+  publishedAt       DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   tasks     Task[]
@@ -1773,4 +1852,137 @@ model MarketingIdea {
   updatedAt DateTime @updatedAt
 
   @@index([status, sortOrder])
+}
+
+/// What autopilot did for a workspace, newest first. Feeds the dashboard feed and the weekly email.
+model AutopilotEvent {
+  id          String   @id @default(cuid())
+  workspaceId String
+  /// e.g. asset.published, asset.gate_failed, facts.refreshed, outreach.sent
+  kind        String
+  title       String
+  detail      Json     @default("{}")
+  assetId     String?
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@index([kind, createdAt])
+}
+
+/// The client's own pages, from the platform inventory and the crawler (A6).
+model SitePage {
+  id               String    @id @default(cuid())
+  workspaceId      String
+  url              String
+  title            String?
+  metaDescription  String?
+  h1               String?
+  wordCount        Int       @default(0)
+  statusCode       Int?
+  /// Platform id (WordPress post id, Shopify GID, Webflow item id) when known.
+  platformRef      String?
+  /// e.g. post, page, product, collection, article
+  pageType         String?
+  issues           Json      @default("[]")
+  imagesMissingAlt Json      @default("[]")
+  clicks28d        Int       @default(0)
+  impressions28d   Int       @default(0)
+  lastModifiedAt   DateTime?
+  lastCrawledAt    DateTime?
+  lastFixedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, url])
+  @@index([workspaceId, lastCrawledAt])
+}
+
+/// One planned article or answer page in a client's content calendar (A5).
+model ContentPlanItem {
+  id           String            @id @default(cuid())
+  workspaceId  String
+  keyword      String
+  question     String?
+  intent       String            @default("informational")
+  cluster      String?
+  /// lost_prompt | gsc | dataforseo | ai
+  source       String            @default("ai")
+  priority     Int               @default(50)
+  searchVolume Int?
+  status       ContentPlanStatus @default(PLANNED)
+  scheduledFor DateTime?
+  assetId      String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, keyword])
+  @@index([workspaceId, status, scheduledFor])
+}
+
+/// A site that could link to the client, found automatically (A7). We never place links ourselves.
+model LinkProspect {
+  id             String             @id @default(cuid())
+  workspaceId    String
+  kind           ProspectKind
+  url            String
+  domain         String
+  pageTitle      String?
+  reason         String             @default("")
+  contactEmail   String?
+  contactName    String?
+  /// The client page we would like linked.
+  targetUrl      String?
+  score          Int                @default(0)
+  status         LinkProspectStatus @default(NEW)
+  linkVerifiedAt DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  messages  OutreachMessage[]
+
+  @@unique([workspaceId, url])
+  @@index([workspaceId, status])
+}
+
+/// One email in a prospect's sequence, sent from the client's own mailbox (A7).
+model OutreachMessage {
+  id                String         @id @default(cuid())
+  workspaceId       String
+  prospectId        String
+  step              Int            @default(0)
+  toEmail           String
+  subject           String
+  body              String
+  status            OutreachStatus @default(SCHEDULED)
+  scheduledFor      DateTime
+  sentAt            DateTime?
+  providerMessageId String?
+  threadId          String?
+  error             String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  prospect  LinkProspect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status, scheduledFor])
+  @@index([prospectId, step])
+}
+
+/// Addresses that asked not to be contacted again, per workspace. Checked before every send.
+model OutreachSuppression {
+  id          String   @id @default(cuid())
+  workspaceId String
+  email       String
+  reason      String   @default("unsubscribed")
+  createdAt   DateTime @default(now())
+
+  @@unique([workspaceId, email])
 }

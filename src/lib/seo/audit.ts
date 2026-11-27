@@ -26,7 +26,7 @@ async function fetchPage(url: string): Promise<Fetched | null> {
     const response = await fetch(url, {
       redirect: 'follow',
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { 'user-agent': 'RankInAISEO-audit/1.0' },
+      headers: { 'user-agent': 'BrandStudio360-audit/1.0' },
     });
     const html = await response.text();
     return { url, status: response.status, html, bytes: Buffer.byteLength(html) };

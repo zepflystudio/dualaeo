@@ -122,13 +122,33 @@ export const processors: ProcessorMap = {
     return generateAssetsForScan({ scanRunId, jobId });
   },
 
+  /** Quality gate → automatic approval → publish, for one draft (spec 20). */
+  [QUEUES.autopilotAsset]: async ({ assetId }, jobId) => {
+    const { runAutopilotForAsset } = await import('@/lib/autopilot/run');
+    const outcome = await runAutopilotForAsset(assetId, jobId);
+    return outcome.status === 'skipped' ? outcome : { status: outcome.status, issues: outcome.gate.issues.length };
+  },
+
+  [QUEUES.brandFacts]: async ({ workspaceId }, jobId) => {
+    const { refreshBrandFacts } = await import('@/lib/autopilot/facts');
+    const facts = await refreshBrandFacts(workspaceId, jobId);
+    return { source: facts.source, services: facts.services.length };
+  },
+
   /** Publishes via the workspace's connected integration (WordPress or GBP). */
   [QUEUES.publishAsset]: async ({ assetId }) => {
     const asset = await prisma.asset.findUnique({ where: { id: assetId } });
     if (!asset) return { skipped: 'asset gone' };
     if (asset.status !== 'CLIENT_APPROVED') return { skipped: asset.status };
     const { publishAsset } = await import('@/lib/assets/publish');
-    return publishAsset(assetId);
+    const result = await publishAsset(assetId);
+    if (result.status === 'PUBLISHED' && asset.type === 'BLOG_POST') {
+      const { markPlanItemPublished } = await import('@/lib/autopilot/content');
+      await markPlanItemPublished(assetId);
+      // New articles get linked from related pages once they are live.
+      await enqueue(QUEUES.internalLinks, { assetId }, { singletonKey: `links:${assetId}`, startAfter: 600 });
+    }
+    return result;
   },
 
   [QUEUES.mondayBrief]: async ({ workspaceId, scanRunId }) => {
@@ -253,6 +273,32 @@ export const processors: ProcessorMap = {
     const { sendDailyDigest } = await import('@/lib/growth/digest');
     return sendDailyDigest();
   },
+
+  // ───────────────────────────── autopilot (spec 20) ─────────────────────────────
+  [QUEUES.autopilotDaily]: async () => (await import('@/lib/autopilot/dispatch')).dispatchDaily(),
+  [QUEUES.autopilotWeekly]: async () => (await import('@/lib/autopilot/dispatch')).dispatchWeekly(),
+  [QUEUES.autopilotDigest]: async () => (await import('@/lib/autopilot/digest')).sendAutopilotDigests(),
+  [QUEUES.contentPlan]: async ({ workspaceId }, jobId) => (await import('@/lib/autopilot/content')).planContent(workspaceId, jobId),
+  [QUEUES.contentDispatch]: async () => (await import('@/lib/autopilot/content')).dispatchDueContent(),
+  [QUEUES.contentWrite]: async ({ itemId }, jobId) => (await import('@/lib/autopilot/content')).writeContentItem(itemId, jobId),
+  [QUEUES.contentRefresh]: async ({ workspaceId }, jobId) => (await import('@/lib/autopilot/content')).refreshStaleContent(workspaceId, jobId),
+  [QUEUES.siteCrawl]: async ({ workspaceId }) => {
+    const result = await (await import('@/lib/autopilot/technical')).crawlSite(workspaceId);
+    await enqueue(QUEUES.techFix, { workspaceId }, { singletonKey: `tech-fix:${workspaceId}:${new Date().toISOString().slice(0, 10)}` });
+    return result;
+  },
+  [QUEUES.techFix]: async ({ workspaceId }, jobId) => (await import('@/lib/autopilot/technical')).planTechnicalFixes(workspaceId, jobId),
+  [QUEUES.internalLinks]: async ({ assetId }) => (await import('@/lib/autopilot/technical')).linkNewPost(assetId),
+  [QUEUES.prospectDiscover]: async ({ workspaceId }, jobId) => {
+    const result = await (await import('@/lib/outreach/prospects')).discoverProspects(workspaceId, jobId);
+    await enqueue(QUEUES.outreachQueue, { workspaceId }, { singletonKey: `outreach-queue:${workspaceId}:${new Date().toISOString().slice(0, 10)}` });
+    return result;
+  },
+  [QUEUES.outreachQueue]: async ({ workspaceId }, jobId) => (await import('@/lib/outreach/sequence')).queueSequences(workspaceId, jobId),
+  [QUEUES.outreachSend]: async () => (await import('@/lib/outreach/sequence')).sendDueOutreach(),
+  [QUEUES.outreachReplies]: async () => (await import('@/lib/outreach/sequence')).checkOutreachReplies(),
+  [QUEUES.outreachVerify]: async () => (await import('@/lib/outreach/sequence')).verifyProspectLinks(),
+  [QUEUES.reviewReplies]: async ({ workspaceId }, jobId) => (await import('@/lib/autopilot/reviews')).replyToNewReviews(workspaceId, jobId),
 };
 
 function rollupPayload(

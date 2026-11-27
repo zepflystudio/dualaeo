@@ -59,7 +59,7 @@ export default async function TotpSetupPage({ searchParams }: { searchParams: Pr
                 <p className="text-sm font-medium">1. Add this to your authenticator app</p>
                 <p className="text-muted-foreground mt-1 font-mono text-xs break-all">{secret}</p>
                 <p className="text-muted-foreground mt-2 font-mono text-[11px] break-all">
-                  {otpauthUrl({ secret, email: admin.email, issuer: site?.brandName ?? 'RankInAISEO' })}
+                  {otpauthUrl({ secret, email: admin.email, issuer: site?.brandName ?? 'BrandStudio360' })}
                 </p>
               </div>
               <form action={confirm} className="space-y-3">

@@ -34,7 +34,7 @@ async function build() {
       : undefined;
 
   return betterAuth({
-    appName: 'RankInAISEO',
+    appName: 'BrandStudio360',
     baseURL: appUrl(),
     secret: requireEnv('AUTH_SECRET'),
     database: prismaAdapter(prisma, { provider: 'postgresql' }),

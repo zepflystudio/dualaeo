@@ -68,7 +68,7 @@ export function HeaderNav({
 
   return (
     <div ref={root} className="contents">
-      <nav aria-label="Main" className="hidden flex-1 items-center gap-0.5 lg:flex">
+      <nav aria-label="Main" className="hidden flex-1 items-center justify-center gap-0.5 lg:flex">
         <Link href="/ai-visibility-checker" className={linkClass} onClick={close}>
           {freeCheckLabel}
         </Link>
@@ -90,7 +90,7 @@ export function HeaderNav({
             </button>
 
             {open === menu.id ? (
-              <div className="bg-popover/95 animate-menu-in absolute left-0 z-50 mt-2 flex min-w-56 gap-6 rounded-2xl border p-3 shadow-xl shadow-black/10 backdrop-blur">
+              <div className="bg-popover animate-menu-in absolute left-0 z-50 mt-3 flex min-w-60 gap-6 rounded-xl border p-3 shadow-2xl shadow-black/10">
                 {menu.groups.map((group, index) => (
                   <div key={group.heading ?? index}>
                     {group.heading ? (
@@ -119,9 +119,9 @@ export function HeaderNav({
         </Link>
       </nav>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-2 lg:ml-0">
         {signedIn ? (
-          <Button render={<Link href={appHref} />} size="sm" className="gap-2 rounded-full">
+          <Button render={<Link href={appHref} />} size="sm" className="bg-ink text-ink-foreground hover:bg-ink/85 gap-2 px-4">
             <LayoutDashboard className="size-4" aria-hidden />
             Dashboard
           </Button>
@@ -144,8 +144,8 @@ export function HeaderNav({
               googleEnabled={googleEnabled}
               defaultMode="signup"
               trigger={
-                <Button size="sm" className="rounded-full">
-                  Sign up free
+                <Button size="sm" className="bg-ink text-ink-foreground hover:bg-ink/85 px-4">
+                  Start free
                 </Button>
               }
             />
@@ -157,14 +157,14 @@ export function HeaderNav({
           aria-label={drawer ? 'Close menu' : 'Menu'}
           aria-expanded={drawer}
           onClick={() => setDrawer((value) => !value)}
-          className="hover:bg-accent flex size-11 cursor-pointer items-center justify-center rounded-full border transition-colors lg:hidden"
+          className="hover:bg-accent flex size-11 cursor-pointer items-center justify-center rounded-lg border transition-colors lg:hidden"
         >
           {drawer ? <Menu className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
         </button>
       </div>
 
       {drawer ? (
-        <div className="bg-background/95 animate-menu-in fixed inset-x-0 top-20 bottom-0 z-50 overflow-y-auto border-t p-4 backdrop-blur lg:hidden">
+        <div className="bg-background/95 animate-menu-in fixed inset-x-0 top-16 bottom-0 z-50 overflow-y-auto border-t p-4 backdrop-blur lg:hidden">
           <div className="mb-2 flex justify-end">
             <button
               type="button"
@@ -209,8 +209,8 @@ export function HeaderNav({
                 <Button render={<Link href="/login" />} variant="outline" className="w-full" onClick={close}>
                   Log in
                 </Button>
-                <Button render={<Link href="/signup" />} className="w-full" onClick={close}>
-                  Sign up free
+                <Button render={<Link href="/signup" />} className="bg-ink text-ink-foreground hover:bg-ink/85 w-full" onClick={close}>
+                  Start free
                 </Button>
               </>
             )}

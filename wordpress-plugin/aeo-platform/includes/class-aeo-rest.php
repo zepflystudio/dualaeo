@@ -28,6 +28,7 @@ class AEO_Rest {
 
 	public function hooks() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+		add_action( 'rest_api_init', array( $this, 'register_v2_routes' ) );
 	}
 
 	public function register_routes() {
@@ -54,6 +55,65 @@ class AEO_Rest {
 					'content' => array( 'required' => true, 'type' => 'string' ),
 				),
 			)
+		);
+	}
+
+	/**
+	 * Plugin v2 routes, registered next to the v1 ones.
+	 */
+	public function register_v2_routes() {
+		register_rest_route(
+			self::NAMESPACE,
+			'/op',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'op' ),
+				'permission_callback' => array( $this, 'verify_signature' ),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/inventory',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'inventory' ),
+				'permission_callback' => array( $this, 'verify_signature' ),
+			)
+		);
+	}
+
+	/**
+	 * One automatic change (see AEO_Ops).
+	 *
+	 * @param WP_REST_Request $request Incoming request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function op( $request ) {
+		$op = json_decode( $request->get_body(), true );
+		if ( ! is_array( $op ) ) {
+			return new WP_Error( 'aeo_bad_body', 'The operation is not valid JSON.', array( 'status' => 400 ) );
+		}
+		$result = AEO_Ops::instance()->run( $op );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		update_option( AEO_Settings::OPTION_LAST_SYNC, current_time( 'mysql' ) );
+		return new WP_REST_Response( $result, 200 );
+	}
+
+	/**
+	 * @param WP_REST_Request $request Incoming request.
+	 * @return WP_REST_Response
+	 */
+	public function inventory( $request ) {
+		$body  = json_decode( $request->get_body(), true );
+		$limit = is_array( $body ) && isset( $body['limit'] ) ? (int) $body['limit'] : 500;
+		return new WP_REST_Response(
+			array(
+				'ok'    => true,
+				'pages' => AEO_Ops::instance()->inventory( $limit ),
+			),
+			200
 		);
 	}
 

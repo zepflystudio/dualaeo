@@ -100,8 +100,8 @@ export const PROVIDERS: ProviderDefinition[] = [
   },
   {
     key: 'anthropic',
-    label: 'Anthropic (optional)',
-    purpose: 'Direct Claude access when not routed through OpenRouter',
+    label: 'Anthropic (Claude)',
+    purpose: 'Autopilot long-form writing: blog posts, pages, refreshes. Falls back to OpenAI, then OpenRouter',
     group: 'ai',
     dashboardUrl: 'https://console.anthropic.com/settings/keys',
     testDescription: 'Sends a 1-token message',
@@ -112,6 +112,19 @@ export const PROVIDERS: ProviderDefinition[] = [
         placeholder: 'sk-ant-...',
       }),
       text('model', 'Model', 'ANTHROPIC_MODEL', { placeholder: 'claude-sonnet-5' }),
+    ],
+  },
+  {
+    key: 'openai',
+    label: 'OpenAI (ChatGPT)',
+    purpose: 'Autopilot short tasks: meta tags, alt text, FAQ answers, outreach emails, quality checks. Falls back to Claude',
+    group: 'ai',
+    dashboardUrl: 'https://platform.openai.com/api-keys',
+    testDescription: 'Sends a 1-token chat completion',
+    testable: true,
+    fields: [
+      secret('apiKey', 'API key', 'OPENAI_API_KEY', { required: false, placeholder: 'sk-...' }),
+      text('model', 'Model', 'OPENAI_MODEL', { placeholder: 'gpt-5-mini' }),
     ],
   },
   {
@@ -157,7 +170,7 @@ export const PROVIDERS: ProviderDefinition[] = [
     testable: true,
     fields: [
       secret('apiKey', 'API key', 'RESEND_API_KEY', { placeholder: 're_...' }),
-      text('fromName', 'From name', 'RESEND_FROM_NAME', { placeholder: 'RankInAISEO' }),
+      text('fromName', 'From name', 'RESEND_FROM_NAME', { placeholder: 'BrandStudio360' }),
       text('fromEmail', 'From email', 'RESEND_FROM_EMAIL', { placeholder: 'hello@example.com' }),
       text('replyTo', 'Reply-to', 'RESEND_REPLY_TO'),
     ],
@@ -200,7 +213,7 @@ export const PROVIDERS: ProviderDefinition[] = [
   {
     key: 'shopify',
     label: 'Shopify app',
-    purpose: 'Publish to Shopify stores (feature-flagged)',
+    purpose: 'Autopilot for Shopify stores: OAuth install, Admin API publishing, app proxy for llms.txt (see shopify-app/)',
     group: 'platform',
     dashboardUrl: 'https://partners.shopify.com/',
     testDescription: 'Not testable from here',
@@ -208,6 +221,22 @@ export const PROVIDERS: ProviderDefinition[] = [
     fields: [
       { name: 'apiKey', label: 'API key', type: 'text', required: false, secret: false, envKey: 'SHOPIFY_API_KEY' },
       secret('apiSecret', 'API secret', 'SHOPIFY_API_SECRET', { required: false }),
+      text('apiVersion', 'Admin API version', 'SHOPIFY_API_VERSION', { placeholder: '2025-10' }),
+      text('appHandle', 'App handle', 'SHOPIFY_APP_HANDLE', { placeholder: 'brandstudio360' }),
+    ],
+  },
+  {
+    key: 'microsoft',
+    label: 'Microsoft (Outlook outreach)',
+    purpose: 'Lets clients send link outreach from their own Outlook / Microsoft 365 mailbox',
+    group: 'email',
+    dashboardUrl: 'https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',
+    testDescription: 'Not testable from here',
+    testable: false,
+    fields: [
+      { name: 'clientId', label: 'Application (client) ID', type: 'text', required: false, secret: false, envKey: 'MICROSOFT_CLIENT_ID' },
+      secret('clientSecret', 'Client secret', 'MICROSOFT_CLIENT_SECRET', { required: false }),
+      text('tenant', 'Tenant', 'MICROSOFT_TENANT', { placeholder: 'common' }),
     ],
   },
   {
@@ -284,7 +313,7 @@ export const PROVIDERS: ProviderDefinition[] = [
     dashboardUrl: 'https://search.google.com/search-console',
     testDescription: 'Lists the sites the connected Google account can see',
     testable: false,
-    fields: [text('propertyUrl', 'Property URL', 'GSC_PROPERTY_URL', { placeholder: 'sc-domain:rankinaiseo.com' })],
+    fields: [text('propertyUrl', 'Property URL', 'GSC_PROPERTY_URL', { placeholder: 'sc-domain:brandstudio360.com' })],
   },
   {
     key: 'bing',

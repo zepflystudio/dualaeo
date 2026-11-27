@@ -16,9 +16,9 @@ faq:
   - q: How soon will I see changes?
     a: "Site fixes like crawler access and schema can be picked up within a few weeks once crawlers revisit. Changes that depend on reviews and third-party mentions take longer, which is why we report the trend every week."
   - q: Do I have to approve every change?
-    a: "Yes. Every page, schema change and listing update waits for your approval in the dashboard. Nothing goes live on your site without it."
+    a: "No, unless you want to. On autopilot, a change that passes the automated quality check publishes by itself and shows up in your activity feed. Switch the workspace to review-first and every change waits for your approval instead."
   - q: What if I don't use WordPress or Shopify?
-    a: "We send you the files and exact instructions, or your developer applies them. The work is the same; only the last step changes."
+    a: "Webflow and Wix connect with an API token. Any other site takes one script tag, or our Cloudflare worker if the site sits behind Cloudflare. After that, publishing is automatic."
   - q: Can I choose the questions you track?
     a: "Yes. We suggest questions based on your industry and city, and you can add, remove or reword them from the dashboard at any time."
 ---
@@ -57,9 +57,9 @@ The monthly report shows which questions you now win, which you lost and why, an
 
 We don't write fake reviews or ask anyone to. We don't post on Reddit, Quora or forums pretending to be customers. And we don't promise rankings in ChatGPT or any other tool, because nobody controls what they say. Our job is to make you easier to find, read and trust.
 
-## How approvals work
+## How publishing works
 
-Every change waits in your dashboard until you approve it. You can edit a draft, ask for a rewrite or reject it. If you want to know why AI tools favor a rival right now, our guide on [why ChatGPT recommends your competitor](/guides/why-chatgpt-recommends-your-competitor) walks through the usual causes.
+On autopilot, every draft goes through an automated check before it ships. It has to match the facts on your own website, make no ranking promises, carry valid schema and not repeat an earlier page. A draft that fails is rewritten once, and held back if it still fails. Prefer to approve each change yourself? Switch to review-first mode. If you want to know why AI tools favor a rival right now, our guide on [why ChatGPT recommends your competitor](/guides/why-chatgpt-recommends-your-competitor) walks through the usual causes.
 
 When you're ready, compare the plans on the [pricing page](/pricing) or read what [done-for-you AI SEO](/services/done-for-you-ai-seo) covers each month.
 

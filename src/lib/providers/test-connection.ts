@@ -82,6 +82,20 @@ const testers: Record<string, Tester> = {
     return { ok: true, message: 'Claude answered a 1-token message' };
   },
 
+  openai: async (config) => {
+    const res = await request('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: config.model || 'gpt-5-mini',
+        max_completion_tokens: 16,
+        messages: [{ role: 'user', content: 'ping' }],
+      }),
+    });
+    if (!res.ok) return { ok: false, message: `OpenAI returned ${res.status}` };
+    return { ok: true, message: 'ChatGPT answered a short message' };
+  },
+
   stripe: async (config) => {
     const res = await request('https://api.stripe.com/v1/account', {
       headers: { Authorization: `Bearer ${config.secretKey}` },

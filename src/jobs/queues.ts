@@ -29,6 +29,24 @@ export const QUEUES = {
   backlinkVerify: 'backlink-verify',
   leadNurture: 'lead-nurture',
   dailyDigest: 'daily-digest',
+  autopilotAsset: 'autopilot-asset',
+  brandFacts: 'brand-facts',
+  autopilotDaily: 'autopilot-daily',
+  autopilotWeekly: 'autopilot-weekly',
+  autopilotDigest: 'autopilot-digest',
+  contentPlan: 'content-plan',
+  contentDispatch: 'content-dispatch',
+  contentWrite: 'content-write',
+  contentRefresh: 'content-refresh',
+  siteCrawl: 'site-crawl',
+  techFix: 'tech-fix',
+  internalLinks: 'internal-links',
+  prospectDiscover: 'prospect-discover',
+  outreachQueue: 'outreach-queue',
+  outreachSend: 'outreach-send',
+  outreachReplies: 'outreach-replies',
+  outreachVerify: 'outreach-verify',
+  reviewReplies: 'review-replies',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -63,6 +81,24 @@ export type JobPayloads = {
   'backlink-verify': Record<string, never>;
   'lead-nurture': Record<string, never>;
   'daily-digest': Record<string, never>;
+  'autopilot-asset': { assetId: string };
+  'brand-facts': { workspaceId: string };
+  'autopilot-daily': Record<string, never>;
+  'autopilot-weekly': Record<string, never>;
+  'autopilot-digest': Record<string, never>;
+  'content-plan': { workspaceId: string };
+  'content-dispatch': Record<string, never>;
+  'content-write': { itemId: string };
+  'content-refresh': { workspaceId: string };
+  'site-crawl': { workspaceId: string };
+  'tech-fix': { workspaceId: string };
+  'internal-links': { assetId: string };
+  'prospect-discover': { workspaceId: string };
+  'outreach-queue': { workspaceId: string };
+  'outreach-send': Record<string, never>;
+  'outreach-replies': Record<string, never>;
+  'outreach-verify': Record<string, never>;
+  'review-replies': { workspaceId: string };
 };
 
 /** Cron schedules, all UTC. Weekly scans fan out from a single dispatcher. */
@@ -88,6 +124,14 @@ export const SCHEDULES: { queue: QueueName; cron: string }[] = [
   { queue: QUEUES.leadNurture, cron: '0 10 * * *' },
   // Hourly; the processor sends only at 08:00 in the site timezone.
   { queue: QUEUES.dailyDigest, cron: '0 * * * *' },
+  // Autopilot (spec 20).
+  { queue: QUEUES.autopilotDaily, cron: '30 5 * * *' },
+  { queue: QUEUES.autopilotWeekly, cron: '0 4 * * 2' },
+  { queue: QUEUES.autopilotDigest, cron: '0 9 * * 1' },
+  { queue: QUEUES.contentDispatch, cron: '0 13 * * *' },
+  { queue: QUEUES.outreachSend, cron: '15 13-21 * * 1-5' },
+  { queue: QUEUES.outreachReplies, cron: '45 */3 * * *' },
+  { queue: QUEUES.outreachVerify, cron: '0 6 * * 4' },
 
 ];
 
@@ -99,4 +143,9 @@ export const QUEUE_OPTIONS: Partial<
   'weekly-scan': { retryLimit: 2, retryDelay: 120, retryBackoff: true, expireInSeconds: 3600 },
   'generate-assets': { retryLimit: 2, retryDelay: 60, retryBackoff: true, expireInSeconds: 900 },
   'publish-asset': { retryLimit: 3, retryDelay: 60, retryBackoff: true, expireInSeconds: 600 },
+  'content-write': { retryLimit: 2, retryDelay: 120, retryBackoff: true, expireInSeconds: 1800 },
+  'site-crawl': { retryLimit: 1, retryDelay: 300, retryBackoff: false, expireInSeconds: 3600 },
+  'prospect-discover': { retryLimit: 1, retryDelay: 300, retryBackoff: false, expireInSeconds: 3600 },
+  // Sending is never retried blindly: a timeout may still have delivered the message.
+  'outreach-send': { retryLimit: 0, retryDelay: 60, retryBackoff: false, expireInSeconds: 1800 },
 };

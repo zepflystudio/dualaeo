@@ -84,7 +84,7 @@ export function CheckLauncher({
         id={formId}
         action={submitFreeCheckForm}
         onSubmit={onRowSubmit}
-        className="flex w-full flex-col gap-2 sm:flex-row"
+        className="bg-card focus-within:ring-ring/40 flex w-full flex-col gap-2 rounded-2xl border p-2 shadow-xl shadow-black/5 transition-shadow focus-within:ring-3 sm:flex-row"
         data-testid="url-check-form"
       >
         <input type="hidden" name="returnTo" value={returnTo} />
@@ -103,9 +103,9 @@ export function CheckLauncher({
           onChange={(event) => setWebsite(event.target.value)}
           // flex-1 only once the row layout kicks in: in the mobile column the
           // main axis is vertical, so flex-1 would collapse the input's height.
-          className="h-12 w-full rounded-full px-5 sm:flex-1"
+          className="h-12 w-full rounded-xl border-0 bg-transparent px-4 text-base shadow-none focus-visible:ring-0 sm:flex-1 dark:bg-transparent"
         />
-        <Button type="submit" size="lg" className="group/cta h-12 rounded-full px-6 active:translate-y-px">
+        <Button type="submit" size="lg" className="group/cta h-12 rounded-xl px-6 font-semibold active:translate-y-px">
           {buttonLabel}
           <ArrowRight className="size-4 transition-transform duration-200 group-hover/cta:translate-x-0.5" aria-hidden />
         </Button>

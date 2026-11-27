@@ -28,6 +28,7 @@ const siteSchema = z.object({
   defaultAuthorId: z.string().trim().optional(),
   freeCheck: z.boolean().default(true),
   stripe: z.boolean().default(false),
+  autopilot: z.boolean().default(true),
 });
 
 export async function saveSiteSettingsAction(input: unknown): Promise<ActionResult> {
@@ -35,7 +36,7 @@ export async function saveSiteSettingsAction(input: unknown): Promise<ActionResu
   const parsed = siteSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check the form.' };
 
-  const { freeCheck, stripe, launchDate, defaultAuthorId, logoUrl, ...rest } = parsed.data;
+  const { freeCheck, stripe, autopilot, launchDate, defaultAuthorId, logoUrl, ...rest } = parsed.data;
   const existing = await prisma.siteSetting.findUnique({ where: { id: 'default' } });
   const flags = (existing?.flags ?? {}) as Record<string, unknown>;
 
@@ -44,7 +45,7 @@ export async function saveSiteSettingsAction(input: unknown): Promise<ActionResu
     logoUrl: logoUrl || null,
     launchDate: launchDate ? new Date(launchDate) : null,
     defaultAuthorId: defaultAuthorId || null,
-    flags: { ...flags, freeCheck, stripe, tools: (flags.tools as Record<string, boolean>) ?? {} } as never,
+    flags: { ...flags, freeCheck, stripe, autopilot, tools: (flags.tools as Record<string, boolean>) ?? {} } as never,
   });
 
   await writeAuditLog({ actorId: admin.id, action: 'settings.site', entity: 'setting', entityId: 'default' });
@@ -94,7 +95,7 @@ export async function startTotpAction(): Promise<ActionResult> {
   return {
     ok: true,
     message: 'Scan this in your authenticator app, then enter a code.',
-    data: { secret, url: otpauthUrl({ secret, email: admin.email, issuer: site?.brandName ?? 'RankInAISEO' }) },
+    data: { secret, url: otpauthUrl({ secret, email: admin.email, issuer: site?.brandName ?? 'BrandStudio360' }) },
   };
 }
 

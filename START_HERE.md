@@ -23,7 +23,7 @@ Build this project end to end, autonomously, following CLAUDE.md, docs/UPGRADE_V
 -----------------------------------------------------------------
 
 ## After the build (your go-live steps, also listed in Admin → Launch)
-1. Deploy to Railway (web + worker + Postgres). Set the env vars: DATABASE_URL, APP_URL=https://rankinaiseo.com, AUTH_SECRET, ENCRYPTION_KEY (the same one from docs/KEEP_SAFE.txt), AI_MOCK=0.
+1. Deploy to Railway (web + worker + Postgres). Set the env vars: DATABASE_URL, APP_URL=https://brandstudio360.com, AUTH_SECRET, ENCRYPTION_KEY (the same one from docs/KEEP_SAFE.txt), AI_MOCK=0.
 2. Connect the domain and check SSL.
 3. Log in as super admin → turn on 2FA → Settings: brand, legal name, address, support email, timezone, launch date.
 4. Integrations: add each key and press **Test** until every row is green.

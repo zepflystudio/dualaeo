@@ -40,8 +40,10 @@ export async function regenerateAsset(assetId: string): Promise<RegenerateResult
     if (lost.length === 0) {
       return { ok: false, message: 'No lost questions to build an FAQ from yet.' };
     }
-    const { generateFaqsForWorkspace } = await import('./faq');
-    const { faqs } = await generateFaqsForWorkspace({ subject, lostPrompts: lost });
+    const { ensureBrandFacts } = await import('@/lib/autopilot/facts');
+    const { writeFaqs } = await import('@/lib/autopilot/writer');
+    const facts = await ensureBrandFacts(workspace.id);
+    const { faqs } = await writeFaqs({ subject, facts, lostPrompts: lost });
     content = `${faqHtml(faqs)}\n\n<!-- JSON-LD -->\n${faqJsonLd(faqs)}`;
   }
 

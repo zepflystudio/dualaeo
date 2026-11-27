@@ -37,7 +37,7 @@ say(await page.getByRole('link', { name: 'Sign up free' }).isVisible(), 'signed 
 // ── checker stepper, no page reload ─────────────────────────────────────────
 await page.goto(`${BASE}/ai-visibility-checker`, { waitUntil: 'networkidle' });
 const form = page.getByTestId('free-check-form');
-await form.getByLabel('Your website').fill('zepfly.com');
+await form.getByLabel('Your website').fill('example.com');
 const urlBefore = page.url();
 await form.getByRole('button', { name: 'Continue' }).click();
 await page.waitForTimeout(400);
@@ -46,7 +46,7 @@ say(page.url() === urlBefore, 'Continue does not reload the page');
 say(industryVisible, 'step 2 appears in place, with the details fields');
 
 // ── tool gate opens a dialog, not a new page ────────────────────────────────
-await page.goto(`${BASE}/tools/ai-readiness-checker?url=zepfly.com`, { waitUntil: 'networkidle' });
+await page.goto(`${BASE}/tools/ai-readiness-checker?url=example.com`, { waitUntil: 'networkidle' });
 const gate = page.getByText('Log in to run this tool');
 if (await gate.isVisible().catch(() => false)) {
   const before = page.url();

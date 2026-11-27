@@ -45,6 +45,11 @@ export async function GET(request: Request): Promise<NextResponse> {
       meta: { connectedBy: user.email },
     });
 
+    if (state.kind === 'GMAIL') {
+      const { rememberGmailAddress } = await import('@/lib/outreach/mailbox');
+      await rememberGmailAddress(state.workspaceId).catch(() => undefined);
+    }
+
     await writeAuditLog({
       actorId: user.id,
       action: 'integration.connect',

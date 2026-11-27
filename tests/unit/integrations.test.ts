@@ -109,6 +109,8 @@ describe('WordPress plugin source', () => {
       'includes/class-aeo-settings.php',
       'includes/class-aeo-publisher.php',
       'includes/class-aeo-output.php',
+      'includes/class-aeo-ops.php',
+      'includes/class-aeo-connect.php',
     ];
     for (const file of files) {
       const source = await readFile(path.join(pluginDir, file), 'utf8');
@@ -121,8 +123,10 @@ describe('WordPress plugin source', () => {
     expect(rest).toContain('hash_equals');
     expect(rest).toContain("hash_hmac( 'sha256'");
     expect(rest).toContain('MAX_SKEW');
-    // Every route must be behind the signature check.
-    expect(rest.match(/'permission_callback' => array\( \$this, 'verify_signature' \)/g)).toHaveLength(2);
+    // Every route must be behind the signature check: one signed permission callback per registered route.
+    const routes = rest.match(/register_rest_route\(/g) ?? [];
+    expect(routes.length).toBeGreaterThanOrEqual(4);
+    expect(rest.match(/'permission_callback' => array\( \$this, 'verify_signature' \)/g)).toHaveLength(routes.length);
   });
 
   it('never asks for a password and says so in the readme', async () => {

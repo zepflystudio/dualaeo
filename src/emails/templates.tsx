@@ -174,7 +174,7 @@ export function ChangesRequestedEmail({
       <Text
         style={{
           ...styles.paragraph,
-          borderLeft: '3px solid #2f5bd0',
+          borderLeft: '3px solid #1F56D6',
           paddingLeft: '12px',
           fontStyle: 'italic',
         }}

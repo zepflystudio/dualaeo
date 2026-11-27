@@ -7,7 +7,7 @@ export type JsonLd = Record<string, unknown>;
 
 export type SiteInfo = {
   brandName: string;
-  /** Absolute origin, e.g. https://rankinaiseo.com */
+  /** Absolute origin, e.g. https://brandstudio360.com */
   origin: string;
   logoUrl: string | null;
   supportEmail: string;

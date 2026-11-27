@@ -17,11 +17,11 @@ import { urlsetXml } from '@/lib/seo/sitemap';
 import { sourceTypeOf, summarize } from '@/lib/seo/stats';
 
 const SITE: ld.SiteInfo = {
-  brandName: 'RankInAISEO',
-  origin: 'https://rankinaiseo.com',
+  brandName: 'BrandStudio360',
+  origin: 'https://brandstudio360.com',
   logoUrl: null,
-  supportEmail: 'support@rankinaiseo.com',
-  legalEntity: 'RankInAISEO',
+  supportEmail: 'support@brandstudio360.com',
+  legalEntity: 'BrandStudio360',
   address: '',
 };
 
@@ -31,7 +31,7 @@ describe('JSON-LD builders', () => {
     ['Organization', ld.organization(SITE)],
     ['WebSite', ld.website(SITE, { searchPath: '/search' })],
     ['BreadcrumbList', ld.breadcrumbs(SITE, [{ name: 'Home', path: '/' }, { name: 'Pricing', path: '/pricing' }])],
-    ['SoftwareApplication', ld.softwareApplication(SITE, { name: 'RankInAISEO', description: 'd', path: '/', offers })],
+    ['SoftwareApplication', ld.softwareApplication(SITE, { name: 'BrandStudio360', description: 'd', path: '/', offers })],
     ['Service', ld.service(SITE, { name: 'AI SEO for dentists', description: 'd', path: '/ai-seo-for/dentists', serviceType: 'AI SEO', areaServed: ['US'] })],
     ['Product', ld.product(SITE, { name: 'Audit', description: 'd', path: '/pricing', offers })],
     ['Article', ld.article(SITE, { headline: 'h', description: 'd', path: '/blog/x', datePublished: new Date(), dateModified: new Date(), author: { name: 'A', path: '/authors/a' } })],
@@ -67,14 +67,14 @@ describe('CMS markdown', () => {
   });
 
   it('splits the body into ordered segments and applies variables', () => {
-    const segments = toSegments('Hello {{brand}}.\n\n[[checker]]\n\n## After\n\n[[nope]]\nEnd', { brand: 'RankInAISEO' });
+    const segments = toSegments('Hello {{brand}}.\n\n[[checker]]\n\n## After\n\n[[nope]]\nEnd', { brand: 'BrandStudio360' });
     expect(segments.map((segment) => segment.kind)).toEqual(['html', 'shortcode', 'html']);
-    expect(segments[0].kind === 'html' && segments[0].html).toContain('Hello RankInAISEO.');
+    expect(segments[0].kind === 'html' && segments[0].html).toContain('Hello BrandStudio360.');
     expect(segments[2].kind === 'html' && segments[2].html).toContain('<h2 id="after">After</h2>');
     expect(toPlainMarkdown('A\n[[faq]]\nB', { brand: 'X' })).toBe('A\nB');
     expect(applyVariables('{{ brand }}!', { brand: 'X' })).toBe('X!');
     // An unset legal entity falls back to the company, never to the brand:
-    // "RankInAISEO is run by RankInAISEO" is not a sentence.
+    // "BrandStudio360 is run by BrandStudio360" is not a sentence.
     const vars = variablesOf({ brandName: 'B', legalEntity: '', address: '', supportEmail: 's@b.com', origin: 'https://b.com' });
     expect(applyVariables('{{legalName}} at {{address}}, {{supportEmail}} {{other}}', vars)).toBe(
       `${LEGAL_ENTITY} at ${REGISTERED_OFFICE}, s@b.com {{other}}`,
@@ -93,13 +93,13 @@ describe('CMS markdown', () => {
   });
 
   it('adds the brand to a title once, and never mid-word', () => {
-    expect(fitTitle('AI SEO pricing plans', 'RankInAISEO').absolute).toBe('AI SEO pricing plans | RankInAISEO');
+    expect(fitTitle('AI SEO pricing plans', 'BrandStudio360').absolute).toBe('AI SEO pricing plans | BrandStudio360');
     // Already names the brand: no second copy.
-    expect(fitTitle('About RankInAISEO: Who We Are and How We Work', 'RankInAISEO').absolute).toBe(
-      'About RankInAISEO: Who We Are and How We Work',
+    expect(fitTitle('About BrandStudio360: Who We Are and How We Work', 'BrandStudio360').absolute).toBe(
+      'About BrandStudio360: Who We Are and How We Work',
     );
     const long = 'A title long enough that the brand suffix will not fit inside the limit at all';
-    expect(fitTitle(long, 'RankInAISEO').absolute).toBe(long);
+    expect(fitTitle(long, 'BrandStudio360').absolute).toBe(long);
   });
 
   it('writes plan limits and buttons the way a person would read them', () => {
@@ -163,8 +163,8 @@ describe('frontmatter', () => {
 
 describe('sitemap XML', () => {
   it('escapes locations and keeps lastmod', () => {
-    const xml = urlsetXml([{ loc: 'https://rankinaiseo.com/search?q=a&b', lastmod: '2026-09-22' }]);
-    expect(xml).toContain('<loc>https://rankinaiseo.com/search?q=a&amp;b</loc>');
+    const xml = urlsetXml([{ loc: 'https://brandstudio360.com/search?q=a&b', lastmod: '2026-09-22' }]);
+    expect(xml).toContain('<loc>https://brandstudio360.com/search?q=a&amp;b</loc>');
     expect(xml).toContain('<lastmod>2026-09-22</lastmod>');
     expect(xml.startsWith('<?xml')).toBe(true);
   });
@@ -216,10 +216,10 @@ describe('consent and attribution', () => {
   });
 
   it('records first touch from UTM and external referrers only', () => {
-    const url = new URL('https://rankinaiseo.com/ai-seo-for/dentists?utm_source=google&utm_medium=cpc');
+    const url = new URL('https://brandstudio360.com/ai-seo-for/dentists?utm_source=google&utm_medium=cpc');
     const touch = buildFirstTouch({ url, referrer: 'https://www.google.com/search?q=x', country: 'US' });
     expect(touch).toMatchObject({ utm_source: 'google', utm_medium: 'cpc', referrer: 'https://www.google.com/search', landing: '/ai-seo-for/dentists', country: 'US' });
-    expect(buildFirstTouch({ url, referrer: 'https://rankinaiseo.com/pricing', country: 'zz' }).referrer).toBeUndefined();
+    expect(buildFirstTouch({ url, referrer: 'https://brandstudio360.com/pricing', country: 'zz' }).referrer).toBeUndefined();
     expect(readFirstTouch(encodeURIComponent(JSON.stringify(touch)))?.landing).toBe('/ai-seo-for/dentists');
     expect(attributionRecord(touch).utm_source).toBe('google');
     expect(storedAnalytics({ ga_cid: '123.456' })).toEqual({ clientId: '123.456', consent: true });

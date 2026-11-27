@@ -1,0 +1,28 @@
+{%- comment -%}
+  BrandStudio360 app embed: prints the JSON-LD the platform stores in
+  brandstudio360.* metafields. Turned on once from the theme editor (App embeds).
+{%- endcomment -%}
+{%- assign site_jsonld = shop.metafields.brandstudio360.site_jsonld -%}
+{%- if site_jsonld != blank and request.page_type == 'index' -%}
+  <script type="application/ld+json">{{ site_jsonld.value | json }}</script>
+{%- endif -%}
+
+{%- assign resource = product | default: collection | default: page | default: article -%}
+{%- if resource -%}
+  {%- assign page_jsonld = resource.metafields.brandstudio360.jsonld -%}
+  {%- if page_jsonld != blank -%}
+    <script type="application/ld+json">{{ page_jsonld.value | json }}</script>
+  {%- endif -%}
+  {%- assign faq_jsonld = resource.metafields.brandstudio360.faq_jsonld -%}
+  {%- if faq_jsonld != blank -%}
+    <script type="application/ld+json">{{ faq_jsonld.value | json }}</script>
+  {%- endif -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "BrandStudio360 SEO",
+  "target": "head",
+  "settings": []
+}
+{% endschema %}

@@ -64,21 +64,21 @@ export async function SiteHeader() {
   ];
 
   return (
-    <div className="sticky top-0 z-40 pt-3">
+    <div className="bg-background/80 supports-[backdrop-filter]:bg-background/65 sticky top-0 z-40 border-b backdrop-blur-xl">
       <div className={CONTAINER}>
-        <header className="bg-background/70 supports-[backdrop-filter]:bg-background/55 flex h-16 w-full items-center gap-2 rounded-full border px-3 shadow-lg shadow-black/5 backdrop-blur-xl sm:px-5">
-        <Link href="/" className="flex min-h-11 items-center gap-2" aria-label={site.brandName}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={site.branding.logo} alt={site.brandName} width={168} height={32} className="h-8 w-auto" />
-        </Link>
+        <header className="flex h-16 w-full items-center gap-3">
+          <Link href="/" className="mr-4 flex min-h-11 shrink-0 items-center gap-2" aria-label={site.brandName}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={site.branding.logo} alt={site.brandName} width={186} height={32} className="h-8 w-auto" />
+          </Link>
 
-        <HeaderNav
-          menus={menus}
-          freeCheckLabel={t('freeCheck')}
-          pricingLabel={t('pricing')}
-          signedIn={Boolean(user)}
-          appHref={user ? defaultHomeFor(user.role) : '/app'}
-          googleEnabled={googleEnabled}
+          <HeaderNav
+            menus={menus}
+            freeCheckLabel={t('freeCheck')}
+            pricingLabel={t('pricing')}
+            signedIn={Boolean(user)}
+            appHref={user ? defaultHomeFor(user.role) : '/app'}
+            googleEnabled={googleEnabled}
           />
         </header>
       </div>
@@ -117,7 +117,7 @@ const FOOTER_LEGAL = [
 /* Small type as asked, but still a 36px row so a thumb can hit it. A full
    44px per link would make a five-column footer of ~40 links enormous. */
 const footerLink =
-  'flex min-h-9 items-center text-sm leading-6 text-neutral-400 transition-colors hover:text-white';
+  'text-ink-foreground/60 hover:text-ink-foreground flex min-h-9 items-center text-sm leading-6 transition-colors';
 
 function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   if (links.length === 0) return null;
@@ -126,7 +126,7 @@ function FooterColumn({ title, links }: { title: string; links: { href: string; 
     <div>
       {/* A label, not a heading: five <h2>s in the footer of every page
           compete with the page's own structure. */}
-      <p id={labelId} className="mb-4 text-xs font-semibold tracking-widest text-white uppercase">
+      <p id={labelId} className="text-brand-accent mb-4 text-xs font-semibold tracking-[0.18em] uppercase">
         {title}
       </p>
       <ul aria-labelledby={labelId}>
@@ -151,10 +151,28 @@ export async function SiteFooter() {
   const by = (type: string) => pages.filter((page) => page.type === type).map((page) => ({ href: page.path, label: page.title }));
   const locations = [...by('COUNTRY'), ...by('CITY'), ...by('INDUSTRY_CITY')];
 
+  // "X is a service of X" says nothing; only name the company when it differs.
+  const company = site.legalEntity && site.legalEntity !== site.brandName ? site.legalEntity : '';
+
   return (
-    <footer className="mt-auto bg-neutral-950 text-neutral-400">
-      <div className={`${CONTAINER} py-14`}>
-        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
+    <footer className="bg-ink text-ink-foreground/60 relative mt-auto overflow-hidden">
+      <div className="bg-studio-grid-ink pointer-events-none absolute inset-0" aria-hidden />
+      <div className={`${CONTAINER} relative py-16`}>
+        <div className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(5,1fr)]">
+          <div className="max-w-xs">
+            <Link href="/" className="text-ink-foreground inline-flex min-h-11 items-center gap-2.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/mark.svg" alt="" width={32} height={32} className="size-8 rounded-[10px] ring-1 ring-white/15" />
+              <span className="font-heading text-lg font-bold tracking-tight">{site.brandName}</span>
+            </Link>
+            <p className="text-ink-foreground/60 mt-4 text-sm leading-relaxed">{BRAND.tagline}</p>
+            <Link
+              href="/ai-visibility-checker"
+              className="bg-brand-accent text-brand-accent-foreground mt-6 inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold transition-opacity hover:opacity-90"
+            >
+              Run the free check
+            </Link>
+          </div>
           <FooterColumn title="Product" links={FOOTER_PRODUCT} />
           <FooterColumn title="Free tools" links={by('TOOL')} />
           <FooterColumn title="By industry" links={by('INDUSTRY')} />
@@ -162,27 +180,26 @@ export async function SiteFooter() {
           <FooterColumn title="Learn" links={FOOTER_LEARN} />
         </div>
 
-        <nav aria-label="Company" className="mt-12 flex flex-wrap gap-x-5 gap-y-1 border-t border-white/10 pt-6">
+        <nav aria-label="Company" className="mt-14 flex flex-wrap gap-x-5 gap-y-1 border-t border-white/10 pt-6">
           {FOOTER_LEGAL.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="flex min-h-9 items-center text-sm text-neutral-400 transition-colors hover:text-white"
+              className="text-ink-foreground/60 hover:text-ink-foreground flex min-h-9 items-center text-sm transition-colors"
             >
               {link.label}
             </Link>
           ))}
         </nav>
 
-        <p className="mt-5 max-w-3xl text-sm leading-relaxed text-neutral-500">{BRAND.disclaimer}</p>
+        <p className="text-ink-foreground/50 mt-5 max-w-3xl text-sm leading-relaxed">{BRAND.disclaimer}</p>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-500">
+        <div className="text-ink-foreground/50 mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span>
-            © {new Date().getFullYear()} {site.brandName}.
-            {site.legalEntity ? ` A service of ${site.legalEntity}.` : ''}
+            © {new Date().getFullYear()} {site.brandName}.{company ? ` A service of ${company}.` : ''}
           </span>
           {site.supportEmail ? (
-            <a href={`mailto:${site.supportEmail}`} className="inline-flex min-h-9 items-center transition-colors hover:text-white">
+            <a href={`mailto:${site.supportEmail}`} className="hover:text-ink-foreground inline-flex min-h-9 items-center transition-colors">
               {site.supportEmail}
             </a>
           ) : null}
@@ -237,9 +254,12 @@ export function SectionHeading({
   return (
     <div className="mb-10 max-w-2xl">
       {eyebrow ? (
-        <p className="text-primary mb-2 text-sm font-medium tracking-wide uppercase">{eyebrow}</p>
+        <p className="text-primary mb-3 inline-flex items-center gap-2 text-xs font-semibold tracking-[0.18em] uppercase">
+          <span className="bg-brand-accent size-1.5 rounded-full" aria-hidden />
+          {eyebrow}
+        </p>
       ) : null}
-      <h2 className="balance text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2>
+      <h2 className="balance text-3xl font-bold tracking-tight sm:text-[2.6rem] sm:leading-[1.1]">{title}</h2>
       {description ? (
         <p className="text-muted-foreground mt-4 text-lg leading-relaxed">{description}</p>
       ) : null}

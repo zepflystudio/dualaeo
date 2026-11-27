@@ -43,7 +43,7 @@ export async function ToolPage({ tool: key, params, children }: { tool: ToolKey;
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: `${tool.name} by ${settings?.brandName ?? 'RankInAISEO'}`,
+    name: `${tool.name} by ${settings?.brandName ?? 'BrandStudio360'}`,
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',
     url: settings ? canonicalUrl(settings, tool.path) : tool.path,

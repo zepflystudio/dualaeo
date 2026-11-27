@@ -36,7 +36,7 @@ A solo local business, like a single-chair dental practice or a family plumbing 
 
 A marketing lead at a firm with a website team fits Pro. It tracks more questions and more competitors, and the AI-drafted fixes give your team copy and schema they can ship without starting from a blank page.
 
-A busy clinic or law firm with no time to spare fits Growth. We do the work each week and you approve it. Owners at this stage usually know what needs doing. What they lack is the hours.
+A busy clinic or law firm with no time to spare fits Growth. Autopilot does the work each week and logs every change. Owners at this stage usually know what needs doing. What they lack is the hours.
 
 Growth covers one location. If you run several, each one needs its own questions and its own competitors, because the dentist you compete with in one suburb isn't the one you compete with in the next, so [tell us what you run](/contact) before you buy.
 
@@ -53,7 +53,7 @@ On [Growth](/services/done-for-you-ai-seo), our team handles:
 - listing and citation cleanup on the directories AI reads for your trade
 - a monthly report showing which questions moved and why
 
-Nothing goes live without your approval. We publish through our WordPress plugin or Shopify app, or send you the files, and we never ask for your admin password.
+Changes publish through our WordPress plugin, Shopify app, Webflow or Wix connection, or one script tag on any other site. We never ask for your admin password, and review-first mode is one switch away.
 
 ## Billing and cancellation
 

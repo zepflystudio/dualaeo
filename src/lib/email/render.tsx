@@ -25,7 +25,7 @@ import {
   type BaseProps,
 } from '@/emails/templates';
 
-export const BRAND_NAME = 'RankInAISEO';
+export const BRAND_NAME = 'BrandStudio360';
 
 /**
  * Transactional mail is about the recipient's own account and carries no

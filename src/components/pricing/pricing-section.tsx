@@ -105,7 +105,7 @@ export async function PricingSection({
                 We do it for you
               </h2>
               <p className="text-muted-foreground mb-4 text-sm">
-                We write the fixes, you approve them, and we publish what you approve.
+                Autopilot writes the fixes, checks them and publishes them to your site.
               </p>
               <PlanCards plans={doneForYou} bookingUrl={settings?.bookingUrl || null} leadId={leadId} />
             </section>

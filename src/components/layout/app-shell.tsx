@@ -47,7 +47,7 @@ export async function AppShell({
               height={32}
               className="size-8 rounded-lg"
             />
-            <span className="hidden font-semibold tracking-tight sm:inline">{site?.brandName ?? 'RankInAISEO'}</span>
+            <span className="hidden font-semibold tracking-tight sm:inline">{site?.brandName ?? 'BrandStudio360'}</span>
           </Link>
 
           <Badge variant="secondary" className="hidden shrink-0 md:inline-flex">

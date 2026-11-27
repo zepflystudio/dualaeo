@@ -4,7 +4,7 @@ import { article, serializeJsonLd } from '@/lib/seo/jsonld';
 import { siteInfo } from '@/lib/seo/site';
 
 /** Nothing publishes anonymously; a post with no named writer is the desk's. */
-export const EDITORIAL_TEAM = 'RankInAISEO Editorial Team';
+export const EDITORIAL_TEAM = 'BrandStudio360 Editorial Team';
 
 function isoDay(value: Date | string): string {
   return typeof value === 'string' ? value.slice(0, 10) : value.toISOString().slice(0, 10);

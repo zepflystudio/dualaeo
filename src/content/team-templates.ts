@@ -50,11 +50,11 @@ If a fixed position is what you need, we are not the right fit and I would rathe
     category: 'reply',
     body: `We never ask for your admin password.
 
-For WordPress: install our plugin and paste the key from your dashboard. It can only write the specific items you approve.
+For WordPress: download the plugin from your dashboard and activate it. It connects itself and only accepts signed requests from your workspace.
 
-For anything else: we hand you the files and a two-line instruction, or work directly with your web developer.
+For Shopify: install our app from Connections. For Webflow or Wix: paste an API token. For any other site: add one script tag, or our Cloudflare worker.
 
-Nothing publishes without your approval either way.`,
+Autopilot then publishes changes that pass its quality check. If you would rather approve each one, switch the workspace to review-first mode in Autopilot settings.`,
   },
   {
     id: 'sop-review-checklist',

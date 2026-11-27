@@ -15,11 +15,11 @@ import {
  * stylesheets, so Tailwind tokens cannot reach here.
  */
 export const colors = {
-  text: '#18181b',
+  text: '#121A33',
   muted: '#71717a',
   border: '#e4e4e7',
-  primary: '#2f5bd0',
-  background: '#f4f4f5',
+  primary: '#1F56D6',
+  background: '#F3F5FA',
   panel: '#ffffff',
 };
 
